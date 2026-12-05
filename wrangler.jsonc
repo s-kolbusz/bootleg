@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "compatibility_date": "2026-12-05",
   "name": "bootleg",
+  "account_id": "3a7a81f5b45b981d6d44c07168be31a4", // the kolbusz.xyz account (holds the zone)
   "workers_dev": false,
   "preview_urls": false,
   // Static files from ./dist only, no Worker code: every request is served by the
