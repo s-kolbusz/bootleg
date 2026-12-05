@@ -145,7 +145,7 @@ export function Slide05Eras({
                     <div className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.06em] uppercase opacity-75">
                       {era.breakout_year_share_pct
                         ? lang === "pl"
-                          ? `SEASON FLING · ${era.breakout_year_share_pct}% OF THEIR PLAYS` /* TODO-PL: card 05 label over a season's breakout artist. The number is the share of THIS ARTIST'S plays of the year that fell in this season (100% = played only in this season), not a share of the listener's year; "100% ROKU" read as the whole year. Uppercase, two parts with " · ", about 30 characters. */
+                          ? `FLIRT · ${era.breakout_year_share_pct}% ODSŁUCHÓW ARTYSTY`
                           : `SEASON FLING · ${era.breakout_year_share_pct}% OF THEIR PLAYS`
                         : lang === "pl"
                         ? "GWIAZDA SEZONU"

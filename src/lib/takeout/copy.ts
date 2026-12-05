@@ -60,7 +60,7 @@ export function buildFlags(i: FlagInputs): WrappedDataset["flags"] {
     red_flag_pl = `Jedna randka dla ${onePlayPl} (${i.ghostingPct}% wszystkich). Bez dogrywek.`;
     red_flag_en = `Played ${fmtEn(i.onePlayArtists)} artists once (${i.ghostingPct}% of all artists). Zero second dates.`;
   } else if (isTinyCircle(i.uniqueArtists, i.top10SharePct)) {
-    red_flag_pl = `Your whole year fit on ${i.uniqueArtists} ${i.uniqueArtists === 1 ? "artist" : "artists"}. The guest list is closed.`; /* TODO-PL: classic red flag for users with a tiny roster (<=10 artists, or top 10 = 95%+ of plays); slot: number of artists (plPlural). Meaning: the whole year fit on N artists, the guest list is closed. Must not restate "top 10 took 100%". */
+    red_flag_pl = `${i.uniqueArtists} ${plPlural(i.uniqueArtists, "wykonawca", "wykonawców", "wykonawców")} przez cały rok. Lista gości zamknięta.`;
     red_flag_en = `Your whole year fit on ${i.uniqueArtists} ${i.uniqueArtists === 1 ? "artist" : "artists"}. The guest list is closed.`;
   } else {
     red_flag_pl = `Top ${topN} zgarnęło ${decPl(i.top10SharePct)}% odsłuchów. Nowe brzmienia proszą o numerek.`;
@@ -112,34 +112,34 @@ export const SEASONS: { id: string; m: number[]; mpl: string; men: string }[] = 
 const SEASON_TITLES: Record<string, Record<SeasonIntensity, { pl: string; en: string }>> = {
   era_1: {
     peak: {
-      pl: "Winter Overdrive · Loud From Day One", /* TODO-PL: title for Jan-Apr when it is the user's loudest season (clearly above their average). Two parts with " · ": a mood name, then an intensity jab. */
+      pl: "Pełny rozbieg · Głośno od stycznia",
       en: "Winter Overdrive · Loud From Day One",
     },
     middle: { pl: "Rozruch z przytupem · Własne tempo", en: "Winter Warm-Up · Cold Mornings" },
     quiet: {
-      pl: "Winter Hibernation · Slow Start", /* TODO-PL: title for Jan-Apr when it is the user's quietest season (clearly below their average, e.g. the year started slowly). Same two-part format. */
+      pl: "Powolny rozbieg · Muzyka nabiera tempa",
       en: "Winter Hibernation · Slow Start",
     },
   },
   era_2: {
     peak: { pl: "Sezon na dokładkę · Pełna moc", en: "Summer Overdrive · Peak Rotation" },
     middle: {
-      pl: "Summer Cruise · Steady Rotation", /* TODO-PL: title for May-Aug when it is an average season for the user (neither loudest nor quietest). Same two-part format; must not claim full power. */
+      pl: "Wakacyjny dryf · Własne tempo",
       en: "Summer Cruise · Steady Rotation",
     },
     quiet: {
-      pl: "Summer Siesta · Out of Office", /* TODO-PL: title for May-Aug when it is the user's quietest season (also shown to first-year users who joined in August). Same two-part format. */
+      pl: "Wakacyjna sjesta · Muzyka na urlopie",
       en: "Summer Siesta · Out of Office",
     },
   },
   era_3: {
     peak: {
-      pl: "Autumn Overdrive · Strong Finish", /* TODO-PL: title for Sep-Dec when it is the user's loudest season (a strong end of the year). Same two-part format. */
+      pl: "Finał na pełnej · Mocne wejście na metę",
       en: "Autumn Overdrive · Strong Finish",
     },
     middle: { pl: "Finał bez napisów · Jeszcze jeden numer", en: "Autumn Night Mode · Final Lap" },
     quiet: {
-      pl: "Autumn Wind-Down · Low Battery", /* TODO-PL: title for Sep-Dec when it is the user's quietest season (the year faded out). Same two-part format. */
+      pl: "Rok zwalnia · Bateria na rezerwie",
       en: "Autumn Wind-Down · Low Battery",
     },
   },

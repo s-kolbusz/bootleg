@@ -39,7 +39,7 @@ export function Slide04SoundCities({
     topCities.length >= 2
       ? `${topCities[0].name_pl} w roli głównej, ${topCities[1].name_pl} gościnnie`
       : topCities.length === 1
-        ? `All arrows on the map point to: ${topCities[0].name_pl}` /* TODO-PL: card 04 classic headline when only one city is recognised. The city name cannot be inflected ("celują w Warszawa" was wrong): use a construction that keeps the city in the nominative, e.g. after a colon or as the subject. */
+        ? `Mapa brzmień ma faworyta: ${topCities[0].name_pl}`
         : "Mapa brzmień ma wolne miejsca. Pinezki w drodze.";
   const headlineEn =
     topCities.length >= 2

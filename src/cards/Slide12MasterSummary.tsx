@@ -31,7 +31,7 @@ export function Slide12MasterSummary({
   // Stat matrix: unknown listening age / no previous year swap in other real numbers.
   const stats = [
     {
-      kicker: lang === "pl" ? "ŚR. NA AKTYWNY DZIEŃ" : "AVG / DAY", /* TODO-PL: card 12 stat kicker, average listening per active day. It wraps to two lines and pushes the stat grid out of its tile: must fit one line, at most 13 characters. */
+      kicker: lang === "pl" ? "ŚR. AKT. DNIA" : "AVG / DAY",
       val: fmtHours(overview.avg_hours_per_active_day, lang, " h"),
       highlight: false,
     },
@@ -50,7 +50,7 @@ export function Slide12MasterSummary({
           highlight: false,
         },
     {
-      kicker: lang === "pl" ? "UTWORY DOSTAJĄ SZANSĘ" : "NO-SKIP RATE", /* TODO-PL: card 12 stat kicker, share of tracks played past 30 s. It wraps to two lines and pushes the stat grid out of its tile: must fit one line, at most 13 characters. */
+      kicker: lang === "pl" ? "UTWORY >30 S" : "NO-SKIP RATE",
       val: `${fmtDec(overview.completion_rate_pct, lang)}%`,
       highlight: false,
     },

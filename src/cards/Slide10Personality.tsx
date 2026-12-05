@@ -74,7 +74,7 @@ export function Slide10Personality({
           >
             {swapGhostTile
               ? lang === "pl"
-                ? "GOING STEADY" /* TODO-PL: card 10 tile kicker shown instead of "NA JEDNĄ RANDKĘ" when 0% of artists were played once. The tile then shows the #1 artist's share of all plays. Uppercase, 1-3 words, dating metaphor: going steady / a steady relationship. */
+                ? "STAŁY ZWIĄZEK"
                 : "GOING STEADY"
               : lang === "pl"
               ? "NA JEDNĄ RANDKĘ"
@@ -86,7 +86,7 @@ export function Slide10Personality({
           <div className="font-sans text-[23px] font-semibold text-white/80 line-clamp-2">
             {swapGhostTile
               ? lang === "pl"
-                ? `of all plays: ${topArtist.name}` /* TODO-PL: card 10 tile caption under the #1 artist's share of plays (e.g. "76%"). Slot: artist name, which cannot be inflected (keep it after a colon or in the nominative; it may be 40 characters long). Meaning: of all plays went to <artist>. */
+                ? `Cała pula odsłuchów: ${topArtist.name}`
                 : `of all plays: ${topArtist.name}`
               : lang === "pl"
               ? `${fmtNum(overview.one_play_artists, lang)} ${plPlural(overview.one_play_artists, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}`

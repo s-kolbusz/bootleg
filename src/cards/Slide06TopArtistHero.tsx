@@ -121,7 +121,7 @@ export function Slide06TopArtistHero({
               : `Nope (${quizPicked}) - the king was obvious`
             : lang === "pl"
             ? returning
-              ? `OLD FLAME, STILL BURNING · NUMBER 1 IN ${year}` /* TODO-PL: card 06 line above the portrait when the #1 artist was already played in earlier years (card 11 may list them as a multi-year veteran), so "miłość od pierwszego kliku" is false. Meaning: an old flame that still holds first place; slot: year. Uppercase, two parts with " · ", about 40 characters. */
+              ? `STARA MIŁOŚĆ · WCIĄŻ NUMER 1 W ${year}`
               : `MIŁOŚĆ OD PIERWSZEGO KLIKU · NUMER 1 W ${year}`
             : `No surprises - your #1 of ${year}`}
         </span>

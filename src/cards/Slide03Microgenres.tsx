@@ -72,7 +72,7 @@ export function Slide03Microgenres({
         >
           {noGhosting
             ? lang === "pl"
-              ? "SECOND DATES · EVERY ARTIST GOT ONE" /* TODO-PL: card 03 badge when no artist was played only once (0%). Two parts with " · ": a fact, then a jab. Meaning: second dates, every artist got one. No "0%". */
+              ? "DRUGIE RANDKI · ZERO DUCHÓW"
               : "SECOND DATES · EVERY ARTIST GOT ONE"
             : lang === "pl"
             ? `JEDNORAZOWE ZNAJOMOŚCI · ${competitive.ghosting_pct}% NA RAZ`

@@ -23,7 +23,7 @@ export function getIntroRoast(data: WrappedDataset, lang: Lang): string {
   const joinedMidYear = !hasPreviousYear(data) && activeDayShare(data).since !== null;
   if (joinedMidYear && days < 250) {
     return lang === "pl"
-      ? `${days} ${days === 1 ? "day" : "days"} and ${avgTxt} a day since you showed up. Late to the party, loud on arrival.` /* TODO-PL: intro roast for a first-year user whose data starts mid-year (e.g. August), listening 1+ hour a day. Slots: active days (plPlural), average per day (already formatted, e.g. "1,1 godz."). Must not say "przez cały rok"; joke about arriving late but loud, or YouTube keeping receipts only since they joined. */
+      ? `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką, ${avgTxt} dziennie. YouTube dopiero zbiera rachunki, a słuchawki już wyrabiają nadgodziny.`
       : `${days} ${days === 1 ? "day" : "days"} and ${avgTxt} a day since you showed up. Late to the party, loud on arrival.`;
   }
   if (lang === "pl") {
@@ -55,7 +55,7 @@ export function getMicrogenresRoastSub(data: WrappedDataset, lang: Lang): string
   // 0% is not a punchline: say what it means (every artist came back at least once).
   if (ghost === 0) {
     return lang === "pl"
-      ? "Not one artist left after a single play. Everybody got a second listen." /* TODO-PL: card 03 roast subline when 0% of artists were played only once. Meaning: every artist got a second listen (a second date); keep the dating metaphor, no "0%". */
+      ? "Każdy wykonawca dostał drugą randkę. Algorytm może odwołać sesję terapeutyczną."
       : "Not one artist left after a single play. Everybody got a second listen.";
   }
   if (ghost < 15) {
@@ -86,7 +86,7 @@ export function getCitiesRoast(
       topCities.length >= 2
         ? `${topCities[0].name_pl} w roli głównej, ${topCities[1].name_pl} gościnnie`
         : topCities.length === 1
-          ? `All arrows on the map point to: ${topCities[0].name_pl}` /* TODO-PL: card 04 roast headline when only one city is recognised. The city name cannot be inflected ("celują w Warszawa" was wrong): use a construction that keeps the city in the nominative, e.g. after a colon or as the subject. */
+          ? `Mapa brzmień wskazuje: ${topCities[0].name_pl}`
           : `Mapa brzmień${year ? ` ${year}` : ""}: kierunek nieznany`;
     return {
       headline,
@@ -225,7 +225,7 @@ export function getPersonalityRoast(
       redFlag: ghostAndSkip
         ? `${onePlay} ${plPlural(onePlayN, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}; ${brutal} ${plPlural(brutalN, "szybkie pominięcie", "szybkie pominięcia", "szybkich pominięć")} przed 5. sekundą. Casting bez dogrywek.`
         : tinyCircle
-          ? `${artistsN} ${artistsN === 1 ? "artist" : "artists"} all year. Your queue is a private club with no waiting list.` /* TODO-PL: card 10 roast red flag for a tiny roster (<=10 artists, or top 10 = 95%+ of plays). Slot: number of artists (plPlural). Meaning: N artists all year, the queue is a private club that takes no new members. Must not restate a share like "100%". */
+          ? `Cały rok w kolejce: ${artistsN} ${plPlural(artistsN, "wykonawca", "wykonawców", "wykonawców")}. Nowych miejsc brak.`
           : `Pierwsze ${topN} miejsc zgarnęło ${top10}% odsłuchów. Nowi muszą wziąć numerek.`,
       greenFlag: `${comp}% utworów gra ponad 30 s. „${topTrack}” ma u Ciebie stałą rezerwację.`,
     };
@@ -257,7 +257,7 @@ export function getDiscoveriesRoast(lang: Lang, year?: number, hasVeterans = tru
     return {
       headline: hasVeterans
         ? "Świeże zauroczenia kontra stare nawyki"
-        : "New obsessions vs the daily regulars", /* TODO-PL: card 11 roast headline for users with no multi-year veterans (first year or short history). The second block then shows this year's most regular artists, so no "stare nawyki". Meaning: fresh crushes versus the daily regulars. */
+        : "Nowe zauroczenia kontra stali bywalcy",
       breakthroughsKicker: `${year ? `MIŁOŚĆ OD PIERWSZEGO KLIKU · ${year}` : "MIŁOŚĆ OD PIERWSZEGO KLIKU"}`,
       veteransKicker: "ZERO ROZWODU · STAŻ CO NAJMNIEJ 3 LATA",
     };

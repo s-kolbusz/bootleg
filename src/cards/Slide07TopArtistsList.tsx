@@ -146,7 +146,7 @@ export function Slide07TopArtistsList({
               ? `Cały rok na scenie: ${fmtNum(uniqueArtists, lang)} ${plPlural(uniqueArtists, "wykonawca", "wykonawców", "wykonawców")}`
               : `Just ${uniqueArtists} ${enPlural(uniqueArtists, "artist", "artists")} made up your whole year`
             : lang === "pl"
-            ? `Pierwsza dziesiątka zgarnęła ${fmtDec(top10Share, lang)}% odsłuchów. Reszta walczy o wejście.` /* TODO-PL: card 07 footer. It no longer truncates (wraps to two lines), but should fit one: at most 45 characters including the number. Meaning: the top ten took N% of the plays, the rest fight to get in. */
+            ? `TOP 10: ${fmtDec(top10Share, lang)}% · RESZTA POD DRZWIAMI`
             : `Top 10 artists ate ${top10Share}% of your year`}
         </span>
         <span
