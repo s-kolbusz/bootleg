@@ -1,0 +1,35 @@
+[
+  {
+    "id": "a-light",
+    "label": "Light listener: ~300 plays, 12 artists, one year, no regular YouTube"
+  },
+  {
+    "id": "b-us-pop",
+    "label": "English/US pop: unknown artists, ~5k plays, 2 years"
+  },
+  {
+    "id": "b-us-pop-enriched",
+    "label": "English/US pop with fake enrichment (images from /media, listening age 7)"
+  },
+  {
+    "id": "c-heavy",
+    "label": "Heavy listener: ~20k plays, 4 years, lots of regular-YouTube sets"
+  },
+  {
+    "id": "d-first-year",
+    "label": "First-year user: data only Aug-Dec of the current year"
+  },
+  {
+    "id": "e-loop",
+    "label": "Loop maniac: one track replayed obsessively, few artists"
+  },
+  {
+    "id": "f-night-owl",
+    "label": "Night owl: most plays 00-04, weekends"
+  },
+  {
+    "id": "g-demo",
+    "label": "Owner's demo (public/data/wrapped-2026.json as-is)",
+    "src": "/data/wrapped-2026.json"
+  }
+]

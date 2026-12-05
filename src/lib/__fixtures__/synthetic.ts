@@ -132,3 +132,157 @@ export function makeDays(start: Date, days: number, perDay: number, format = fmt
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Listening profiles: realistic-looking synthetic histories for the card
+// gallery (scripts/gallery). Deterministic for a given seed. Made-up names or
+// public artist names only; no real listening history.
+
+/** Small deterministic PRNG (mulberry32) seeded from a string. */
+export function seededRng(seed: string): () => number {
+  let h = 1779033703 ^ seed.length;
+  for (let i = 0; i < seed.length; i++) {
+    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface ProfileArtist {
+  name: string;
+  /** Relative share of plays. */
+  weight: number;
+  tracks: string[];
+  /** Only active between these ISO days (inclusive), e.g. a summer crush. */
+  from?: string;
+  to?: string;
+}
+
+export interface ProfileSet {
+  title: string;
+  channel: string;
+  /** Minutes until the next entry (a long DJ set / concert). */
+  minutes: number;
+}
+
+export interface ListeningProfile {
+  seed: string;
+  /** First and last day, "YYYY-MM-DD". */
+  from: string;
+  to: string;
+  /** Approximate number of YouTube Music entries to generate. */
+  plays: number;
+  /** Chance a given day has any listening. */
+  activeDayProb: number;
+  /** Multiplier on activeDayProb per weekday, 0 = Monday. */
+  weekdayWeights?: number[];
+  /** Relative weight of each hour 0..23 for session starts. */
+  hourWeights?: number[];
+  artists: ProfileArtist[];
+  /** Chance a play is skipped within a few seconds. */
+  skipProb?: number;
+  /** Chance the next play repeats the same track. */
+  repeatProb?: number;
+  /** Regular-YouTube music: chance per session to insert a set or a music video. */
+  regularYt?: { prob: number; sets: ProfileSet[] };
+}
+
+const DEFAULT_HOURS = [1, 0.5, 0.3, 0.2, 0.1, 0.2, 0.6, 1.5, 2, 2, 2, 2, 2.2, 2, 2, 2.2, 2.5, 3, 3.2, 3.2, 3, 2.6, 2, 1.4];
+
+function pickWeighted<T>(items: T[], weights: number[], rnd: () => number): T {
+  const total = weights.reduce((s, w) => s + w, 0);
+  let x = rnd() * total;
+  for (let i = 0; i < items.length; i++) {
+    x -= weights[i];
+    if (x <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function idFor(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return `g${(h >>> 0).toString(36).padStart(7, "0")}`.slice(0, 11);
+}
+
+/** Generate a play history for a profile, sorted oldest first. */
+export function makeProfilePlays(p: ListeningProfile): FixturePlay[] {
+  const rnd = seededRng(p.seed);
+  const hours = p.hourWeights ?? DEFAULT_HOURS;
+  const wd = p.weekdayWeights ?? [1, 1, 1, 1, 1, 1, 1];
+  const durOf = new Map<string, number>();
+  const dur = (key: string) => {
+    let d = durOf.get(key);
+    if (!d) {
+      d = 140 + Math.floor(seededRng(key)() * 160);
+      durOf.set(key, d);
+    }
+    return d;
+  };
+
+  const [fy, fm, fd] = p.from.split("-").map(Number);
+  const [ty, tm, td] = p.to.split("-").map(Number);
+  const first = new Date(fy, fm - 1, fd);
+  const last = new Date(ty, tm - 1, td);
+  const days: Date[] = [];
+  for (let d = new Date(first); d <= last; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    const weekday = (d.getDay() + 6) % 7;
+    if (rnd() < Math.min(1, p.activeDayProb * wd[weekday])) days.push(d);
+  }
+  if (days.length === 0) days.push(first);
+  const perDay = p.plays / days.length;
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  const out: FixturePlay[] = [];
+  const hourIdx = Array.from({ length: 24 }, (_, i) => i);
+  let cursor = 0;
+  for (const day of days) {
+    const dayIso = iso(day);
+    const pool = p.artists.filter((a) => (!a.from || a.from <= dayIso) && (!a.to || a.to >= dayIso));
+    if (pool.length === 0) continue;
+    let n = Math.max(1, Math.round(perDay * (0.4 + rnd() * 1.2)));
+    const sessions = Math.max(1, Math.min(4, Math.round(n / 18)));
+    const starts = Array.from({ length: sessions }, () => pickWeighted(hourIdx, hours, rnd)).sort((a, b) => a - b);
+    for (let s = 0; s < sessions && n > 0; s++) {
+      const want = new Date(day.getFullYear(), day.getMonth(), day.getDate(), starts[s], Math.floor(rnd() * 60), Math.floor(rnd() * 60)).getTime();
+      // sessions never overlap (a later session waits for the previous one to end)
+      cursor = Math.max(cursor + 25 * 60000, want);
+      const len = s === sessions - 1 ? n : Math.max(1, Math.round(n / (sessions - s)));
+      n -= len;
+      let prev: { artist: ProfileArtist; track: string } | null = null;
+      for (let i = 0; i < len; i++) {
+        if (p.regularYt && rnd() < p.regularYt.prob / Math.max(1, len)) {
+          const set = p.regularYt.sets[Math.floor(rnd() * p.regularYt.sets.length)];
+          out.push({ app: "yt", title: set.title, channel: set.channel, videoId: idFor(set.title), time: fmt.en(new Date(cursor)) });
+          cursor += set.minutes * 60000 + Math.floor(rnd() * 120000);
+        }
+        let pick: { artist: ProfileArtist; track: string };
+        if (prev && rnd() < (p.repeatProb ?? 0)) pick = prev;
+        else {
+          const artist = pickWeighted(pool, pool.map((a) => a.weight), rnd);
+          const tw = artist.tracks.map((_, k) => 1 / (k + 1));
+          pick = { artist, track: pickWeighted(artist.tracks, tw, rnd) };
+        }
+        prev = pick;
+        const key = `${pick.artist.name}|${pick.track}`;
+        const ytMv = p.regularYt && rnd() < p.regularYt.prob * 0.08;
+        out.push({
+          app: ytMv ? "yt" : "ytm",
+          title: ytMv ? `${pick.artist.name} - ${pick.track} (Official Music Video)` : pick.track,
+          channel: `${pick.artist.name} - Topic`,
+          videoId: idFor(key + (ytMv ? "#mv" : "")),
+          time: fmt.en(new Date(cursor)),
+        });
+        const skipped = rnd() < (p.skipProb ?? 0.05);
+        cursor += skipped ? (3 + Math.floor(rnd() * 5)) * 1000 : (dur(key) + Math.floor(rnd() * 3)) * 1000;
+      }
+    }
+  }
+  return out;
+}

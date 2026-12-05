@@ -19,44 +19,66 @@ export function Slide05Eras({
   const { competitive, overview } = data;
   const tb = competitive.oldest_throwback;
   const freshPct = Math.round(overview.fresh_2025_2026_pct);
+  const year = data.meta.year;
+  // listening_age 0 = unknown (no release years without covers): hide the badge and its basis.
+  const hasAge = competitive.listening_age > 0;
+  const freshRange = `${year - 1}-${String(year).slice(2)}`;
+  const basis = hasAge
+    ? lang === "pl"
+      ? competitive.listening_age_basis_pl || `${freshPct}% premier ${freshRange}`
+      : competitive.listening_age_basis_en || `${freshPct}% ${freshRange} releases`
+    : "";
+  // Seasons with no listening at all (first year, partial export) are left out.
+  const eras = data.eras.filter((e) => e.plays > 0);
 
   return (
     <div className="flex flex-col h-full gap-5">
       {/* Zone A */}
       <div className="shrink-0">
-        <div className="flex items-center justify-between gap-4">
-          <span
-            style={{ backgroundColor: theme.accent, color: theme.accentText }}
-            className="px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase tabular-nums"
-          >
-            {lang === "pl"
-              ? `WIEK MUZYCZNY · ${competitive.listening_age} ${plPlural(competitive.listening_age, "ROK", "LATA", "LAT")}`
-              : `LISTENING AGE · ${competitive.listening_age}`}
-          </span>
+        {(hasAge || tb) && (
+        <div className="flex items-center justify-between gap-4 min-w-0">
+          {hasAge && (
+            <span
+              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+              className="px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase tabular-nums shrink-0"
+            >
+              {lang === "pl"
+                ? `WIEK MUZYCZNY · ${competitive.listening_age} ${plPlural(competitive.listening_age, "ROK", "LATA", "LAT")}`
+                : `LISTENING AGE · ${competitive.listening_age}`}
+            </span>
+          )}
           {tb && (
-            <span className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.06em] uppercase opacity-85 truncate">
+            <span className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.06em] uppercase opacity-85 truncate min-w-0">
               {lang === "pl" ? `NOSTALGIA ROKU · ${tb.artist} (${tb.year})` : `TIME CAPSULE · ${tb.artist} (${tb.year})`}
             </span>
           )}
         </div>
+        )}
 
-        <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
+        <h2 className={`font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] ${hasAge || tb ? "mt-3" : ""}`}>
           {tone === "roast"
-            ? getErasRoastHeadline(lang)
+            ? getErasRoastHeadline(lang, eras.length)
+            : eras.length >= 3
+            ? lang === "pl"
+              ? "Trzy fazy jednego roku"
+              : "Three eras, zero chill"
+            : eras.length === 2
+            ? lang === "pl"
+              ? /* TODO-PL */ "Two eras, zero chill"
+              : "Two eras, zero chill"
             : lang === "pl"
-            ? "Trzy fazy jednego roku"
-            : "Three eras, zero chill"}
+            ? /* TODO-PL */ "One era, zero chill"
+            : "One era, zero chill"}
         </h2>
-        <p className="font-sans text-[23px] font-semibold opacity-80 mt-2 truncate">
-          {lang === "pl"
-            ? competitive.listening_age_basis_pl || `${freshPct}% premier 2025-26`
-            : competitive.listening_age_basis_en || `${freshPct}% 2025-26 releases`}
-        </p>
+        {basis && <p className="font-sans text-[23px] font-semibold opacity-80 mt-2 truncate">{basis}</p>}
       </div>
 
-      {/* Zone B: 3 Equal Seasonal Bento Rows */}
-      <div className="flex-1 min-h-0 grid grid-rows-3 gap-4">
-        {data.eras.map((era, idx) => {
+      {/* Zone B: one bento row per season with listening (max 3) */}
+      <div
+        className="flex-1 min-h-0 grid gap-4"
+        style={{ gridTemplateRows: `repeat(${Math.max(2, eras.length)}, minmax(0, 1fr))` }}
+      >
+        {eras.map((era, idx) => {
           const isDarkBlock = idx === 1;
           const rawSub = lang === "pl" ? era.sub_pl : era.sub_en;
           const formattedSub = rawSub
@@ -74,9 +96,9 @@ export function Slide05Eras({
                 backgroundColor: isDarkBlock ? theme.surfaceStrong : theme.surface,
                 color: isDarkBlock ? "#FFFFFF" : theme.text,
               }}
-              className="rounded-[32px] p-8 flex flex-col justify-between"
+              className="rounded-[32px] p-8 flex flex-col justify-between min-w-0 overflow-hidden"
             >
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center justify-between gap-4 min-w-0">
                 <span
                   style={{
                     backgroundColor: isDarkBlock ? theme.secondary : theme.accent,

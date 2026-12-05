@@ -128,7 +128,8 @@ export default function Player(props: PlayerProps) {
     hidden ||
     modalOpen ||
     customizeOpen ||
-    (idx === 5 && quizPicked === null) ||
+    // the quiz only blocks auto-advance when it is actually shown (needs three artists)
+    (idx === 5 && quizPicked === null && data.quiz_top_artist.length === 3) ||
     (idx === TOTAL - 1 && progress >= 1);
 
   useEffect(() => {
@@ -301,7 +302,7 @@ export default function Player(props: PlayerProps) {
               transition={{ duration: 0.24, ease: EASE }}
               className="w-[1080px] h-[1920px]"
             >
-              <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={TOTAL} backdrop={slide.backdrop}>
+              <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={TOTAL} backdrop={slide.backdrop} year={data.meta.year}>
                 {slide.content}
               </StoryCanvas>
             </motion.div>

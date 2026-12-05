@@ -1,6 +1,7 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getMinutesRoastBadge } from "../lib/roastCopy";
+import { enPlural } from "./cardData";
 
 const MONTH_NAMES_PL: Record<string, string> = {
   "01": "styczeń",
@@ -50,6 +51,16 @@ export function Slide02Minutes({
   const peakMonthName =
     lang === "pl" ? MONTH_NAMES_PL[peakMonthNum] || peakMonth?.month : MONTH_NAMES_EN[peakMonthNum] || peakMonth?.month;
   const roundedDays = Math.round(overview.nonstop_days);
+  const ytmMin = overview.ytm_minutes ?? overview.listened_minutes;
+  const ytMin = overview.yt_music_minutes ?? 0;
+  const hoursTotal = Math.round(overview.listened_hours);
+  const avg = overview.avg_hours_per_active_day;
+  // Equivalents: hide a tile that would say "0"; under one work-month, count workdays.
+  const flights = time_equivalents.flights_waw_lon;
+  const lotr = time_equivalents.lotr_marathons;
+  const workMonths = time_equivalents.work_months;
+  const workDays = Math.max(1, Math.round(overview.listened_hours / 8));
+  const showLotr = lotr >= 1;
 
   return (
     <div className="flex flex-col h-full gap-6">
@@ -61,9 +72,13 @@ export function Slide02Minutes({
         >
           {tone === "roast"
             ? getMinutesRoastBadge(data, lang)
+            : avg < 1
+            ? lang === "pl"
+              ? /* TODO-PL */ `AVG ${fmtDec(avg, lang)}H / DAY · BATTERY STILL AT 100%`
+              : `AVG ${avg}H / DAY · BATTERY STILL AT 100%`
             : lang === "pl"
-            ? `ŚR. ${fmtDec(overview.avg_hours_per_active_day, lang)} GODZ. DZIENNIE · SĄSIEDZI POZDRAWIAJĄ`
-            : `AVG ${overview.avg_hours_per_active_day}H / DAY · RIP BATTERY`}
+            ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · SĄSIEDZI POZDRAWIAJĄ`
+            : `AVG ${avg}H / DAY · RIP BATTERY`}
         </div>
 
         <div className="font-display font-black text-[164px] leading-[0.86] tracking-[-0.05em] mt-4 tabular-nums">
@@ -75,52 +90,71 @@ export function Slide02Minutes({
         </div>
 
         <p className="font-sans text-[25px] leading-[1.34] font-semibold opacity-85 mt-3">
+          {/* Regular-YouTube minutes only when there are any; under one day, say hours. */}
           {lang === "pl"
-            ? `${fmtNum(overview.ytm_minutes ?? overview.listened_minutes, lang)} min w YouTube Music + ${fmtNum(overview.yt_music_minutes ?? 0, lang)} min setów i klipów na YouTube. Łącznie ${roundedDays} ${plPlural(roundedDays, "doba", "doby", "dób")} bez wyjmowania słuchawek.`
-            : `${fmtNum(overview.ytm_minutes ?? overview.listened_minutes, lang)} min on YouTube Music + ${fmtNum(overview.yt_music_minutes ?? 0, lang)} min of YouTube sets & clips. That is ${overview.nonstop_days} nonstop days.`}
+            ? `${fmtNum(ytmMin, lang)} min w YouTube Music` +
+              (ytMin > 0 ? ` + ${fmtNum(ytMin, lang)} min setów i klipów na YouTube.` : ".") +
+              (overview.nonstop_days >= 1
+                ? ` Łącznie ${roundedDays} ${plPlural(roundedDays, "doba", "doby", "dób")} bez wyjmowania słuchawek.`
+                : /* TODO-PL */ ` That is ${hoursTotal} ${enPlural(hoursTotal, "hour", "hours")} of sound in total.`)
+            : `${fmtNum(ytmMin, lang)} min on YouTube Music` +
+              (ytMin > 0 ? ` + ${fmtNum(ytMin, lang)} min of YouTube sets & clips.` : ".") +
+              (overview.nonstop_days >= 1
+                ? ` That is ${fmtDec(overview.nonstop_days, lang)} nonstop ${enPlural(overview.nonstop_days, "day", "days")}.`
+                : ` That is ${hoursTotal} ${enPlural(hoursTotal, "hour", "hours")} of sound in total.`)}
         </p>
       </div>
 
       {/* Zone B: Asymmetric Bento Equivalents + 12-Month Pulse */}
       <div className="flex-1 min-h-0 flex flex-col gap-4">
         <div className="grid grid-cols-12 gap-4 shrink-0">
-          <div
-            style={{ backgroundColor: theme.accent, color: theme.accentText }}
-            className="col-span-12 rounded-[28px] px-8 py-7 flex items-center justify-between gap-6"
-          >
-            <div className="font-display font-black text-[72px] leading-[0.92] tracking-[-0.03em] tabular-nums shrink-0">
-              {time_equivalents.flights_waw_lon}
+          {flights >= 1 && (
+            <div
+              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+              className="col-span-12 rounded-[28px] px-8 py-7 flex items-center justify-between gap-6"
+            >
+              <div className="font-display font-black text-[72px] leading-[0.92] tracking-[-0.03em] tabular-nums shrink-0">
+                {fmtNum(flights, lang)}
+              </div>
+              <div className="font-display font-extrabold text-[28px] leading-[1.2] text-right opacity-95">
+                {lang === "pl"
+                  ? `${plPlural(flights, "lot", "loty", "lotów")} z Warszawy do Londynu`
+                  : `${enPlural(flights, "flight", "flights")} Warsaw - London`}
+              </div>
             </div>
-            <div className="font-display font-extrabold text-[28px] leading-[1.2] text-right opacity-95">
-              {lang === "pl"
-                ? `${plPlural(time_equivalents.flights_waw_lon, "lot", "loty", "lotów")} z Warszawy do Londynu`
-                : "flights Warsaw - London"}
+          )}
+
+          {showLotr && (
+            <div
+              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+              className="col-span-6 rounded-[28px] p-7 flex flex-col justify-between gap-3"
+            >
+              <div className="font-display font-black text-[72px] leading-[0.92] tracking-[-0.03em] tabular-nums">
+                {fmtNum(lotr, lang)}
+              </div>
+              <div className="font-sans text-[25px] font-bold leading-snug opacity-90">
+                {lang === "pl"
+                  ? `${plPlural(lotr, "maraton", "maratony", "maratonów")} „Władcy Pierścieni”`
+                  : `LOTR extended ${enPlural(lotr, "marathon", "marathons")}`}
+              </div>
             </div>
-          </div>
+          )}
 
           <div
             style={{ backgroundColor: theme.accent, color: theme.accentText }}
-            className="col-span-6 rounded-[28px] p-7 flex flex-col justify-between gap-3"
+            className={`${showLotr ? "col-span-6" : "col-span-12"} rounded-[28px] p-7 flex flex-col justify-between gap-3`}
           >
             <div className="font-display font-black text-[72px] leading-[0.92] tracking-[-0.03em] tabular-nums">
-              {time_equivalents.lotr_marathons}
+              {workMonths >= 1 ? fmtDec(workMonths, lang) : fmtNum(workDays, lang)}
             </div>
             <div className="font-sans text-[25px] font-bold leading-snug opacity-90">
-              {lang === "pl"
-                ? `${plPlural(time_equivalents.lotr_marathons, "maraton", "maratony", "maratonów")} „Władcy Pierścieni”`
-                : "LOTR extended marathons"}
-            </div>
-          </div>
-
-          <div
-            style={{ backgroundColor: theme.accent, color: theme.accentText }}
-            className="col-span-6 rounded-[28px] p-7 flex flex-col justify-between gap-3"
-          >
-            <div className="font-display font-black text-[72px] leading-[0.92] tracking-[-0.03em] tabular-nums">
-              {fmtDec(time_equivalents.work_months, lang)}
-            </div>
-            <div className="font-sans text-[25px] font-bold leading-snug opacity-90">
-              {lang === "pl" ? "miesiąca na pełnym etacie" : "months of full-time work"}
+              {workMonths >= 1
+                ? lang === "pl"
+                  ? "miesiąca na pełnym etacie"
+                  : `${enPlural(workMonths, "month", "months")} of full-time work`
+                : lang === "pl"
+                  ? /* TODO-PL */ `full-time ${enPlural(workDays, "workday", "workdays")}`
+                  : `full-time ${enPlural(workDays, "workday", "workdays")}`}
             </div>
           </div>
         </div>
@@ -138,13 +172,15 @@ export function Slide02Minutes({
               style={{ backgroundColor: theme.accentText, color: theme.accent }}
               className="px-4 py-1.5 rounded-full font-display text-[19px] font-black leading-[1.2] tracking-[0.06em] uppercase tabular-nums shrink-0"
             >
-              {peakMonth?.month || "2026-07"}
+              {peakMonth?.month || `${data.meta.year}`}
             </span>
           </div>
 
           <div className="flex-1 min-h-0 grid grid-cols-12 gap-2.5 items-end pt-6">
             {monthly.map((m) => {
-              const hPct = Math.max(14, Math.round((m.plays / maxMonthPlays) * 100));
+              // An empty month (before the first play or after the export) gets a faint stub, not a fake bar.
+              const empty = m.plays === 0;
+              const hPct = empty ? 3 : Math.max(14, Math.round((m.plays / maxMonthPlays) * 100));
               const isPeak = m.plays === maxMonthPlays;
               return (
                 <div key={m.month} className="flex flex-col items-center justify-end h-full gap-2.5">
@@ -153,7 +189,7 @@ export function Slide02Minutes({
                       style={{
                         height: `${hPct}%`,
                         backgroundColor: isPeak ? theme.secondary : theme.accentText,
-                        opacity: isPeak ? 1 : 0.86,
+                        opacity: isPeak ? 1 : empty ? 0.25 : 0.86,
                       }}
                       className="w-full rounded-t-[10px] rounded-b-[4px]"
                     />

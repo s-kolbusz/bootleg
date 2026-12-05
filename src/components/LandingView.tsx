@@ -93,7 +93,7 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
               style={{ opacity: i === active ? 1 : 0 }}
             >
               <CardFrame scale={scale} radius={18} className="shadow-[0_40px_90px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.06)]">
-                <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={12} backdrop={s.backdrop}>
+                <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={12} backdrop={s.backdrop} year={demo?.meta.year}>
                   {s.content}
                 </StoryCanvas>
               </CardFrame>

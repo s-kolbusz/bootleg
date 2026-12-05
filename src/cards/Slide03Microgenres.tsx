@@ -1,6 +1,15 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { fmtDateShort, fmtNum, formatMicrogenreLabel, plPlural } from "../lib/i18n";
 import { getMicrogenresRoastSub } from "../lib/roastCopy";
+import { enPlural } from "./cardData";
+
+interface Row {
+  id: string;
+  label: string;
+  artistCount: number;
+  names: string[];
+  plays: number;
+}
 
 export function Slide03Microgenres({
   data,
@@ -14,8 +23,33 @@ export function Slide03Microgenres({
   tone?: Tone;
 }) {
   const { overview, microgenres, competitive, whiplash_receipts } = data;
-  const top5 = microgenres.slice(0, 5);
   const whiplash = whiplash_receipts[0];
+  const rows: Row[] = microgenres.slice(0, 5).map((mg) => ({
+    id: mg.id,
+    label: formatMicrogenreLabel(lang === "pl" ? mg.label_pl : mg.label_en),
+    artistCount: mg.artist_count || 0,
+    names: mg.top_artists.slice(0, 3).map((a) => a.name),
+    plays: mg.plays,
+  }));
+  // Fewer than five scenes: one honest row for everything the scene list does not know.
+  if (rows.length < 5) {
+    const mappedPlays = microgenres.reduce((sum, mg) => sum + mg.plays, 0);
+    const mappedArtists = microgenres.reduce((sum, mg) => sum + (mg.artist_count || 0), 0);
+    const offPlays = Math.max(0, overview.valid_plays - mappedPlays);
+    const offArtists = Math.max(0, overview.unique_artists - mappedArtists);
+    if (offPlays > 0 && offArtists > 0) {
+      rows.push({
+        id: "off-the-map",
+        label: lang === "pl" ? /* TODO-PL */ "Off the map" : "Off the map",
+        artistCount: offArtists,
+        names: data.top_artists.filter((a) => !a.primary_genre_en).slice(0, 3).map((a) => a.name),
+        plays: offPlays,
+      });
+    }
+  }
+  // No scene recognized at all: lead with the artist count instead of a big "0".
+  const noScenes = overview.total_microgenres === 0;
+  const heroNumber = noScenes ? overview.unique_artists : overview.total_microgenres;
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -32,12 +66,16 @@ export function Slide03Microgenres({
 
         <div className="flex items-baseline gap-5 mt-3">
           <div className="font-display font-black text-[164px] leading-[0.86] tracking-[-0.05em] tabular-nums shrink-0">
-            {fmtNum(overview.total_microgenres, lang)}
+            {fmtNum(heroNumber, lang)}
           </div>
           <h2 className="font-display font-black text-[40px] leading-[1.02] tracking-[-0.02em]">
-            {lang === "pl"
+            {noScenes
+              ? lang === "pl"
+                ? /* TODO-PL */ `${enPlural(heroNumber, "artist", "artists")} and not one fits a label`
+                : `${enPlural(heroNumber, "artist", "artists")} and not one fits a label`
+              : lang === "pl"
               ? plPlural(overview.total_microgenres, "mikrogatunek", "mikrogatunki", "mikrogatunków")
-              : "microgenres"}
+              : enPlural(overview.total_microgenres, "microgenre", "microgenres")}
           </h2>
         </div>
 
@@ -55,15 +93,18 @@ export function Slide03Microgenres({
 
       {/* Zone B: Top 5 Microgenres + Emotional Whiplash Receipt */}
       <div className="flex-1 min-h-0 flex flex-col gap-4">
-        <div className="flex-1 min-h-0 grid grid-rows-5 gap-3">
-          {top5.map((mg, idx) => {
+        <div
+          className="flex-1 min-h-0 grid gap-3"
+          style={{ gridTemplateRows: `repeat(${Math.max(3, rows.length)}, minmax(0, 1fr))` }}
+        >
+          {rows.map((mg, idx) => {
             const isFirst = idx === 0;
-            const label = formatMicrogenreLabel(lang === "pl" ? mg.label_pl : mg.label_en);
+            const label = mg.label;
             const artistCountText =
-              mg.artist_count && lang === "pl"
-                ? `${mg.artist_count} ${plPlural(mg.artist_count, "artysta", "artystów", "artystów")} · `
-                : mg.artist_count
-                ? `${mg.artist_count} artists · `
+              mg.artistCount && lang === "pl"
+                ? `${mg.artistCount} ${plPlural(mg.artistCount, "artysta", "artystów", "artystów")}${mg.names.length ? " · " : ""}`
+                : mg.artistCount
+                ? `${mg.artistCount} ${enPlural(mg.artistCount, "artist", "artists")}${mg.names.length ? " · " : ""}`
                 : "";
             return (
               <div
@@ -72,7 +113,7 @@ export function Slide03Microgenres({
                   backgroundColor: isFirst ? theme.accent : theme.surface,
                   color: isFirst ? theme.accentText : theme.text,
                 }}
-                className="rounded-[24px] px-7 flex items-center justify-between gap-4"
+                className="rounded-[24px] px-7 flex items-center justify-between gap-4 min-w-0 overflow-hidden"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <span className="font-display font-black text-[40px] w-14 shrink-0 tabular-nums opacity-75">
@@ -84,7 +125,7 @@ export function Slide03Microgenres({
                     </div>
                     <div className="font-sans text-[24px] font-semibold opacity-80 truncate mt-0.5">
                       {artistCountText}
-                      {mg.top_artists.slice(0, 3).map((a) => a.name).join(", ")}
+                      {mg.names.join(", ")}
                     </div>
                   </div>
                 </div>
@@ -95,6 +136,17 @@ export function Slide03Microgenres({
               </div>
             );
           })}
+          {/* One or two rows only: explain where scenes come from instead of leaving the card half empty. */}
+          {rows.length < 3 && (
+            <div
+              style={{ backgroundColor: theme.surface, color: theme.textMuted, gridRow: `span ${3 - rows.length}` }}
+              className="rounded-[24px] px-7 flex items-center font-sans text-[25px] leading-[1.34] font-semibold"
+            >
+              {lang === "pl"
+                ? /* TODO-PL */ "Scenes come from a built-in list of well-known artists. Whoever is not on it lands off the map, which says more about the list than about your taste."
+                : "Scenes come from a built-in list of well-known artists. Whoever is not on it lands off the map, which says more about the list than about your taste."}
+            </div>
+          )}
         </div>
 
         {whiplash && (

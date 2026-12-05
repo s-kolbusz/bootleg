@@ -85,6 +85,7 @@ export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, slid
         totalSlides={12}
         backdrop={slide.backdrop}
         format={job.format}
+        year={data.meta.year}
       >
         {slide.content}
       </StoryCanvas>

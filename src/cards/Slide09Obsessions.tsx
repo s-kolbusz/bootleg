@@ -2,6 +2,7 @@ import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDateShort, fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getObsessionsRoast } from "../lib/roastCopy";
+import { enPlural } from "./cardData";
 
 export function Slide09Obsessions({
   data,
@@ -24,7 +25,11 @@ export function Slide09Obsessions({
   const sessionHours = topSession ? topSession.hours : peak_day.hours || Math.round(peak_day.minutes / 60);
   const sessionTracks = topSession ? topSession.tracks : peak_day.plays;
   const targetDateLabel = fmtDateShort(topSession ? topSession.date : peak_day.date, lang);
-  const roastObs = tone === "roast" ? getObsessionsRoast(targetDateLabel, lang) : null;
+  const roastObs = tone === "roast" ? getObsessionsRoast(targetDateLabel, lang, sessionHours) : null;
+  // "Zero silence" needs a real marathon; a short top session gets a plain label.
+  const shortSession = sessionHours < 2;
+  const loop = obsessions.longest_loop;
+  const detected = obsessions.detected_loops?.[0];
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -36,6 +41,10 @@ export function Slide09Obsessions({
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
           {roastObs
             ? roastObs.headline
+            : topSession && shortSession
+            ? lang === "pl"
+              ? /* TODO-PL */ `${targetDateLabel}: your longest stretch`
+              : `${targetDateLabel}: your longest stretch`
             : topSession
             ? lang === "pl"
               ? `${fmtDateShort(topSession.date, lang)}: dzień bez ciszy`
@@ -71,6 +80,10 @@ export function Slide09Obsessions({
               <div className="font-display font-black text-[38px] leading-[1.1] mt-2">
                 {roastObs
                   ? roastObs.marathonSub
+                  : shortSession
+                  ? lang === "pl"
+                    ? /* TODO-PL */ "without a single break"
+                    : "without a single break"
                   : lang === "pl"
                   ? "ciągłego grania bez litości dla baterii"
                   : "nonstop until the battery begged"}
@@ -82,12 +95,14 @@ export function Slide09Obsessions({
                 {fmtNum(sessionTracks, lang)}
               </div>
               <div className="font-sans text-[23px] font-semibold opacity-85 mt-1">
-                {lang === "pl" ? "utworów w sesji" : "tracks in session"}
+                {lang === "pl"
+                  ? plPlural(sessionTracks, "utwór w sesji", "utwory w sesji", "utworów w sesji")
+                  : enPlural(sessionTracks, "track in session", "tracks in session")}
               </div>
             </div>
           </div>
 
-          <p className="font-sans text-[25px] font-semibold leading-[1.32] opacity-90 truncate">
+          <p className="font-sans text-[25px] font-semibold leading-[1.32] opacity-90 truncate min-w-0">
             {runnerSessions.length > 0
               ? lang === "pl"
                 ? `Kolejne sesje: ${runnerSessions.map((s) => `${fmtDateShort(s.date, lang)} (${fmtDec(s.hours, lang)} h · ${s.tracks} utw.)`).join(" · ")}`
@@ -113,7 +128,7 @@ export function Slide09Obsessions({
                 : `ONE ARTIST, ONE DAY · ${fmtDateShort(topMarathon.date, lang)}`}
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4 min-w-0">
               <div className="flex items-center gap-5 min-w-0">
                 <MediaAvatar src={topMarathon.image} name={topMarathon.artist} size={144} theme={theme} rounded="full" />
                 <div className="font-display font-black text-[48px] leading-tight truncate">
@@ -131,14 +146,14 @@ export function Slide09Obsessions({
             </div>
 
             {runners.length > 0 && (
-              <div className="grid grid-cols-2 gap-3.5 pt-2">
+              <div className="grid grid-cols-2 gap-3.5 pt-2 min-w-0">
                 {runners.map((r) => (
                   <div
                     key={r.artist}
                     style={{
                       backgroundColor: theme.isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)",
                     }}
-                    className="rounded-[20px] px-5 py-3.5 font-sans text-[24px] font-extrabold truncate tabular-nums"
+                    className="rounded-[20px] px-5 py-3.5 font-sans text-[24px] font-extrabold truncate tabular-nums min-w-0"
                   >
                     {r.artist} · <span style={{ color: theme.secondary }}>{r.plays}x</span> ({fmtDateShort(r.date, lang)})
                   </div>
@@ -165,17 +180,25 @@ export function Slide09Obsessions({
                 ? `${fmtDateShort(overview.streak_range[0], lang)} - ${fmtDateShort(overview.streak_range[1], lang)}`
                 : ""}
             </div>
-            {obsessions.detected_loops?.[0] && (
+            {detected ? (
               <div className="font-sans text-[21px] font-semibold text-white/75 mt-1 truncate">
                 {lang === "pl"
-                  ? `Wykryta pętla (z odstępu czasu): ${obsessions.detected_loops[0].artist} - ${obsessions.detected_loops[0].title} (~${obsessions.detected_loops[0].estimated_plays}x)`
-                  : `Detected repeat loop (gap match): ${obsessions.detected_loops[0].artist} - ${obsessions.detected_loops[0].title} (~${obsessions.detected_loops[0].estimated_plays}x)`}
+                  ? `Wykryta pętla (z odstępu czasu): ${detected.artist} - ${detected.title} (~${detected.estimated_plays}x)`
+                  : `Detected repeat loop (gap match): ${detected.artist} - ${detected.title} (~${detected.estimated_plays}x)`}
               </div>
-            )}
+            ) : loop && loop.consecutive_plays >= 3 ? (
+              <div className="font-sans text-[21px] font-semibold text-white/75 mt-1 truncate">
+                {lang === "pl"
+                  ? /* TODO-PL */ `Longest loop: ${loop.artist} - ${loop.title}, ${loop.consecutive_plays}x in a row (${fmtDateShort(loop.date, lang)})`
+                  : `Longest loop: ${loop.artist} - ${loop.title}, ${loop.consecutive_plays}x in a row (${fmtDateShort(loop.date, lang)})`}
+              </div>
+            ) : null}
           </div>
           <div className="font-display font-black text-[64px] leading-[0.92] tracking-[-0.03em] tabular-nums shrink-0">
             {overview.longest_streak_days}{" "}
-            {lang === "pl" ? plPlural(overview.longest_streak_days, "dzień", "dni", "dni") : "days"}
+            {lang === "pl"
+              ? plPlural(overview.longest_streak_days, "dzień", "dni", "dni")
+              : enPlural(overview.longest_streak_days, "day", "days")}
           </div>
         </div>
       </div>

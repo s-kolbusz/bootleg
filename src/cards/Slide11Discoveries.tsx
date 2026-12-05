@@ -2,6 +2,7 @@ import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtNum, plPlural } from "../lib/i18n";
 import { getDiscoveriesRoast } from "../lib/roastCopy";
+import { enPlural, historyRange, historyYears } from "./cardData";
 
 export function Slide11Discoveries({
   data,
@@ -16,7 +17,17 @@ export function Slide11Discoveries({
 }) {
   const breakthroughs = data.breakthrough_artists.slice(0, 3);
   const veterans = data.veteran_artists.slice(0, 3);
-  const roastDisc = tone === "roast" ? getDiscoveriesRoast(lang) : null;
+  const year = data.meta.year;
+  const roastDisc = tone === "roast" ? getDiscoveriesRoast(lang, year) : null;
+  const range = historyRange(data);
+  const firstYear = historyYears(data).length <= 1;
+  const vetYears = Math.max(3, ...veterans.map((a) => a.years_count || 0));
+  // No veterans (short history): the second block shows the most regular artists
+  // instead (most days with a play), skipping anyone already listed above.
+  const taken = new Set(breakthroughs.map((a) => a.name));
+  const regulars = veterans.length
+    ? []
+    : data.obsessions.most_consistent.filter((a) => !taken.has(a.name)).slice(0, 3);
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -26,10 +37,22 @@ export function Slide11Discoveries({
           style={{ color: theme.accent }}
           className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
         >
-          {lang === "pl" ? "ARCHIWUM 2022 - 2026" : "ARCHIVE 2022 - 2026"}
+          {firstYear
+            ? lang === "pl"
+              ? /* TODO-PL */ `ARCHIVE ${year} · FIRST YEAR ON RECORD`
+              : `ARCHIVE ${year} · FIRST YEAR ON RECORD`
+            : lang === "pl"
+            ? `ARCHIWUM ${range}`
+            : `ARCHIVE ${range}`}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastDisc ? roastDisc.headline : lang === "pl" ? "Nowe obsesje kontra stała ekipa" : "New flames vs 5-year OGs"}
+          {roastDisc
+            ? roastDisc.headline
+            : lang === "pl"
+            ? "Nowe obsesje kontra stała ekipa"
+            : veterans.length
+            ? `New flames vs ${vetYears}-year OGs`
+            : "New flames vs the regulars"}
         </h2>
       </div>
 
@@ -44,15 +67,15 @@ export function Slide11Discoveries({
             {roastDisc
               ? roastDisc.breakthroughsKicker
               : lang === "pl"
-              ? "ZADEBIUTOWALI W 2026 · OD ZERA DO OBSESJI"
-              : "2026 BREAKTHROUGHS · ZERO TO OBSESSED"}
+              ? `ZADEBIUTOWALI W ${year} · OD ZERA DO OBSESJI`
+              : `${year} BREAKTHROUGHS · ZERO TO OBSESSED`}
           </div>
           <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">
             {breakthroughs.map((a) => (
               <div
                 key={a.name}
                 style={{ backgroundColor: "rgba(0,0,0,0.08)" }}
-                className="rounded-[24px] px-5 flex items-center justify-between gap-4 min-h-0"
+                className="rounded-[24px] px-5 flex items-center justify-between gap-4 min-h-0 min-w-0 overflow-hidden"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <MediaAvatar src={a.image} name={a.name} size={120} theme={theme} rounded="2xl" />
@@ -60,9 +83,11 @@ export function Slide11Discoveries({
                     <div className="font-display font-black text-[40px] leading-[1.08] tracking-[-0.02em] truncate">
                       {a.name}
                     </div>
-                    <div className="font-sans text-[24px] font-semibold opacity-80 truncate mt-0.5">
-                      {lang === "pl" ? a.primary_genre_pl : a.primary_genre_en}
-                    </div>
+                    {(lang === "pl" ? a.primary_genre_pl : a.primary_genre_en) && (
+                      <div className="font-sans text-[24px] font-semibold opacity-80 truncate mt-0.5">
+                        {lang === "pl" ? a.primary_genre_pl : a.primary_genre_en}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="font-display font-black text-[50px] leading-none shrink-0 tabular-nums">
@@ -82,20 +107,51 @@ export function Slide11Discoveries({
             style={{ color: theme.secondary }}
             className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase shrink-0"
           >
-            {roastDisc
+            {regulars.length
+              ? lang === "pl"
+                ? /* TODO-PL */ "REGULARS · PLAYED ON THE MOST DAYS"
+                : "REGULARS · PLAYED ON THE MOST DAYS"
+              : roastDisc
               ? roastDisc.veteransKicker
               : lang === "pl"
-              ? "WETERANI · 5 LAT BEZ ROZWODU (2022 - 2026)"
-              : "VETERANS · 5 YEARS ZERO BREAKUP (2022 - 2026)"}
+              ? `WETERANI · ${vetYears}+ ${plPlural(vetYears, "ROK", "LATA", "LAT")} BEZ ROZWODU (${range})`
+              : `VETERANS · ${vetYears}+ YEARS, ZERO BREAKUPS (${range})`}
           </div>
           <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">
+            {regulars.map((a) => (
+              <div
+                key={a.name}
+                style={{
+                  backgroundColor: theme.isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)",
+                }}
+                className="rounded-[24px] px-5 flex items-center justify-between gap-4 min-h-0 min-w-0 overflow-hidden"
+              >
+                <div className="flex items-center gap-4 min-w-0">
+                  <MediaAvatar src={a.image} name={a.name} size={120} theme={theme} rounded="full" />
+                  <div className="min-w-0">
+                    <div className="font-display font-black text-[40px] leading-[1.08] tracking-[-0.02em] truncate">
+                      {a.name}
+                    </div>
+                    <div style={{ color: theme.textMuted }} className="font-sans text-[24px] font-semibold mt-0.5 truncate">
+                      {fmtNum(a.plays, lang)}x {lang === "pl" ? `w ${year}` : `in ${year}`}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-display font-black text-[50px] leading-none tabular-nums">{a.active_days}</div>
+                  <div style={{ color: theme.textMuted }} className="font-display text-[21px] font-bold mt-1">
+                    {lang === "pl" ? plPlural(a.active_days, "dzień", "dni", "dni") : enPlural(a.active_days, "day", "days")}
+                  </div>
+                </div>
+              </div>
+            ))}
             {veterans.map((a) => (
               <div
                 key={a.name}
                 style={{
                   backgroundColor: theme.isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)",
                 }}
-                className="rounded-[24px] px-5 flex items-center justify-between gap-4 min-h-0"
+                className="rounded-[24px] px-5 flex items-center justify-between gap-4 min-h-0 min-w-0 overflow-hidden"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <MediaAvatar src={a.image} name={a.name} size={120} theme={theme} rounded="full" />
@@ -105,8 +161,8 @@ export function Slide11Discoveries({
                     </div>
                     <div style={{ color: theme.textMuted }} className="font-sans text-[24px] font-semibold mt-0.5 truncate">
                       {a.years_count}{" "}
-                      {lang === "pl" ? plPlural(a.years_count || 5, "rok", "lata", "lat") : "years"} ·{" "}
-                      {fmtNum(a.plays, lang)}x {lang === "pl" ? "w 2026" : "in 2026"}
+                      {lang === "pl" ? plPlural(a.years_count || 1, "rok", "lata", "lat") : enPlural(a.years_count || 1, "year", "years")} ·{" "}
+                      {fmtNum(a.plays, lang)}x {lang === "pl" ? `w ${year}` : `in ${year}`}
                     </div>
                   </div>
                 </div>

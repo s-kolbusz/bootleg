@@ -116,6 +116,14 @@ describe("buildDataset", () => {
     expect(again.map((q) => q.name)).toEqual(quiz.map((q) => q.name));
   });
 
+  it("the red flag never counts zero one-play artists", () => {
+    // three artists, all played many times: nobody was ghosted
+    const { dataset } = buildDataset(steady(new Date(2026, 3, 1, 12), 120), { includeRegularYt: true });
+    expect(dataset.overview.one_play_artists).toBe(0);
+    expect(dataset.flags.red_flag_en).not.toMatch(/\b0 artists\b/);
+    expect(dataset.flags.red_flag_pl).not.toMatch(/\b0 artystów/);
+  });
+
   it("the biggest binge names a track actually played that day by that artist", () => {
     const ev = [
       ...steady(new Date(2026, 1, 1, 12), 60),

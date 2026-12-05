@@ -2,6 +2,7 @@ import type { ArtistRecord, Lang, PosterPalette, Tone, WrappedDataset } from "..
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getTopArtistsRoast } from "../lib/roastCopy";
+import { enPlural } from "./cardData";
 
 const ROLE_TITLES_PL = [
   "Kierownik Twojego głośnika",
@@ -33,7 +34,10 @@ export function Slide07TopArtistsList({
   tone?: Tone;
 }) {
   const top5 = data.top_artists.slice(0, 5);
-  const roastCopy = tone === "roast" ? getTopArtistsRoast(lang) : null;
+  const year = data.meta.year;
+  const roastCopy = tone === "roast" ? getTopArtistsRoast(lang, top5.length) : null;
+  const uniqueArtists = data.overview.unique_artists;
+  const top10Share = data.overview.top10_artists_share_pct;
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -43,15 +47,27 @@ export function Slide07TopArtistsList({
           style={{ color: theme.accent }}
           className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
         >
-          {roastCopy ? roastCopy.eyebrow : lang === "pl" ? "PIĄTKA, KTÓREJ NIE PRZEWIJASZ" : "THE FIVE RUNNING YOUR QUEUE"}
+          {roastCopy
+            ? roastCopy.eyebrow
+            : top5.length < 5
+            ? lang === "pl"
+              ? /* TODO-PL */ "THE ONES RUNNING YOUR QUEUE"
+              : "THE ONES RUNNING YOUR QUEUE"
+            : lang === "pl"
+            ? "PIĄTKA, KTÓREJ NIE PRZEWIJASZ"
+            : "THE FIVE RUNNING YOUR QUEUE"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastCopy ? roastCopy.headline : lang === "pl" ? "Ekipa, która zdominowała 2026" : "Your 2026 Heavyweights"}
+          {roastCopy ? roastCopy.headline : lang === "pl" ? `Ekipa, która zdominowała ${year}` : `Your ${year} Heavyweights`}
         </h2>
       </div>
 
       {/* Zone B: 5 Equal Bento Artist Rows */}
-      <div className="flex-1 min-h-0 grid grid-rows-5 gap-3.5">
+      {/* Fewer than five artists: rows grow a little instead of leaving empty slots. */}
+      <div
+        className="flex-1 min-h-0 grid gap-3.5"
+        style={{ gridTemplateRows: `repeat(${Math.max(3, top5.length)}, minmax(0, 1fr))` }}
+      >
         {top5.map((a, idx) => {
           const isFirst = idx === 0;
           const roleLabel = roastCopy
@@ -71,7 +87,7 @@ export function Slide07TopArtistsList({
                 backgroundColor: isFirst ? theme.accent : theme.surface,
                 color: isFirst ? theme.accentText : theme.text,
               }}
-              className="rounded-[28px] px-6 flex items-center justify-between gap-4 text-left cursor-pointer"
+              className="rounded-[28px] px-6 flex items-center justify-between gap-4 text-left cursor-pointer min-w-0 overflow-hidden"
             >
               <div className="flex items-center gap-4 min-w-0">
                 <span className="font-display font-black text-[52px] w-14 text-center shrink-0 tabular-nums">
@@ -85,10 +101,12 @@ export function Slide07TopArtistsList({
                   <div className="font-display font-black text-[42px] leading-[1.08] tracking-[-0.02em] truncate">
                     {a.name}
                   </div>
-                  <div className="flex items-center gap-2.5 mt-1">
-                    <span className="font-sans text-[25px] font-semibold opacity-85 truncate">
-                      {lang === "pl" ? a.primary_genre_pl : a.primary_genre_en}
-                    </span>
+                  <div className="flex items-center gap-2.5 mt-1 min-w-0">
+                    {(lang === "pl" ? a.primary_genre_pl : a.primary_genre_en) && (
+                      <span className="font-sans text-[25px] font-semibold opacity-85 truncate">
+                        {lang === "pl" ? a.primary_genre_pl : a.primary_genre_en}
+                      </span>
+                    )}
                     <span
                       style={{
                         backgroundColor: isFirst ? theme.accentText : theme.accent,
@@ -122,9 +140,13 @@ export function Slide07TopArtistsList({
         className="shrink-0 rounded-[24px] px-7 py-4 flex items-center justify-between gap-4"
       >
         <span className="font-sans text-[23px] font-semibold opacity-95 truncate">
-          {lang === "pl"
-            ? `Top 10 artystów zjadło ${fmtDec(data.overview.top10_artists_share_pct, lang)}% Twojego roku`
-            : `Top 10 artists ate ${data.overview.top10_artists_share_pct}% of your year`}
+          {uniqueArtists <= 10
+            ? lang === "pl"
+              ? /* TODO-PL */ `Just ${uniqueArtists} ${enPlural(uniqueArtists, "artist", "artists")} made up your whole year`
+              : `Just ${uniqueArtists} ${enPlural(uniqueArtists, "artist", "artists")} made up your whole year`
+            : lang === "pl"
+            ? `Top 10 artystów zjadło ${fmtDec(top10Share, lang)}% Twojego roku`
+            : `Top 10 artists ate ${top10Share}% of your year`}
         </span>
         <span
           className="font-display font-black text-[26px] tabular-nums shrink-0"

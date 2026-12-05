@@ -1,5 +1,7 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
+import { MonogramPortrait } from "../components/MonogramPortrait";
+import { enPlural, hasPreviousYear } from "./cardData";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 
 export function Slide12MasterSummary({
@@ -21,6 +23,49 @@ export function Slide12MasterSummary({
   const rowTileBg = theme.isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.04)";
   const yoyRound = Math.round(overview.yoy_hours_growth_pct);
   const growthSign = yoyRound >= 0 ? "+" : "";
+  const year = data.meta.year;
+  const hasAge = competitive.listening_age > 0;
+  const hasYoy = hasPreviousYear(data);
+  const topTrack = data.top_tracks[0];
+  const cities = data.sound_cities.slice(0, 3).map((c) => (lang === "pl" ? c.name_pl : c.name_en));
+  // Stat matrix: unknown listening age / no previous year swap in other real numbers.
+  const stats = [
+    {
+      kicker: lang === "pl" ? "ŚR. DZIENNIE" : "AVG / DAY",
+      val: `${fmtDec(overview.avg_hours_per_active_day, lang)} h`,
+      highlight: false,
+    },
+    hasAge
+      ? {
+          kicker: lang === "pl" ? "WIEK MUZYCZNY" : "LISTENING AGE",
+          val:
+            lang === "pl"
+              ? `${competitive.listening_age} ${plPlural(competitive.listening_age, "rok", "lata", "lat")}`
+              : `${competitive.listening_age} yrs`,
+          highlight: false,
+        }
+      : {
+          kicker: lang === "pl" ? /* TODO-PL */ "ACTIVE DAYS" : "ACTIVE DAYS",
+          val: fmtNum(overview.active_days, lang),
+          highlight: false,
+        },
+    {
+      kicker: lang === "pl" ? "DOKOŃCZONE" : "NO-SKIP RATE",
+      val: `${fmtDec(overview.completion_rate_pct, lang)}%`,
+      highlight: false,
+    },
+    hasYoy
+      ? {
+          kicker: lang === "pl" ? "ROK DO ROKU" : `VS ${year - 1}`,
+          val: `${growthSign}${yoyRound}%`,
+          highlight: true,
+        }
+      : {
+          kicker: lang === "pl" ? /* TODO-PL */ "ARTISTS" : "ARTISTS",
+          val: fmtNum(overview.unique_artists, lang),
+          highlight: true,
+        },
+  ];
 
   return (
     <div className="flex flex-col h-full gap-4">
@@ -38,7 +83,9 @@ export function Slide12MasterSummary({
               loading="eager"
               decoding="sync"
             />
-          ) : null}
+          ) : (
+            <MonogramPortrait name={hero.name} theme={theme} fontSize={150} />
+          )}
           <div
             style={{
               background: "linear-gradient(180deg, transparent 45%, rgba(8,6,10,0.88) 98%)",
@@ -66,11 +113,11 @@ export function Slide12MasterSummary({
               >
                 {tone === "roast"
                   ? lang === "pl"
-                    ? "TRYB NA OSTRO · 2026"
-                    : "ROAST MODE · 2026"
+                    ? `TRYB NA OSTRO · ${year}`
+                    : `ROAST MODE · ${year}`
                   : lang === "pl"
-                  ? "KARTA SŁUCHACZA 2026"
-                  : "2026 LISTENER CARD"}
+                  ? `KARTA SŁUCHACZA ${year}`
+                  : `${year} LISTENER CARD`}
               </div>
               <span
                 style={{ backgroundColor: theme.secondary, color: "#111216" }}
@@ -88,31 +135,7 @@ export function Slide12MasterSummary({
 
           {/* 2x2 Real Stat Matrix */}
           <div className="grid grid-cols-2 gap-3">
-            {[
-              {
-                kicker: lang === "pl" ? "ŚR. DZIENNIE" : "AVG / DAY",
-                val: `${fmtDec(overview.avg_hours_per_active_day, lang)} h`,
-                highlight: false,
-              },
-              {
-                kicker: lang === "pl" ? "WIEK MUZYCZNY" : "LISTENING AGE",
-                val:
-                  lang === "pl"
-                    ? `${competitive.listening_age} ${plPlural(competitive.listening_age, "rok", "lata", "lat")}`
-                    : `${competitive.listening_age} yrs`,
-                highlight: false,
-              },
-              {
-                kicker: lang === "pl" ? "DOKOŃCZONE" : "NO-SKIP RATE",
-                val: `${fmtDec(overview.completion_rate_pct, lang)}%`,
-                highlight: false,
-              },
-              {
-                kicker: lang === "pl" ? "ROK DO ROKU" : "VS 2025",
-                val: `${growthSign}${yoyRound}%`,
-                highlight: true,
-              },
-            ].map((cell) => (
+            {stats.map((cell) => (
               <div
                 key={cell.kicker}
                 style={{
@@ -150,7 +173,7 @@ export function Slide12MasterSummary({
               <li
                 key={a.name}
                 style={{ backgroundColor: rowTileBg }}
-                className="rounded-[20px] px-3.5 flex items-center gap-3.5 min-w-0 min-h-0"
+                className="rounded-[20px] px-3.5 flex items-center gap-3.5 min-w-0 min-h-0 overflow-hidden"
               >
                 <span
                   style={{ color: i === 0 ? theme.accent : theme.textMuted }}
@@ -188,7 +211,7 @@ export function Slide12MasterSummary({
               <li
                 key={`${t.artist}-${t.title}`}
                 style={{ backgroundColor: rowTileBg }}
-                className="rounded-[20px] px-3.5 flex items-center gap-3.5 min-w-0 min-h-0"
+                className="rounded-[20px] px-3.5 flex items-center gap-3.5 min-w-0 min-h-0 overflow-hidden"
               >
                 <span
                   style={{ color: i === 0 ? theme.accent : theme.textMuted }}
@@ -224,24 +247,38 @@ export function Slide12MasterSummary({
             {fmtNum(overview.listened_minutes, lang)}
           </div>
           <div className="font-sans text-[22px] font-bold opacity-85 mt-1.5 tabular-nums">
-            {fmtNum(Math.round(overview.listened_hours), lang)} {lang === "pl" ? "godz." : "hrs"} ·{" "}
-            {fmtNum(overview.total_microgenres, lang)}{" "}
-            {lang === "pl"
-              ? plPlural(overview.total_microgenres, "mikrogatunek", "mikrogatunki", "mikrogatunków")
-              : "microgenres"}
+            {fmtNum(Math.round(overview.listened_hours), lang)} {lang === "pl" ? "godz." : enPlural(Math.round(overview.listened_hours), "hr", "hrs")}
+            {overview.total_microgenres > 0 && (
+              <>
+                {" · "}
+                {fmtNum(overview.total_microgenres, lang)}{" "}
+                {lang === "pl"
+                  ? plPlural(overview.total_microgenres, "mikrogatunek", "mikrogatunki", "mikrogatunków")
+                  : enPlural(overview.total_microgenres, "microgenre", "microgenres")}
+              </>
+            )}
           </div>
         </div>
 
-        <div className="col-span-7 border-l pl-6" style={{ borderColor: "rgba(128,128,128,0.38)" }}>
+        {/* No recognized scene: the song of the year instead of a dash. */}
+        <div className="col-span-7 border-l pl-6 min-w-0" style={{ borderColor: "rgba(128,128,128,0.38)" }}>
           <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-85">
-            {lang === "pl" ? "BRZMIENIE ROKU" : "SOUND OF THE YEAR"}
+            {topScene
+              ? lang === "pl"
+                ? "BRZMIENIE ROKU"
+                : "SOUND OF THE YEAR"
+              : lang === "pl"
+              ? /* TODO-PL */ "SONG OF THE YEAR"
+              : "SONG OF THE YEAR"}
           </div>
-          <div className="font-display font-black text-[36px] leading-[1.1] mt-1">
-            {topScene ? (lang === "pl" ? topScene.label_pl : topScene.label_en) : "-"}
+          <div className="font-display font-black text-[36px] leading-[1.1] mt-1 line-clamp-2">
+            {topScene ? (lang === "pl" ? topScene.label_pl : topScene.label_en) : topTrack?.title || "-"}
           </div>
-          <div className="font-sans text-[22px] font-bold opacity-85 mt-1.5 truncate">
-            {data.sound_cities.slice(0, 3).map((c) => (lang === "pl" ? c.name_pl : c.name_en)).join(" · ")}
-          </div>
+          {(topScene ? cities.length > 0 : Boolean(topTrack)) && (
+            <div className="font-sans text-[22px] font-bold opacity-85 mt-1.5 truncate">
+              {topScene ? cities.join(" · ") : topTrack?.artist}
+            </div>
+          )}
         </div>
       </div>
     </div>

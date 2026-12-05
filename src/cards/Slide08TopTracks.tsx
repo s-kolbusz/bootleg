@@ -2,6 +2,7 @@ import type { Lang, PosterPalette, Tone, TrackRecord, WrappedDataset } from "../
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtNum, plPlural } from "../lib/i18n";
 import { getTopTracksRoastHeadline } from "../lib/roastCopy";
+import { enPlural } from "./cardData";
 
 export function Slide08TopTracks({
   data,
@@ -18,7 +19,9 @@ export function Slide08TopTracks({
 }) {
   const top5 = data.top_tracks.slice(0, 5);
   const top1 = top5[0];
-  const top1Days = top1.distinct_days || top1.plays;
+  const top1Days = top1 ? top1.distinct_days || top1.plays : 0;
+  // "Like morning coffee" needs a track that really came back again and again.
+  const regular = top1Days >= 30;
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -32,7 +35,11 @@ export function Slide08TopTracks({
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
           {tone === "roast"
-            ? getTopTracksRoastHeadline(lang)
+            ? getTopTracksRoastHeadline(lang, top5.length)
+            : top5.length < 5
+            ? lang === "pl"
+              ? /* TODO-PL */ `${top5.length} ${enPlural(top5.length, "track", "tracks")} that showed zero mercy`
+              : `${top5.length} ${enPlural(top5.length, "track", "tracks")} that showed zero mercy`
             : lang === "pl"
             ? "Pięć numerów, które nie miały litości"
             : "Five tracks that showed zero mercy"}
@@ -40,7 +47,10 @@ export function Slide08TopTracks({
       </div>
 
       {/* Zone B: 5 Equal Bento Track Rows */}
-      <div className="flex-1 min-h-0 grid grid-rows-5 gap-3.5">
+      <div
+        className="flex-1 min-h-0 grid gap-3.5"
+        style={{ gridTemplateRows: `repeat(${Math.max(3, top5.length)}, minmax(0, 1fr))` }}
+      >
         {top5.map((t, idx) => {
           const isFirst = idx === 0;
           const days = t.distinct_days || t.plays;
@@ -56,7 +66,7 @@ export function Slide08TopTracks({
                 backgroundColor: isFirst ? theme.accent : theme.surface,
                 color: isFirst ? theme.accentText : theme.text,
               }}
-              className="rounded-[28px] px-6 flex items-center justify-between gap-4 text-left cursor-pointer"
+              className="rounded-[28px] px-6 flex items-center justify-between gap-4 text-left cursor-pointer min-w-0 overflow-hidden"
             >
               <div className="flex items-center gap-4 min-w-0">
                 <span className="font-display font-black text-[52px] w-14 text-center shrink-0 tabular-nums">
@@ -75,7 +85,7 @@ export function Slide08TopTracks({
 
               <div className="text-right shrink-0">
                 <div className="font-display font-black text-[48px] leading-[1.05] tabular-nums">
-                  {fmtNum(days, lang)} {lang === "pl" ? plPlural(days, "dzień", "dni", "dni") : "days"}
+                  {fmtNum(days, lang)} {lang === "pl" ? plPlural(days, "dzień", "dni", "dni") : enPlural(days, "day", "days")}
                 </div>
                 <div className="font-display text-[23px] font-extrabold opacity-80 tabular-nums mt-0.5">
                   ~{t.minutes} min
@@ -93,8 +103,12 @@ export function Slide08TopTracks({
       >
         <div className="font-sans text-[23px] font-semibold leading-snug">
           {lang === "pl"
-            ? `„${top1.title}” wracał u Ciebie w ${top1Days} ${plPlural(top1Days, "różny dzień", "różne dni", "różnych dni")} - regularnie jak poranna kawa. (Google Takeout scala powtórki z jednego dnia w jeden wpis, więc faktycznie było ich jeszcze więcej.)`
-            : `"${top1.title}" returned on ${top1Days} different days like morning coffee. (Google Takeout merges same-day repeats into one row, so real replays were even higher.)`}
+            ? regular
+              ? `„${top1.title}” wracał u Ciebie w ${top1Days} ${plPlural(top1Days, "różny dzień", "różne dni", "różnych dni")} - regularnie jak poranna kawa. (Google Takeout scala powtórki z jednego dnia w jeden wpis, więc faktycznie było ich jeszcze więcej.)`
+              : /* TODO-PL */ `"${top1.title}" came back on ${top1Days} different ${enPlural(top1Days, "day", "days")}. (Google Takeout merges same-day repeats into one row, so real replays were even higher.)`
+            : regular
+            ? `"${top1.title}" returned on ${top1Days} different days like morning coffee. (Google Takeout merges same-day repeats into one row, so real replays were even higher.)`
+            : `"${top1.title}" came back on ${top1Days} different ${enPlural(top1Days, "day", "days")}. (Google Takeout merges same-day repeats into one row, so real replays were even higher.)`}
         </div>
       </div>
     </div>

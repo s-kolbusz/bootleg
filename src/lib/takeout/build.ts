@@ -548,12 +548,21 @@ export function buildDataset(
     })
     .sort((a, b) => b.completion_pct - a.completion_pct || b.valid_plays - a.valid_plays)[0];
 
+  // Each half of the red flag only when its number is there (no "And 0 artists?").
+  const ghosted = onePlayArtists >= 5;
+  const loyalEn = `Your top ${Math.min(10, sortedArtists.length)} took ${top10SharePct}% of your plays. New artists need an appointment.`;
   const redFlagPl = mostSkipped
-    ? `${mostSkipped.name} przewijane w ${Math.round(mostSkipped.skip_rate_pct)}% podejść (${mostSkipped.skips}/${mostSkipped.raw_starts}). A ${fmtPl(onePlayArtists)} artystów? Jedna randka i cisza w eterze.`
-    : `${fmtPl(onePlayArtists)} artystów dostało tylko jedną szansę (${ghostingPct}% wszystkich). Zero sentymentów.`;
+    ? `${mostSkipped.name} przewijane w ${Math.round(mostSkipped.skip_rate_pct)}% podejść (${mostSkipped.skips}/${mostSkipped.raw_starts}).` +
+      (ghosted ? ` A ${fmtPl(onePlayArtists)} artystów? Jedna randka i cisza w eterze.` : "")
+    : ghosted
+      ? `${fmtPl(onePlayArtists)} artystów dostało tylko jedną szansę (${ghostingPct}% wszystkich). Zero sentymentów.`
+      : /* TODO-PL */ loyalEn;
   const redFlagEn = mostSkipped
-    ? `You skipped ${mostSkipped.name} ${Math.round(mostSkipped.skip_rate_pct)}% of the time (${mostSkipped.skips}/${mostSkipped.raw_starts}). And ${fmtEn(onePlayArtists)} artists? One play, zero callbacks.`
-    : `Played ${fmtEn(onePlayArtists)} artists once (${ghostingPct}% of all artists). Zero second dates.`;
+    ? `You skipped ${mostSkipped.name} ${Math.round(mostSkipped.skip_rate_pct)}% of the time (${mostSkipped.skips}/${mostSkipped.raw_starts}).` +
+      (ghosted ? ` And ${fmtEn(onePlayArtists)} artists? One play, zero callbacks.` : "")
+    : ghosted
+      ? `Played ${fmtEn(onePlayArtists)} artists once (${ghostingPct}% of all artists). Zero second dates.`
+      : loyalEn;
 
   let greenFlagPl: string;
   let greenFlagEn: string;

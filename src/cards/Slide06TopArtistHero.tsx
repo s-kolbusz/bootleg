@@ -1,5 +1,7 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
+import { MonogramPortrait } from "../components/MonogramPortrait";
+import { enPlural } from "./cardData";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getTopArtistRoastCaption } from "../lib/roastCopy";
 
@@ -21,10 +23,17 @@ export function Slide06TopArtistHero({
   tone?: Tone;
 }) {
   const artist = data.top_artists[0];
+  const year = data.meta.year;
   const topTrackByArtist =
     data.top_tracks.find((t) => t.artist === artist.name) || data.top_tracks[0];
   const sharePct = (artist.plays / Math.max(1, data.overview.valid_plays)) * 100;
-  const topTrackDays = topTrackByArtist.distinct_days || topTrackByArtist.plays;
+  const topTrackDays = topTrackByArtist ? topTrackByArtist.distinct_days || topTrackByArtist.plays : 0;
+  const genre = lang === "pl" ? artist.primary_genre_pl : artist.primary_genre_en;
+  // All-time span from this artist's own history ("2023 - 2026"), or just the year.
+  const yrs = artist.years_active?.length ? artist.years_active : [year];
+  const span = yrs.length > 1 ? `${yrs[0]} - ${yrs[yrs.length - 1]}` : String(yrs[0]);
+  // Long names step down a size instead of running into the caption.
+  const nameSize = artist.name.length > 26 ? 60 : 76;
 
   const showQuiz = !isExport && !quizPicked && data.quiz_top_artist.length === 3;
 
@@ -65,7 +74,7 @@ export function Slide06TopArtistHero({
                 onPickQuiz?.(opt.name);
               }}
               style={{ backgroundColor: theme.surface }}
-              className="rounded-[32px] px-7 flex items-center justify-between gap-5 text-left hover:scale-[1.01] transition-transform cursor-pointer border border-white/10"
+              className="rounded-[32px] px-7 flex items-center justify-between gap-5 text-left hover:scale-[1.01] transition-transform cursor-pointer border border-white/10 min-w-0 overflow-hidden"
             >
               <div className="flex items-center gap-6 min-w-0">
                 <MediaAvatar src={opt.image} name={opt.name} size={188} theme={theme} rounded="full" />
@@ -107,8 +116,8 @@ export function Slide06TopArtistHero({
               ? `Pudło (${quizPicked}) - numer jeden był oczywisty`
               : `Nope (${quizPicked}) - the king was obvious`
             : lang === "pl"
-            ? "Bez niespodzianek - Twój numer 1 w 2026"
-            : "No surprises - your #1 Obsession"}
+            ? `Bez niespodzianek - Twój numer 1 w ${year}`
+            : `No surprises - your #1 of ${year}`}
         </span>
         <span
           style={{ backgroundColor: theme.secondary, color: "#111216" }}
@@ -131,7 +140,9 @@ export function Slide06TopArtistHero({
             loading="eager"
             decoding="sync"
           />
-        ) : null}
+        ) : (
+          <MonogramPortrait name={artist.name} theme={theme} fontSize={300} align="top" />
+        )}
         <div
           style={{
             background: "linear-gradient(180deg, transparent 28%, rgba(8,6,10,0.94) 94%)",
@@ -139,21 +150,26 @@ export function Slide06TopArtistHero({
           className="absolute inset-0"
         />
         <div className="absolute bottom-8 left-8 right-8">
-          <div
-            style={{ backgroundColor: theme.accent, color: theme.accentText }}
-            className="inline-block font-display text-[19px] font-black leading-[1.2] tracking-[0.06em] uppercase px-5 py-2 rounded-full mb-3"
+          {genre && (
+            <div
+              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+              className="inline-block font-display text-[19px] font-black leading-[1.2] tracking-[0.06em] uppercase px-5 py-2 rounded-full mb-3"
+            >
+              {genre}
+            </div>
+          )}
+          <h2
+            style={{ color: "#FFFFFF", fontSize: nameSize }}
+            className="font-display font-black leading-[0.94] tracking-[-0.03em] line-clamp-3 break-words"
           >
-            {lang === "pl" ? artist.primary_genre_pl : artist.primary_genre_en}
-          </div>
-          <h2 style={{ color: "#FFFFFF" }} className="font-display font-black text-[76px] leading-[0.94] tracking-[-0.03em]">
             {artist.name}
           </h2>
           <p className="font-sans text-[23px] font-semibold leading-snug text-white/85 mt-3 max-w-[820px]">
             {tone === "roast"
-              ? getTopArtistRoastCaption(artist, lang)
+              ? getTopArtistRoastCaption(artist, lang, data.overview.valid_plays)
               : lang === "pl"
-              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w ${artist.active_days} dni roku (${fmtDec(artist.hours, lang)} godz. słuchania - to już podchodzi pod stały związek).`
-              : `${fmtNum(artist.plays, lang)} plays across ${artist.active_days} active days (${artist.hours} hours logged - basically a committed relationship).`}
+              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtDec(artist.hours, lang)} godz. słuchania - to już podchodzi pod stały związek).`
+              : `${fmtNum(artist.plays, lang)} ${enPlural(artist.plays, "play", "plays")} across ${artist.active_days} active ${enPlural(artist.active_days, "day", "days")} (${artist.hours} hours logged - basically a committed relationship).`}
           </p>
         </div>
       </div>
@@ -165,7 +181,7 @@ export function Slide06TopArtistHero({
             {fmtNum(artist.plays, lang)}
           </div>
           <div className="font-display text-[19px] font-extrabold uppercase tracking-[0.06em] mt-2">
-            {lang === "pl" ? plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów") : "plays"}
+            {lang === "pl" ? plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów") : enPlural(artist.plays, "play", "plays")}
           </div>
         </div>
         <div style={{ backgroundColor: theme.surface }} className="rounded-[26px] p-6">
@@ -181,15 +197,16 @@ export function Slide06TopArtistHero({
             {artist.active_days}
           </div>
           <div style={{ color: theme.textMuted }} className="font-display text-[19px] font-extrabold uppercase tracking-[0.06em] mt-2">
-            {lang === "pl" ? "dni w roku" : "days active"}
+            {lang === "pl" ? plPlural(artist.active_days, "dzień w roku", "dni w roku", "dni w roku") : enPlural(artist.active_days, "day active", "days active")}
           </div>
         </div>
       </div>
 
       {/* Top Track Strip */}
+      {topTrackByArtist && (
       <div
         style={{ backgroundColor: theme.surfaceStrong, color: "#FFFFFF" }}
-        className="shrink-0 rounded-[26px] px-6 py-5 flex items-center justify-between gap-4"
+        className="shrink-0 rounded-[26px] px-6 py-5 flex items-center justify-between gap-4 min-w-0 overflow-hidden"
       >
         <div className="flex items-center gap-4 min-w-0">
           <MediaAvatar
@@ -202,8 +219,8 @@ export function Slide06TopArtistHero({
           <div className="min-w-0">
             <div style={{ color: theme.secondary }} className="font-display text-[19px] font-extrabold uppercase tracking-[0.06em]">
               {lang === "pl"
-                ? `NAJCZĘSTSZY NUMER · ${topTrackDays} DNI`
-                : `MOST PLAYED · ${topTrackDays} DAYS`}
+                ? `NAJCZĘSTSZY NUMER · ${topTrackDays} ${plPlural(topTrackDays, "DZIEŃ", "DNI", "DNI")}`
+                : `MOST PLAYED · ${topTrackDays} ${enPlural(topTrackDays, "DAY", "DAYS")}`}
             </div>
             <div className="font-display font-black text-[38px] leading-[1.12] truncate">
               {topTrackByArtist.title}
@@ -212,13 +229,14 @@ export function Slide06TopArtistHero({
         </div>
         <div className="text-right shrink-0">
           <div className="font-display text-[19px] font-bold text-white/70">
-            2022 - 2026
+            {span}
           </div>
           <div className="font-display font-black text-[38px] leading-[1.12] tabular-nums">
             {fmtNum(artist.alltime_plays, lang)}x
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

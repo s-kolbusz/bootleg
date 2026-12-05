@@ -2,6 +2,10 @@ import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getCitiesRoast } from "../lib/roastCopy";
+import { enPlural } from "./cardData";
+
+/** Below this share of recognized plays, the "% mapped" figure only advertises a gap. */
+const MIN_MAPPED_PCT_SHOWN = 40;
 
 export function Slide04SoundCities({
   data,
@@ -16,7 +20,9 @@ export function Slide04SoundCities({
 }) {
   const { sound_cities, chronobiology } = data;
   const topCities = sound_cities.slice(0, 3);
-  const roastCities = tone === "roast" ? getCitiesRoast(topCities, lang) : null;
+  const year = data.meta.year;
+  const nightShare = chronobiology.late_night.share_pct;
+  const roastCities = tone === "roast" ? getCitiesRoast(topCities, lang, year, nightShare) : null;
   const hours = Array.from({ length: 24 }, (_, h) => {
     const key = String(h).padStart(2, "0");
     return { hour: h, key, plays: chronobiology.by_hour[key] || 0 };
@@ -27,14 +33,23 @@ export function Slide04SoundCities({
     .slice(0, 3)
     .map(([name, count]) => `${name} (${count}x)`)
     .join(", ");
+  // The ranking says which scene is biggest, not when it played: no day/night claim.
   const headlinePl =
     topCities.length >= 2
-      ? `W dzień ${topCities[0].name_pl}, po północy ${topCities[1].name_pl}`
-      : "Twoja mapa brzmień 2026";
+      ? /* TODO-PL */ `Mostly ${topCities[0].name_pl}, with detours to ${topCities[1].name_pl}`
+      : topCities.length === 1
+        ? /* TODO-PL */ `All roads lead to ${topCities[0].name_pl}`
+        : /* TODO-PL */ "Your sound map is still being drawn";
   const headlineEn =
     topCities.length >= 2
-      ? `Daytime in ${topCities[0].name_en}, after-hours in ${topCities[1].name_en}`
-      : "Your 2026 sound map";
+      ? `Mostly ${topCities[0].name_en}, with detours to ${topCities[1].name_en}`
+      : topCities.length === 1
+        ? `All roads lead to ${topCities[0].name_en}`
+        : "Your sound map is still being drawn";
+  const mappedPct = chronobiology.city_mapped_pct;
+  const showMappedPct = mappedPct >= MIN_MAPPED_PCT_SHOWN;
+  const peakHourPlays = chronobiology.peak_hour_plays;
+  const fewNights = nightTotal < 10 || !nightLeaders;
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -44,9 +59,8 @@ export function Slide04SoundCities({
           style={{ color: theme.accent }}
           className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase tabular-nums"
         >
-          {lang === "pl"
-            ? `MUZYCZNY PASZPORT · ${fmtDec(chronobiology.city_mapped_pct, lang)}% ROZPOZNANYCH SCEN`
-            : `SOUND PASSPORT · ${chronobiology.city_mapped_pct}% MAPPED PLAYS`}
+          {lang === "pl" ? "MUZYCZNY PASZPORT" : "SOUND PASSPORT"}
+          {showMappedPct && (lang === "pl" ? ` · ${fmtDec(mappedPct, lang)}% ROZPOZNANYCH SCEN` : ` · ${mappedPct}% MAPPED PLAYS`)}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
           {roastCities ? roastCities.headline : lang === "pl" ? headlinePl : headlineEn}
@@ -55,7 +69,17 @@ export function Slide04SoundCities({
 
       {/* Zone B: Sound Cities + Honest 23:00-05:00 Night Shift Card */}
       <div className="flex-1 min-h-0 flex flex-col gap-4">
-        <div className="grid grid-rows-3 gap-3.5 shrink-0">
+        {/* 0 cities: say why the map is empty instead of leaving a hole. */}
+        {topCities.length === 0 && (
+          <div style={{ backgroundColor: theme.surface }} className="shrink-0 rounded-[28px] px-7 py-6">
+            <p className="font-sans text-[27px] font-semibold leading-[1.34]">
+              {lang === "pl"
+                ? /* TODO-PL */ "We place artists on the map with a built-in list of well-known scenes. None of your top artists are on it yet, so this year your music stays off the map."
+                : "We place artists on the map with a built-in list of well-known scenes. None of your top artists are on it yet, so this year your music stays off the map."}
+            </p>
+          </div>
+        )}
+        <div className="grid gap-3.5 shrink-0">
           {topCities.map((city, idx) => {
             const isMain = idx === 0;
             return (
@@ -65,7 +89,7 @@ export function Slide04SoundCities({
                   backgroundColor: isMain ? theme.accent : theme.surface,
                   color: isMain ? theme.accentText : theme.text,
                 }}
-                className="rounded-[28px] px-7 py-5 flex items-center justify-between gap-4"
+                className="rounded-[28px] px-7 py-5 flex items-center justify-between gap-4 min-w-0 overflow-hidden"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <div className="flex -space-x-4 shrink-0">
@@ -81,7 +105,7 @@ export function Slide04SoundCities({
                     ))}
                   </div>
                   <div className="min-w-0">
-                    <div className="font-display font-black text-[42px] leading-[1.1] tracking-[-0.02em]">
+                    <div className="font-display font-black text-[42px] leading-[1.1] tracking-[-0.02em] truncate">
                       {lang === "pl" ? city.name_pl : city.name_en}
                     </div>
                     <div className="font-sans text-[24px] font-semibold opacity-85 truncate mt-0.5">
@@ -111,6 +135,10 @@ export function Slide04SoundCities({
               >
                 {roastCities
                   ? roastCities.nightKicker
+                  : nightShare < 5
+                  ? lang === "pl"
+                    ? /* TODO-PL */ "NIGHT SHIFT (11 PM - 5 AM) · MOSTLY OFF DUTY"
+                    : "NIGHT SHIFT (11 PM - 5 AM) · MOSTLY OFF DUTY"
                   : lang === "pl"
                   ? "NOCNA ZMIANA (23:00 - 05:00) · KTO ŚPI, TEN NIE SŁUCHA"
                   : "NIGHT SHIFT (11 PM - 5 AM) · SLEEP IS OVERRATED"}
@@ -120,14 +148,18 @@ export function Slide04SoundCities({
                 className="px-4 py-1.5 rounded-full font-display font-extrabold text-[19px] leading-[1.2] tabular-nums shrink-0"
               >
                 {fmtNum(nightTotal, lang)}{" "}
-                {lang === "pl" ? plPlural(nightTotal, "odsłuch", "odsłuchy", "odsłuchów") : "plays"}
+                {lang === "pl" ? plPlural(nightTotal, "odsłuch", "odsłuchy", "odsłuchów") : enPlural(nightTotal, "play", "plays")}
               </span>
             </div>
 
             <p className="font-sans text-[27px] font-semibold mt-3 leading-[1.34]">
               {lang === "pl"
-                ? `Po 23:00 towarzystwa dotrzymywali: ${nightLeaders}. Szczyt to ${chronobiology.peak_hour}:00 (${fmtNum(chronobiology.peak_hour_plays, lang)} utw.), a najgłośniejszy dzień to ${chronobiology.busiest_weekday.day_pl.toLowerCase()}.`
-                : `After 11 PM ${nightLeaders} kept you company. Peak hour: ${chronobiology.peak_hour}:00 (${fmtNum(chronobiology.peak_hour_plays, lang)} tracks); loudest day: ${chronobiology.busiest_weekday.day_en}.`}
+                ? (fewNights
+                    ? /* TODO-PL */ `Hardly anything after 11 PM. `
+                    : `Po 23:00 towarzystwa dotrzymywali: ${nightLeaders}. `) +
+                  `Szczyt to ${chronobiology.peak_hour}:00 (${fmtNum(peakHourPlays, lang)} utw.), a najgłośniejszy dzień to ${chronobiology.busiest_weekday.day_pl.toLowerCase()}.`
+                : (fewNights ? "Hardly anything after 11 PM. " : `After 11 PM ${nightLeaders} kept you company. `) +
+                  `Peak hour: ${chronobiology.peak_hour}:00 (${fmtNum(peakHourPlays, lang)} ${enPlural(peakHourPlays, "track", "tracks")}); loudest day: ${chronobiology.busiest_weekday.day_en}.`}
             </p>
           </div>
 

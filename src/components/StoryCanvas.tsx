@@ -8,6 +8,8 @@ interface StoryCanvasProps {
   totalSlides: number;
   backdrop?: ReactNode;
   format?: ExportFormat;
+  /** Year the card summarizes (data.meta.year). */
+  year?: number;
   children: ReactNode;
 }
 
@@ -36,6 +38,7 @@ export function StoryCanvas({
   totalSlides,
   backdrop,
   format = "stories",
+  year = 2026,
   children,
 }: StoryCanvasProps) {
   const isCarousel = format === "carousel";
@@ -64,7 +67,7 @@ export function StoryCanvas({
               style={{ color: theme.textMuted }}
               className="text-[16px] font-bold tracking-[0.06em] uppercase mt-1"
             >
-              2026 Wrapped
+              {year} Wrapped
             </span>
           </div>
         </div>
@@ -107,7 +110,7 @@ export function StoryCanvas({
             style={{ color: theme.textMuted }}
             className="font-display text-[18px] font-extrabold tracking-[0.08em] uppercase"
           >
-            YOUTUBE MUSIC WRAPPED · 2026
+            YOUTUBE MUSIC WRAPPED · {year}
           </span>
 
           <span
