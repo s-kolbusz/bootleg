@@ -1,11 +1,11 @@
 /**
- * Brand of the app shell. The name is a working placeholder: change it here
- * and it updates the header, footer, document title and index.html meta tags
+ * Brand of the app shell. Change the name here and it updates the header, footer, document title and index.html meta tags
  * (see the brandHtml plugin in vite.config.ts). Cards (src/cards, StoryCanvas)
  * keep their own branding and are not affected.
  */
 export const BRAND = {
-  name: "Bis",
+  name: "Bootleg",
+  // TODO(copy pass): taglines and descriptions are rewritten for the new name.
   taglinePl: "Twój rok na YouTube Music w 12 kartach",
   taglineEn: "Your year on YouTube Music in 12 cards",
   descriptionPl:

@@ -37,8 +37,8 @@ const hasViewTransitions = typeof document !== "undefined" && "startViewTransiti
 export function App() {
   const [settings, setSettings] = useState<ShellSettings>(loadSettings);
   const [view, setView] = useState<View>("boot");
-  const [setupEntry, setSetupEntry] = useState<{ entry: "upload" | "guide"; welcomeBack: boolean }>({
-    entry: "upload",
+  const [setupEntry, setSetupEntry] = useState<{ entry: "resume" | "upload"; welcomeBack: boolean }>({
+    entry: "resume",
     welcomeBack: false,
   });
   const [demo, setDemo] = useState<WrappedDataset | null>(null);
@@ -129,7 +129,7 @@ export function App() {
     }
   }, [demo, openDemo]);
 
-  const startSetup = (entry: "upload" | "guide" = "upload") => {
+  const startSetup = (entry: "resume" | "upload" = "resume") => {
     setSetupEntry({ entry, welcomeBack: false });
     go("setup");
   };
@@ -186,7 +186,7 @@ export function App() {
         hasSaved={hasSaved}
         hasBlendInvite={Boolean(blendCode)}
         onResume={() => go("player")}
-        onStartSetup={() => startSetup("upload")}
+        onStartSetup={() => startSetup("resume")}
         onOpenDemo={openDemo}
       />
     );

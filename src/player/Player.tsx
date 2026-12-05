@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CaretLeft, CaretRight, DotsThree, Export, Pause, Play, SlidersHorizontal } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, ChartBar, DotsThree, Export, Pause, Play, SlidersHorizontal, UsersThree } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { renderSlideContent } from "../cards/slideRegistry";
 import { StoryCanvas } from "../components/StoryCanvas";
@@ -17,8 +17,8 @@ import { MoreSheet } from "./MoreSheet";
 import { ShareSheet } from "./ShareSheet";
 import { useCardRenderer } from "./useCardRenderer";
 
-const FullStatsDialog = lazy(() => import("../components/FullStatsDialog").then((m) => ({ default: m.FullStatsDialog })));
-const CompareDialog = lazy(() => import("../components/CompareDialog").then((m) => ({ default: m.CompareDialog })));
+const StatsView = lazy(() => import("../components/StatsView").then((m) => ({ default: m.StatsView })));
+const CompareView = lazy(() => import("../components/CompareView").then((m) => ({ default: m.CompareView })));
 
 const TOTAL = 12;
 const SLIDE_MS = 8500;
@@ -311,12 +311,23 @@ export default function Player(props: PlayerProps) {
     </div>
   );
 
-  const actionBar = (
-    <div className="flex items-center gap-2" style={{ width: wide ? Math.max(cardW, 360) : "100%" }}>
-      <button type="button" className="btn btn-primary flex-1" onClick={() => setShareOpen(true)}>
+  const actions = [
+    { id: "compare", icon: UsersThree, label: t.player.compare, onClick: () => setCompareOpen(true) },
+    { id: "stats", icon: ChartBar, label: t.player.stats, onClick: () => setStatsOpen(true) },
+  ] as const;
+
+  const actionBar = wide ? (
+    <div role="group" aria-label={t.player.actions} className="flex items-center gap-2">
+      <button type="button" className="btn btn-primary !px-5" onClick={() => setShareOpen(true)} aria-label={t.player.share(idx + 1)}>
         <Export size={20} aria-hidden="true" />
-        <span>{t.player.share(idx + 1)}</span>
+        <span>{t.player.shareShort}</span>
       </button>
+      {actions.map((a) => (
+        <button key={a.id} type="button" className="btn btn-quiet" onClick={a.onClick}>
+          <a.icon size={20} aria-hidden="true" />
+          <span>{a.label}</span>
+        </button>
+      ))}
       <button
         type="button"
         ref={customizeBtnRef}
@@ -328,8 +339,39 @@ export default function Player(props: PlayerProps) {
         <SlidersHorizontal size={20} aria-hidden="true" />
         <span>{t.player.customize}</span>
       </button>
-      <button type="button" className="btn btn-quiet btn-icon" aria-label={t.player.more} onClick={() => setMoreOpen(true)}>
-        <DotsThree size={22} weight="bold" aria-hidden="true" />
+    </div>
+  ) : (
+    <div role="group" aria-label={t.player.actions} className="w-full grid grid-cols-4 gap-1.5">
+      <button
+        type="button"
+        className="flex flex-col items-center justify-center gap-1 min-h-[60px] rounded-ui-m bg-accent text-white font-display font-bold text-[13px] cursor-pointer active:scale-[0.97] transition-transform"
+        onClick={() => setShareOpen(true)}
+        aria-label={t.player.share(idx + 1)}
+      >
+        <Export size={22} aria-hidden="true" />
+        <span>{t.player.shareShort}</span>
+      </button>
+      {actions.map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          className="flex flex-col items-center justify-center gap-1 min-h-[60px] rounded-ui-m bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--color-line)] text-ink font-display font-bold text-[13px] cursor-pointer active:scale-[0.97] transition-transform"
+          onClick={a.onClick}
+        >
+          <a.icon size={22} aria-hidden="true" />
+          <span>{a.label}</span>
+        </button>
+      ))}
+      <button
+        type="button"
+        ref={customizeBtnRef}
+        className="flex flex-col items-center justify-center gap-1 min-h-[60px] rounded-ui-m bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--color-line)] text-ink font-display font-bold text-[13px] cursor-pointer active:scale-[0.97] transition-transform"
+        aria-expanded={customizeOpen}
+        aria-controls="customize-panel"
+        onClick={() => (customizeOpen ? closeCustomize() : setCustomizeOpen(true))}
+      >
+        <SlidersHorizontal size={22} aria-hidden="true" />
+        <span>{t.player.customize}</span>
       </button>
     </div>
   );
@@ -373,11 +415,16 @@ export default function Player(props: PlayerProps) {
         <button type="button" onClick={props.onHome} className="min-h-[44px] -ml-1 px-1 rounded-ui-s cursor-pointer" aria-label={t.brand.home}>
           <Wordmark size="sm" />
         </button>
-        {isDemo && (
-          <span className="px-2.5 py-1 rounded-full text-[12px] font-semibold text-muted shadow-[inset_0_0_0_1px_var(--color-line-strong)]">
-            {t.player.sample}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {isDemo && (
+            <span className="px-2.5 py-1 rounded-full text-[12px] font-semibold text-muted shadow-[inset_0_0_0_1px_var(--color-line-strong)]">
+              {t.player.sample}
+            </span>
+          )}
+          <button type="button" className="btn btn-ghost btn-icon -mr-2" aria-label={t.player.more} onClick={() => setMoreOpen(true)}>
+            <DotsThree size={24} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
       <main className={`relative z-10 flex-1 min-h-0 flex ${grouped ? "justify-center gap-2" : ""}`}>
@@ -522,14 +569,6 @@ export default function Player(props: PlayerProps) {
         isDemo={isDemo}
         autoAdvance={settings.autoAdvance}
         onAutoAdvance={(v) => onSettings({ autoAdvance: v })}
-        onStats={() => {
-          setMoreOpen(false);
-          setStatsOpen(true);
-        }}
-        onCompare={() => {
-          setMoreOpen(false);
-          setCompareOpen(true);
-        }}
         onNewFile={() => {
           setMoreOpen(false);
           props.onNewFile();
@@ -540,9 +579,9 @@ export default function Player(props: PlayerProps) {
         }}
       />
       <Suspense fallback={null}>
-        {statsOpen && <FullStatsDialog open={statsOpen} onClose={() => setStatsOpen(false)} data={data} lang={lang} />}
+        {statsOpen && <StatsView open={statsOpen} onClose={() => setStatsOpen(false)} data={data} lang={lang} />}
         {compareOpen && (
-          <CompareDialog
+          <CompareView
             open={compareOpen}
             onClose={() => setCompareOpen(false)}
             data={data}

@@ -4,6 +4,9 @@ const nf = new Intl.NumberFormat("pl-PL");
 /** Polish thousands separator as a non-breaking space (matches the cards). */
 const n = (v: number) => nf.format(v).replace(/\s/g, " ");
 
+/** TODO-PL: English plural helper used by the untranslated keys below; drop it in the copy pass. */
+const s = (v: number, one: string, many: string) => (v === 1 ? one : many);
+
 function plural(v: number, one: string, few: string, many: string) {
   const a = Math.abs(v);
   if (a === 1) return one;
@@ -104,39 +107,17 @@ export const pl = {
     coversHelp:
       "Historia zostaje w Twojej przeglądarce. Okładki dociągamy z iTunes po samych tytułach top utworów, możesz to wyłączyć.",
     start: "Policz mój rok",
-    noFile: "Nie masz jeszcze pliku? Pokażę, jak go zdobyć w 2 minuty",
     phoneHint: "ZIP przyszedł na telefon? Możesz go wgrać stąd, liczymy go na tym urządzeniu.",
     iosHint: "iPhone: Mail → przytrzymaj załącznik → Zachowaj w Plikach → wróć i wybierz plik.",
     androidHint: "Android: pobrany ZIP jest w aplikacji Pliki, w folderze Pobrane.",
-    tooLargeWarn: "To duży plik. Na telefonie liczenie może się nie zmieścić w pamięci.",
-  },
-  guide: {
-    title: "Jak zdobyć plik z Takeout",
-    intro: "Trzy kroki u Google, potem czekasz na maila. Zwykle kilka minut.",
-    steps: [
-      {
-        t: "Otwórz Takeout z gotowym filtrem",
-        d: "Link od razu zaznacza tylko YouTube, bez Zdjęć, Dysku i Gmaila.",
-      },
-      {
-        t: "Zostaw tylko historię",
-        d: "Kliknij „Uwzględniono wszystkie dane YouTube”, potem „Odznacz wszystko” i zaznacz samą „historię”. Paczka waży wtedy kilka MB zamiast gigabajtów.",
-      },
-      {
-        t: "Utwórz eksport",
-        d: "Przewiń na dół: „Następny krok”, potem „Utwórz eksport”. Mail od Google przychodzi zwykle po kilku minutach.",
-      },
-    ],
-    openTakeout: "Otwórz Google Takeout",
-    nowTitle: "Co teraz",
-    nowBody: "Gdy przyjdzie mail, pobierz ZIP i wróć tutaj. Nie rozpakowuj go.",
     remember: "Zapamiętaj, że czekam",
     remembered: "Zapamiętane. Po powrocie od razu zobaczysz pole na plik.",
     copyLink: "Skopiuj link",
     sendLink: "Wyślij sobie link",
     shareTitle: "Wróć tu, gdy przyjdzie mail z Takeout",
-    haveFile: "Mam już plik",
-    mobileTitle: "Na telefonie",
+    dockTitle: "Add your file", /* TODO-PL */
+    coversOffline: "You're offline, so no covers this time. The cards work without them.", /* TODO-PL */
+    tooLargeWarn: "To duży plik. Na telefonie liczenie może się nie zmieścić w pamięci.",
   },
   processing: {
     title: "Liczę Twój rok",
@@ -207,6 +188,9 @@ export const pl = {
     cards: "Karty",
     share: (i: number) => `Udostępnij kartę ${i}`,
     shareShort: "Udostępnij",
+    compare: "Compare", /* TODO-PL */
+    stats: "Stats", /* TODO-PL */
+    actions: "Card actions", /* TODO-PL */
     customize: "Dostosuj",
     more: "Więcej",
     sample: "Dane przykładowe",
@@ -233,8 +217,6 @@ export const pl = {
   },
   more: {
     title: "Więcej",
-    stats: "Pełne statystyki",
-    compare: "Porównaj ze znajomym",
     newFile: "Wgraj inny plik",
     clear: "Usuń moje dane z tej przeglądarki",
     cleared: "Dane usunięte z tej przeglądarki.",
@@ -267,6 +249,185 @@ export const pl = {
     retry: "Spróbuj jeszcze raz",
     another: "Spróbuj inny plik",
   },
+  wizard: {
+    stepsLabel: "Steps to your recap", /* TODO-PL */
+    progress: (i: number, total: number) => `Step ${i} of ${total}`, /* TODO-PL */
+    beforeStart: "Before you start", /* TODO-PL */
+    announce: (i: number, total: number, title: string) => `Step ${i} of ${total}: ${title}`, /* TODO-PL */
+    announceIntro: (title: string) => `Before you start: ${title}`, /* TODO-PL */
+    stateDone: "Done", /* TODO-PL */
+    stateCurrent: "You are here", /* TODO-PL */
+    stateNext: "Up next", /* TODO-PL */
+    next: "Next", /* TODO-PL */
+    back: "Back", /* TODO-PL */
+    haveFile: "I already have the file", /* TODO-PL */
+    goTo: (title: string) => `Go to: ${title}`, /* TODO-PL */
+    titles: [
+      "How it works", /* TODO-PL */
+      "Open Google Takeout", /* TODO-PL */
+      "Keep only your history", /* TODO-PL */
+      "Create the export", /* TODO-PL */
+      "Add your file", /* TODO-PL */
+      "Count and reveal", /* TODO-PL */
+    ],
+    intro: {
+      title: "Your YouTube Music year, counted on your own device", /* TODO-PL */
+      body: "You download your history from Google, then add the file here. Takes about 5 minutes, most of it waiting for Google's email. Before you start, here's what happens to your data.", /* TODO-PL */
+      start: "Let's start", /* TODO-PL */
+    },
+    open: {
+      body: "This link opens Google Takeout with only YouTube selected, so Photos, Drive and Gmail stay out of the export. It opens in a new tab and this page stays here.", /* TODO-PL */
+      cta: "Open Google Takeout", /* TODO-PL */
+      signIn: "Google may ask you to sign in. That's Google's own page.", /* TODO-PL */
+    },
+    keep: {
+      opened: "Did Takeout open in a new tab?", /* TODO-PL */
+      openAgain: "Open it again", /* TODO-PL */
+      body: "Click “All YouTube data included”, then “Deselect all”, tick “history” on its own and press OK. The export shrinks from gigabytes to a few MB.", /* TODO-PL */
+      inTitle: "What's in this file", /* TODO-PL */
+      inBody: "A list of the videos and songs you played and what you searched for, each with a date and time. We only read the list of plays.", /* TODO-PL */
+      outTitle: "What isn't", /* TODO-PL */
+      outBody: "Passwords, emails, photos, messages, contacts. None of that is part of this export.", /* TODO-PL */
+    },
+    export: {
+      body: "Scroll to the bottom, click “Next step”, then “Create export”. Google sends you an email when it's ready, usually within a few minutes. Download the ZIP from it and keep it zipped.", /* TODO-PL */
+      wait: "The email usually arrives within a few minutes.", /* TODO-PL */
+    },
+    upload: {
+      body: "Pick the ZIP from Google's email. Several parts are fine, so is the history file on its own (.html or .json).", /* TODO-PL */
+      dockHint: "Add the file in the panel on the right.", /* TODO-PL */
+      proofTitle: "Want proof?", /* TODO-PL */
+      proofBody: "Turn off Wi-Fi and mobile data, then add the file. It still gets counted, because nothing here needs the internet.", /* TODO-PL */
+      proofOffline: "You're offline right now. Go ahead: counting works without a connection.", /* TODO-PL */
+    },
+    count: {
+      body: "Your browser reads the file and counts your year. Then the first card appears.", /* TODO-PL */
+      idle: "This starts when you add your file in step 4.", /* TODO-PL */
+    },
+  },
+  trust: {
+    title: "Your data", /* TODO-PL */
+    items: [
+      {
+        t: "Read on this device", /* TODO-PL */
+        d: "Your browser opens the file and does all the counting. This app has no server that could receive it.", /* TODO-PL */
+      },
+      {
+        t: "No account, no tracking", /* TODO-PL */
+        d: "No sign-up and no email address. No analytics and no tracking cookies.", /* TODO-PL */
+      },
+      {
+        t: "Covers are optional", /* TODO-PL */
+        d: "To fetch album art, only the names of your top 10 tracks and top 15 artists go to Apple's iTunes search. You can switch that off.", /* TODO-PL */
+      },
+    ],
+    check: "Check it yourself: turn off the internet before you add the file.", /* TODO-PL */
+    stays: "Your result stays in this browser. One button deletes it.", /* TODO-PL */
+  },
+  stats: {
+    title: "Your year in numbers", /* TODO-PL */
+    close: "Close stats", /* TODO-PL */
+    kpiMinutes: "minutes of music", /* TODO-PL */
+    kpiPlays: "plays", /* TODO-PL */
+    kpiArtists: "artists", /* TODO-PL */
+    kpiDays: "days with music", /* TODO-PL */
+    estimate: "estimate", /* TODO-PL */
+    monthly: "Plays by month", /* TODO-PL */
+    hours: "Plays by hour of the day", /* TODO-PL */
+    weekdays: "Plays by day of the week", /* TODO-PL */
+    peak: (label: string) => `Peak: ${label}`, /* TODO-PL */
+    hourLabel: (h: number) => `${String(h).padStart(2, "0")}:00`, /* TODO-PL */
+    showTable: "Show as a table", /* TODO-PL */
+    hideTable: "Hide table", /* TODO-PL */
+    colLabel: "When", /* TODO-PL */
+    colPlays: "Plays", /* TODO-PL */
+    barValue: (label: string, v: string) => `${label}: ${v} plays`, /* TODO-PL */
+    rankings: "Your rankings", /* TODO-PL */
+    tabArtists: (c: number) => `Artists (${c})`, /* TODO-PL */
+    tabTracks: (c: number) => `Tracks (${c})`, /* TODO-PL */
+    tabGenres: (c: number) => `Genres (${c})`, /* TODO-PL */
+    searchArtists: "Search artists or genres", /* TODO-PL */
+    searchTracks: "Search tracks or artists", /* TODO-PL */
+    searchGenres: "Search genres or artists", /* TODO-PL */
+    clearSearch: "Clear search", /* TODO-PL */
+    results: (c: number) => `${n(c)} ${s(c, "result", "results")}`, /* TODO-PL */
+    noResults: (q: string) => `Nothing matches “${q}”.`, /* TODO-PL */
+    plays: (c: number) => `${n(c)} ${s(c, "play", "plays")}`, /* TODO-PL */
+    hoursValue: (h: number) => `${h} h`, /* TODO-PL */
+    minutesValue: (m: number) => `${n(m)} min`, /* TODO-PL */
+    tracksValue: (c: number) => `${n(c)} ${s(c, "track", "tracks")}`, /* TODO-PL */
+    shareOfTop: "Share compared with #1", /* TODO-PL */
+    loopsTitle: "Songs you looped", /* TODO-PL */
+    loopsBody: (sessions: number, extra: number) =>
+      `${n(sessions)} ${s(sessions, "session", "sessions")} on repeat, about ${n(extra)} extra plays that Takeout doesn't list.`, /* TODO-PL */
+    how: {
+      title: "How we count", /* TODO-PL */
+      exactTitle: "Counted exactly", /* TODO-PL */
+      exact: [
+        "Plays: every song start in your history that lasted at least 10 seconds.", /* TODO-PL */
+        "Artists, tracks, days with music and streaks.", /* TODO-PL */
+        "Hour and weekday, from each play's timestamp.", /* TODO-PL */
+      ],
+      estimateTitle: "Estimated", /* TODO-PL */
+      estimate: [
+        "Minutes. Takeout records when a song started, not how long it played, so time comes from the gap before the next play.", /* TODO-PL */
+        "Skips: a play followed by another one within 10 seconds.", /* TODO-PL */
+        "Songs on repeat. Takeout writes a looped song once, so repeats are inferred from gaps that match the song's length.", /* TODO-PL */
+        "Genres, from a built-in list of artists and scenes (plus iTunes genres when covers are on).", /* TODO-PL */
+      ],
+      sources: (ytm: string, yt: string) =>
+        `This year: ${ytm} plays from YouTube Music and ${yt} music plays from regular YouTube (music videos, DJ sets, Topic channels).`, /* TODO-PL */
+    },
+  },
+  compare: {
+    title: "Compare with a friend", /* TODO-PL */
+    close: "Close comparison", /* TODO-PL */
+    you: "You", /* TODO-PL */
+    friendSlot: "Your friend", /* TODO-PL */
+    yourName: "Your name on the card", /* TODO-PL */
+    namePlaceholder: "e.g. Alex", /* TODO-PL */
+    defaultName: "Me", /* TODO-PL */
+    steps: [
+      { t: "Send an invite", d: "A link with a short summary of your year." }, /* TODO-PL */
+      { t: "They add their file", d: "Your friend opens it and makes their own recap." }, /* TODO-PL */
+      { t: "See your match", d: "You both get a card with your match score." }, /* TODO-PL */
+    ],
+    invite: "Send invite", /* TODO-PL */
+    copyLink: "Copy link", /* TODO-PL */
+    linkCopied: "Link copied", /* TODO-PL */
+    shareTitle: "How close are our music tastes?", /* TODO-PL */
+    shareText: "Open this, add your YouTube Music year and see how we match.", /* TODO-PL */
+    containsTitle: "What the link carries", /* TODO-PL */
+    contains: [
+      "The name you typed above", /* TODO-PL */
+      "Your top 25 artists and top 10 tracks, with play counts", /* TODO-PL */
+      "Your minutes and a few totals: plays, daily average, completion rate, music age, skip rate", /* TODO-PL */
+      "Your listener archetype", /* TODO-PL */
+    ],
+    containsNote: "Nothing else from your history. It all sits in the link after the #, which browsers don't send to any server.", /* TODO-PL */
+    example: "Example", /* TODO-PL */
+    exampleCaption: "What you'll both see", /* TODO-PL */
+    pasteTitle: "Got a link from a friend?", /* TODO-PL */
+    pasteBody: "Paste it here to see your match right away.", /* TODO-PL */
+    pasteLabel: "Friend's link or code", /* TODO-PL */
+    pastePlaceholder: "Paste the link or code", /* TODO-PL */
+    pasteCta: "Compare", /* TODO-PL */
+    pasteError: "That doesn't look like a comparison link. Check that you copied all of it.", /* TODO-PL */
+    sample: "Try it with a sample friend", /* TODO-PL */
+    match: "match", /* TODO-PL */
+    matchAria: (pct: number, a: string, b: string) => `${a} and ${b}: ${pct}% match`, /* TODO-PL */
+    sharedArtists: "Artists you share", /* TODO-PL */
+    noShared: "No artists in common in your top 25.", /* TODO-PL */
+    share: "Share the card", /* TODO-PL */
+    save: "Save the card", /* TODO-PL */
+    rendering: "Preparing the card…", /* TODO-PL */
+    again: "Compare with someone else", /* TODO-PL */
+    shared: "Comparison card shared.", /* TODO-PL */
+    saved: "Comparison card saved.", /* TODO-PL */
+    copyFailed: "Couldn't copy. Select the link and copy it by hand.", /* TODO-PL */
+    failed: "Couldn't prepare the card. Please try again.", /* TODO-PL */
+  },
+
   loading: "Wczytuję…",
   demoFailed: "Nie udało się wczytać przykładowych danych.",
 };

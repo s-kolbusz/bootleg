@@ -1,23 +1,16 @@
 import { BRAND } from "../../config/brand";
 
 /**
- * Shell mark: a musical end-repeat sign (:‖), i.e. "play it again" / encore.
+ * Shell mark: a lowercase "b" whose bowl is a record (ring + spindle hole).
+ * A bootleg is a record that was never meant to be released.
  * Neutral on purpose: colour on screen comes from the cards, not the logo.
  */
 export function BrandGlyph({ size = 20, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className={`shrink-0 ${className}`}
-    >
-      <circle cx="5.5" cy="9" r="1.9" />
-      <circle cx="5.5" cy="15" r="1.9" />
-      <rect x="10" y="3.5" width="1.9" height="17" rx="0.5" />
-      <rect x="14.5" y="3.5" width="5" height="17" rx="0.8" />
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`}>
+      <rect x="3.6" y="2" width="3.4" height="20" rx="1.4" fill="currentColor" />
+      <circle cx="12.4" cy="14.6" r="5.9" fill="none" stroke="currentColor" strokeWidth="3.2" />
+      <circle cx="12.4" cy="14.6" r="1.4" fill="currentColor" />
     </svg>
   );
 }
@@ -25,11 +18,11 @@ export function BrandGlyph({ size = 20, className = "" }: { size?: number; class
 export function Wordmark({ size = "md" }: { size?: "sm" | "md" }) {
   const glyph = size === "sm" ? 18 : 20;
   return (
-    <span className="inline-flex items-center gap-2 text-ink">
+    <span className="inline-flex items-center gap-1.5 text-ink">
       <BrandGlyph size={glyph} />
       <span
-        className={`font-display font-extrabold tracking-[-0.02em] leading-none ${
-          size === "sm" ? "text-[17px]" : "text-[19px]"
+        className={`font-display font-extrabold tracking-[-0.03em] leading-none ${
+          size === "sm" ? "text-[18px]" : "text-[20px]"
         }`}
       >
         {BRAND.name.toLowerCase()}

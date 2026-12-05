@@ -10,6 +10,7 @@ import type { WrappedDataset } from "../types/wrapped";
 import type { ParseProgress, ParseStage, SessionInfo, TakeoutEngine } from "./takeout/engine";
 import { TakeoutError, type TakeoutErrorCode } from "./takeout/errors";
 import type { WorkerCall, WorkerRequest, WorkerResponse } from "./takeout/protocol";
+import workerUrl from "./takeout.worker.ts?worker&url";
 
 export { TakeoutError };
 export type { ParseProgress, ParseStage, SessionInfo, TakeoutErrorCode };
@@ -57,9 +58,76 @@ async function parseInline(files: File[], opts: ParseOptions): Promise<TakeoutSe
   };
 }
 
+/**
+ * The worker's code as a blob: URL, fetched once while online. Workers made
+ * from it start without the network, so a second parse (another file, a
+ * retry) also works offline. The dev server serves the worker as ES modules
+ * with imports, so there we always load it by URL.
+ */
+let blobUrl: string | null = null;
+let blobLoading: Promise<void> | null = null;
+function loadWorkerCode() {
+  if (import.meta.env.DEV || blobUrl || blobLoading || typeof fetch === "undefined") return;
+  blobLoading = fetch(workerUrl)
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.blob();
+    })
+    .then((b) => {
+      blobUrl = URL.createObjectURL(new Blob([b], { type: "text/javascript" }));
+    })
+    .catch(() => {
+      blobLoading = null;
+    });
+}
+
+const spawnWorker = () => new Worker(blobUrl ?? workerUrl, { type: "module" });
+
+/** An idle worker started ahead of time, so parsing works even if the network is off by then. */
+let warmWorker: Worker | null = null;
+let warmInline: Promise<unknown> | null = null;
+
+/**
+ * Load the parser now (start an idle worker and keep its code, or fetch the
+ * inline engine where there is no Worker). Call it when the upload step may be
+ * near; after that a parse needs no network.
+ */
+export function warmTakeout(): void {
+  if (typeof Worker === "undefined") {
+    warmInline ??= import("./takeout/engine").catch(() => (warmInline = null));
+    return;
+  }
+  loadWorkerCode();
+  if (!warmWorker) {
+    try {
+      const w = spawnWorker();
+      // a worker whose script failed to load would never answer: drop it
+      w.addEventListener("error", () => {
+        if (warmWorker !== w) return;
+        warmWorker = null;
+        w.terminate();
+      });
+      warmWorker = w;
+    } catch {
+      warmWorker = null;
+    }
+  }
+}
+
+/** Drop the idle worker started by warmTakeout (a running parse is not affected). */
+export function coolTakeout(): void {
+  warmWorker?.terminate();
+  warmWorker = null;
+}
+
 function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSession> {
   const { onProgress, signal } = opts;
-  let worker: Worker | null = new Worker(new URL("./takeout.worker.ts", import.meta.url), { type: "module" });
+  let worker: Worker | null = warmWorker ?? spawnWorker();
+  if (warmWorker) {
+    // keep one spare ready, so "try another file" also works offline
+    warmWorker = null;
+    warmTakeout();
+  }
   let nextId = 1;
   const pending = new Map<number, { resolve: (v: WorkerResponse) => void; reject: (e: TakeoutError) => void }>();
 

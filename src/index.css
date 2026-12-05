@@ -164,11 +164,12 @@ body {
     color 160ms ease;
 }
 .seg > button[aria-pressed="true"],
-.seg > button[aria-checked="true"] {
+.seg > button[aria-checked="true"],
+.seg > button[aria-selected="true"] {
   background: var(--color-ink);
   color: var(--color-bg);
 }
-.seg > button:not([aria-pressed="true"]):not([aria-checked="true"]):hover {
+.seg > button:not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-selected="true"]):hover {
   color: var(--color-ink);
 }
 
@@ -287,6 +288,38 @@ dialog.sheet[open] {
       opacity: 0;
       transform: translateY(12px) scale(0.98);
     }
+  }
+}
+
+/* ---------- Full-screen views (stats, compare): a modal <dialog> filling the viewport ---------- */
+
+dialog.fullview {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  overscroll-behavior: contain;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 220ms var(--ease-drawer),
+    transform 280ms var(--ease-drawer),
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+dialog.fullview[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  dialog.fullview[open] {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }
 

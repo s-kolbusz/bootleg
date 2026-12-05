@@ -143,3 +143,30 @@ export const waiting = {
     }
   },
 };
+
+/* Where the setup wizard was left (steps 0–4), so coming back resumes there. */
+const WIZARD_KEY = "bootleg_wizard_step";
+export const wizardStep = {
+  get(): number {
+    try {
+      const v = Number(localStorage.getItem(WIZARD_KEY));
+      return Number.isInteger(v) && v >= 0 && v <= 4 ? v : 0;
+    } catch {
+      return 0;
+    }
+  },
+  set(step: number) {
+    try {
+      localStorage.setItem(WIZARD_KEY, String(Math.max(0, Math.min(4, step))));
+    } catch {
+      /* ignore */
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(WIZARD_KEY);
+    } catch {
+      /* ignore */
+    }
+  },
+};

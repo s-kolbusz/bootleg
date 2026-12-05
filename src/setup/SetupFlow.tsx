@@ -1,28 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowSquareOut, Check, Copy, Export, FileArchive, UploadSimple, X } from "@phosphor-icons/react";
-import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowSquareOut,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Export,
+  ListChecks,
+  Prohibit,
+  Question,
+  WifiSlash,
+} from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
 import { TakeoutGuideMockup } from "../components/TakeoutGuideMockup";
 import { LangSwitch } from "../components/shell/LangSwitch";
 import { SwitchRow } from "../components/shell/Switch";
 import { Wordmark } from "../components/shell/Wordmark";
+import { useOnline } from "../hooks/useOnline";
 import { dict, type Dict } from "../i18n";
-import { waiting } from "../lib/persist";
+import { warmForOffline } from "../lib/offlineWarmup";
+import { waiting, wizardStep } from "../lib/persist";
 import {
+  coolTakeout,
   parseTakeout,
   TakeoutError,
-  type ParseStage,
   type TakeoutErrorCode,
   type TakeoutSession,
 } from "../lib/takeoutClient";
 import type { Lang, WrappedDataset } from "../types/wrapped";
+import { PhoneHints, TrustFacts, TrustFootnotes, UploadDock, type OS } from "./parts";
+import { ErrorScreen, ProcessingScreen, RevealScreen, WarningScreen, type Stage } from "./screens";
 
 const TAKEOUT_URL = "https://takeout.google.com/settings/takeout/custom/youtube";
-const ACCEPT =
-  ".zip,.html,.htm,.json,application/zip,application/x-zip-compressed,application/octet-stream,text/html,application/json";
 const EASE = [0.23, 1, 0.32, 1] as const;
+/** Steps 1–5 are numbered; step 0 is the "before you start" page. */
+const LAST = 5;
 
-type Screen = "upload" | "guide" | "processing" | "error" | "warning" | "reveal";
-type Stage = ParseStage | "covers";
+type Phase = "wizard" | "processing" | "error" | "warning" | "reveal";
 
 export interface SetupResult {
   session: TakeoutSession;
@@ -32,7 +47,8 @@ export interface SetupResult {
 interface Props {
   lang: Lang;
   onChangeLang: (l: Lang) => void;
-  entry: "upload" | "guide";
+  /** "resume": where the wizard was left; "upload": straight to the upload step. */
+  entry: "resume" | "upload";
   welcomeBack: boolean;
   coversEnabled: boolean;
   onCovers: (v: boolean) => void;
@@ -41,7 +57,7 @@ interface Props {
 }
 
 const isTouch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-const platform = () => {
+const platform = (): OS => {
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && isTouch())) return "ios";
   if (/Android/i.test(ua)) return "android";
@@ -49,28 +65,66 @@ const platform = () => {
 };
 const returnUrl = () => `${window.location.origin}${window.location.pathname}#wracam`;
 
+function useWide() {
+  const q = "(min-width: 1024px)";
+  const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const on = () => setM(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return m;
+}
+
 export default function SetupFlow(props: Props) {
   const { lang } = props;
   const t = dict(lang);
-  const [screen, setScreen] = useState<Screen>(props.entry);
+  const wide = useWide();
+  const online = useOnline();
+  const touch = useMemo(isTouch, []);
+  const os = useMemo(platform, []);
+
+  const [step, setStepState] = useState(() => (props.entry === "upload" ? 4 : wizardStep.get()));
+  const [phase, setPhase] = useState<Phase>("wizard");
+  const [openedTakeout, setOpenedTakeout] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [stage, setStage] = useState<Stage>("unzip");
   const [pct, setPct] = useState(0);
   const [events, setEvents] = useState<number | null>(null);
   const [errorCode, setErrorCode] = useState<TakeoutErrorCode | null>(null);
+  const [errorCopied, setErrorCopied] = useState(false);
   const [result, setResult] = useState<SetupResult | null>(null);
+  const [coversUsed, setCoversUsed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const [waitingSince] = useState(() => waiting.get());
-  const touch = useMemo(isTouch, []);
-  const os = useMemo(platform, []);
-  const mainRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const userMoved = useRef(false);
 
-  // Move focus to the new screen's heading for screen readers / keyboard users.
+  // Load the parser, player and export code now, so the rest works offline.
   useEffect(() => {
-    const h = mainRef.current?.querySelector<HTMLElement>("h1");
-    h?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
-  }, [screen]);
+    warmForOffline();
+    return () => coolTakeout();
+  }, []);
+
+  const setStep = (s: number) => {
+    userMoved.current = true;
+    setStepState(s);
+    if (s <= 4) wizardStep.set(s);
+  };
+
+  // After a step change made by the user: focus the step's heading.
+  useEffect(() => {
+    if (!userMoved.current) return;
+    const h = window.setTimeout(() => {
+      const el = rootRef.current?.querySelector<HTMLElement>("[data-step-focus]");
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      if (wide) el.closest("li")?.scrollIntoView({ block: "nearest" });
+      else window.scrollTo({ top: 0 });
+    }, 220);
+    return () => window.clearTimeout(h);
+  }, [step, phase, wide]);
 
   // The latest parsed session (owns a Worker). Disposed unless handed to the player.
   const sessionRef = useRef<TakeoutSession | null>(null);
@@ -90,9 +144,12 @@ export default function SetupFlow(props: Props) {
   const start = async () => {
     if (!files.length) return;
     releaseSession();
+    const covers = props.coversEnabled && navigator.onLine;
+    setCoversUsed(covers);
     const ac = new AbortController();
     abortRef.current = ac;
-    setScreen("processing");
+    setStep(5);
+    setPhase("processing");
     setStage(files.some((f) => f.name.toLowerCase().endsWith(".zip")) ? "unzip" : "read");
     setPct(0.02);
     setEvents(null);
@@ -102,15 +159,15 @@ export default function SetupFlow(props: Props) {
         signal: ac.signal,
         onProgress: (p) => {
           setStage(p.stage === "done" ? "compute" : p.stage);
-          setPct(props.coversEnabled ? p.pct * 0.85 : p.pct);
+          setPct(covers ? p.pct * 0.85 : p.pct);
           if (p.events) setEvents(p.events);
         },
       });
       let dataset = session.dataset;
-      if (props.coversEnabled) {
+      if (covers) {
         setStage("covers");
-        const { enrichDatasetInBrowser } = await import("../lib/enrichDatasetBrowser");
         try {
+          const { enrichDatasetInBrowser } = await import("../lib/enrichDatasetBrowser");
           dataset = await enrichDatasetInBrowser(
             dataset,
             (d, total) => setPct(0.85 + 0.15 * (d / Math.max(1, total))),
@@ -124,19 +181,24 @@ export default function SetupFlow(props: Props) {
       setStage("done");
       setPct(1);
       waiting.clear();
+      wizardStep.clear();
       sessionRef.current = session;
       setResult({ session, dataset });
       const months = session.info.coverage?.monthsInYear;
-      setScreen(months !== undefined && months < 10 ? "warning" : "reveal");
+      setPhase(months !== undefined && months < 10 ? "warning" : "reveal");
     } catch (e) {
       if (session && sessionRef.current !== session) session.dispose();
       const code = e instanceof TakeoutError ? e.code : "read-failed";
       if (code === "aborted") {
-        if (abortRef.current === ac) setScreen("upload");
+        if (abortRef.current === ac) {
+          setPhase("wizard");
+          setStep(4);
+        }
         return;
       }
       setErrorCode(code);
-      setScreen("error");
+      setErrorCopied(false);
+      setPhase("error");
     } finally {
       if (abortRef.current === ac) abortRef.current = null;
     }
@@ -145,7 +207,27 @@ export default function SetupFlow(props: Props) {
   const cancel = () => {
     abortRef.current?.abort();
     abortRef.current = null;
-    setScreen("upload");
+    setPhase("wizard");
+    setStep(4);
+  };
+
+  const backToUpload = (clearFiles: boolean) => {
+    if (phase === "warning") releaseSession();
+    if (clearFiles) setFiles([]);
+    setPhase("wizard");
+    setStep(4);
+  };
+
+  const errorSecondary = () => {
+    if (errorCode === "too-large") {
+      navigator.clipboard
+        ?.writeText(returnUrl())
+        .then(() => setErrorCopied(true))
+        .catch(() => undefined);
+      return;
+    }
+    setPhase("wizard");
+    setStep(errorCode === "no-history" ? 2 : 1);
   };
 
   const handOver = (r: SetupResult) => {
@@ -153,228 +235,370 @@ export default function SetupFlow(props: Props) {
     props.onDone(r);
   };
 
-  const back = () => {
-    if (screen === "warning") releaseSession();
-    if (screen === "guide" || screen === "error" || screen === "warning") setScreen("upload");
-    else props.onBack();
+  const busy = phase === "processing";
+
+  if (phase === "reveal" && result) {
+    return (
+      <div ref={rootRef} className="min-h-[100dvh] w-full bg-bg text-ink flex flex-col">
+        <RevealScreen t={t} dataset={result.dataset} onDone={() => handOver(result)} />
+      </div>
+    );
+  }
+
+  const ctx: StepCtx = {
+    t,
+    lang,
+    wide,
+    touch,
+    os,
+    online,
+    step,
+    setStep,
+    openedTakeout,
+    onOpenTakeout: () => {
+      setOpenedTakeout(true);
+      window.setTimeout(() => setStep(2), 400);
+    },
+    welcomeBack: props.welcomeBack || waitingSince !== null,
+    waitingSince,
   };
+
+  const dock = (hideStart: boolean) => (
+    <UploadDock
+      t={t}
+      files={files}
+      setFiles={setFiles}
+      coversEnabled={props.coversEnabled}
+      onCovers={props.onCovers}
+      online={online}
+      touch={touch}
+      disabled={busy}
+      hideStart={hideStart}
+      onStart={start}
+      startLabel={t.setup.start}
+    />
+  );
+
+  const countContent =
+    phase === "processing" ? (
+      <ProcessingScreen t={t} stage={stage} pct={pct} events={events} covers={coversUsed} onCancel={cancel} />
+    ) : phase === "error" && errorCode ? (
+      <ErrorScreen t={t} code={errorCode} copied={errorCopied} onRetry={() => backToUpload(true)} onSecondary={errorSecondary} />
+    ) : phase === "warning" && result ? (
+      <WarningScreen
+        t={t}
+        months={result.session.info.coverage?.monthsInYear ?? 0}
+        year={result.dataset.meta.year}
+        onContinue={() => setPhase("reveal")}
+        onAdd={() => backToUpload(false)}
+      />
+    ) : (
+      <StepBody ctx={ctx} title={t.wizard.titles[5]} body={t.wizard.count.body}>
+        <p className="mt-3 text-[14px] text-muted">{t.wizard.count.idle}</p>
+      </StepBody>
+    );
+
+  const contentFor = (i: number): ReactNode => {
+    if (i === 5) return countContent;
+    if (i === 4) return <StepUpload ctx={ctx} dock={wide ? null : dock(true)} />;
+    if (i === 3) return <StepExport ctx={ctx} />;
+    if (i === 2) return <StepKeep ctx={ctx} />;
+    if (i === 1) return <StepOpen ctx={ctx} />;
+    return <StepIntro ctx={ctx} />;
+  };
+
+  const announce =
+    step === 0 ? t.wizard.announceIntro(t.wizard.titles[0]) : t.wizard.announce(step, LAST, t.wizard.titles[step]);
 
   return (
     <div
+      ref={rootRef}
       className="min-h-[100dvh] w-full bg-bg text-ink flex flex-col"
-      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      {screen !== "reveal" && (
-        <header className="w-full max-w-[1120px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1">
-            {screen !== "processing" && (
-              <button type="button" className="btn btn-ghost btn-icon -ml-2.5" onClick={back} aria-label={t.common.back}>
-                <ArrowLeft size={20} aria-hidden="true" />
-              </button>
-            )}
-            <Wordmark size="sm" />
-          </div>
-          {screen !== "processing" && <LangSwitch lang={lang} onChange={props.onChangeLang} />}
-        </header>
-      )}
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
+      <header className="w-full max-w-[1200px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-1">
+          {!busy && (
+            <button type="button" className="btn btn-ghost btn-icon -ml-2.5" onClick={props.onBack} aria-label={t.common.back}>
+              <ArrowLeft size={20} aria-hidden="true" />
+            </button>
+          )}
+          <Wordmark size="sm" />
+        </div>
+        {!busy && <LangSwitch lang={lang} onChange={props.onChangeLang} />}
+      </header>
 
-      <div ref={mainRef} className="flex-1 flex flex-col">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.main
-            key={screen}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="flex-1 flex flex-col"
-          >
-            {screen === "upload" && (
-              <UploadScreen
-                t={t}
-                files={files}
-                setFiles={setFiles}
-                welcomeBack={props.welcomeBack || waitingSince !== null}
-                waitingSince={waitingSince}
-                coversEnabled={props.coversEnabled}
-                onCovers={props.onCovers}
-                onStart={start}
-                onGuide={() => setScreen("guide")}
-                touch={touch}
-                os={os}
-              />
-            )}
-            {screen === "guide" && <GuideScreen t={t} lang={lang} os={os} onHaveFile={() => setScreen("upload")} />}
-            {screen === "processing" && (
-              <ProcessingScreen t={t} stage={stage} pct={pct} events={events} covers={props.coversEnabled} onCancel={cancel} />
-            )}
-            {screen === "error" && errorCode && (
-              <ErrorScreen
-                t={t}
-                code={errorCode}
-                onRetry={() => {
-                  setFiles([]);
-                  setScreen("upload");
-                }}
-                onGuide={() => setScreen("guide")}
-              />
-            )}
-            {screen === "warning" && result && (
-              <WarningScreen
-                t={t}
-                months={result.session.info.coverage?.monthsInYear ?? 0}
-                year={result.dataset.meta.year}
-                onContinue={() => setScreen("reveal")}
-                onAdd={() => {
-                  releaseSession();
-                  setScreen("upload");
-                }}
-              />
-            )}
-            {screen === "reveal" && result && (
-              <RevealScreen t={t} dataset={result.dataset} onDone={() => handOver(result)} />
-            )}
-          </motion.main>
-        </AnimatePresence>
-      </div>
+      {wide ? (
+        <div className="w-full max-w-[1200px] mx-auto px-8 pt-6 pb-16 grid grid-cols-[minmax(0,1fr)_380px] gap-16 items-start">
+          <nav aria-label={t.wizard.stepsLabel}>
+            <ol className="flex flex-col">
+              {t.wizard.titles.map((title, i) => {
+                const current = i === step;
+                const done = i < step;
+                const locked = busy || (i === 5 && phase === "wizard");
+                return (
+                  <li
+                    key={i}
+                    aria-current={current ? "step" : undefined}
+                    className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-x-5"
+                  >
+                    {i < LAST && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-[19.5px] top-11 bottom-1 w-px ${done ? "bg-white/40" : "bg-line-strong"}`}
+                      />
+                    )}
+                    <StepBadge i={i} current={current} done={done} />
+                    <div className={`min-w-0 ${current ? "pb-12" : "pb-4"}`}>
+                      {current ? (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.22, ease: EASE }}
+                        >
+                          <p className="h-10 flex items-center text-[14px] font-semibold text-muted">
+                            {i === 0 ? t.wizard.beforeStart : t.wizard.progress(i, LAST)}
+                          </p>
+                          {contentFor(i)}
+                        </motion.div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setStep(i)}
+                          disabled={locked}
+                          className="w-full min-h-[40px] flex items-center justify-between gap-4 text-left rounded-ui-s cursor-pointer disabled:cursor-default group"
+                        >
+                          <span
+                            className={`font-display font-bold text-[18px] transition-colors ${
+                              done ? "text-ink/85" : "text-muted"
+                            } group-enabled:group-hover:text-ink`}
+                          >
+                            {title}
+                          </span>
+                          <span className="text-[13px] text-muted shrink-0">
+                            {done ? t.wizard.stateDone : t.wizard.stateNext}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <aside className="sticky top-6 flex flex-col gap-6">
+            <section
+              aria-labelledby="dock-title"
+              className={`rounded-ui-l p-5 bg-raised transition-shadow duration-300 ${
+                step === 4 && phase === "wizard"
+                  ? "shadow-[inset_0_0_0_1.5px_rgba(245,244,240,0.6)]"
+                  : "shadow-[inset_0_0_0_1px_var(--color-line)]"
+              }`}
+            >
+              <h2 id="dock-title" className="font-display font-bold text-[18px] mb-3.5">
+                {t.setup.dockTitle}
+              </h2>
+              {dock(false)}
+            </section>
+            <section aria-labelledby="trust-title" className="px-1">
+              <h2 id="trust-title" className="font-display font-bold text-[13px] uppercase tracking-[0.08em] text-muted mb-4">
+                {t.trust.title}
+              </h2>
+              <TrustFacts t={t} />
+              <div className="mt-5">
+                <TrustFootnotes t={t} />
+              </div>
+            </section>
+          </aside>
+        </div>
+      ) : (
+        <MobileWizard ctx={ctx} phase={phase} content={contentFor(step)} canStart={files.length > 0} onStart={start} />
+      )}
     </div>
   );
 }
 
-/* ---------------- Upload ---------------- */
+/* ---------------- Shared step pieces ---------------- */
 
-function UploadScreen(p: {
+interface StepCtx {
   t: Dict;
-  files: File[];
-  setFiles: (f: File[]) => void;
+  lang: Lang;
+  wide: boolean;
+  touch: boolean;
+  os: OS;
+  online: boolean;
+  step: number;
+  setStep: (s: number) => void;
+  openedTakeout: boolean;
+  onOpenTakeout: () => void;
   welcomeBack: boolean;
   waitingSince: number | null;
-  coversEnabled: boolean;
-  onCovers: (v: boolean) => void;
-  onStart: () => void;
-  onGuide: () => void;
-  touch: boolean;
-  os: "ios" | "android" | "other";
-}) {
-  const { t, files } = p;
-  const [drag, setDrag] = useState(false);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const totalMb = files.reduce((s, f) => s + f.size, 0) / 1024 / 1024;
-  const mins = p.waitingSince ? Math.round((Date.now() - p.waitingSince) / 60000) : null;
+}
 
-  const add = (list: FileList | null) => {
-    if (!list?.length) return;
-    const merged = [...files];
-    for (const f of Array.from(list)) {
-      if (!merged.some((m) => m.name === f.name && m.size === f.size)) merged.push(f);
-    }
-    p.setFiles(merged);
-  };
-
+function StepBadge({ i, current, done }: { i: number; current: boolean; done: boolean }) {
   return (
-    <div className="w-full max-w-[560px] mx-auto px-4 sm:px-6 pt-6 sm:pt-12 pb-10 flex flex-col">
-      <h1 tabIndex={-1} className="font-display font-bold text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.02em] outline-none">
-        {p.welcomeBack ? t.setup.titleBack : t.setup.title}
-      </h1>
-      {mins !== null && <p className="mt-2 text-[15px] text-muted">{t.setup.returnLine(t.setup.elapsed(mins))}</p>}
+    <span
+      aria-hidden="true"
+      className={`relative z-[1] w-10 h-10 rounded-full grid place-items-center font-display font-bold text-[15px] tnum transition-colors ${
+        current
+          ? "bg-ink text-bg"
+          : done
+            ? "bg-[#2a2a31] text-ink"
+            : "bg-bg text-muted shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
+      }`}
+    >
+      {done ? <Check size={17} weight="bold" /> : i === 0 ? <Question size={18} weight="bold" /> : i}
+    </span>
+  );
+}
 
-      <label
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDrag(true);
-        }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDrag(false);
-          add(e.dataTransfer.files);
-        }}
-        className={`mt-7 relative flex flex-col items-center justify-center text-center gap-2 px-6 rounded-ui-l cursor-pointer transition-colors ${
-          files.length ? "py-6" : "py-10 sm:py-14"
-        } ${
-          drag
-            ? "bg-white/[0.07] shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
-            : "bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-raised-2"
-        }`}
+function StepBody({ ctx, title, body, children }: { ctx: StepCtx; title: string; body?: string; children?: ReactNode }) {
+  const Tag = ctx.wide ? "h2" : "h1";
+  return (
+    <div>
+      <Tag
+        tabIndex={-1}
+        data-step-focus
+        className={`font-display font-bold tracking-[-0.02em] leading-[1.1] outline-none ${ctx.wide ? "text-[32px]" : "text-[28px]"}`}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          accept={ACCEPT}
-          className="sr-only"
-          onChange={(e) => {
-            add(e.target.files);
-            e.target.value = "";
-          }}
-        />
-        <UploadSimple size={24} aria-hidden="true" className="text-muted" />
-        <span className="font-display font-bold text-[17px]">
-          {drag ? t.setup.dropActive : p.touch ? t.setup.dropTitleTouch : t.setup.dropTitle}
-        </span>
-        {!p.touch && !drag && <span className="text-[14px] text-muted">{t.setup.dropOr}</span>}
-        {!files.length && <span className="mt-2 text-[13px] leading-snug text-muted max-w-[380px]">{t.setup.dropFormats}</span>}
-      </label>
-
-      {files.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1.5" aria-label={t.setup.filesCount(files.length)}>
-          {files.map((f) => (
-            <li key={f.name + f.size} className="flex items-center gap-3 pl-3.5 pr-1 min-h-[52px] rounded-ui-m bg-raised">
-              <FileArchive size={20} aria-hidden="true" className="text-muted shrink-0" />
-              <span className="flex-1 min-w-0">
-                <span className="block truncate text-[14px] font-semibold">{f.name}</span>
-                <span className="block text-[12px] text-muted tnum">
-                  {f.size > 1024 * 1024 ? `${(f.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1024))} KB`}
-                </span>
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-icon"
-                aria-label={t.setup.removeFile(f.name)}
-                onClick={() => p.setFiles(files.filter((x) => x !== f))}
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {p.touch && totalMb > 1200 && <p className="mt-2 text-[13px] text-[#ffb3be]">{t.setup.tooLargeWarn}</p>}
-
-      <div className="mt-6 py-1 border-y border-line">
-        <div className="py-3">
-          <SwitchRow checked={p.coversEnabled} onChange={p.onCovers} label={t.setup.covers} help={t.setup.coversHelp} />
-        </div>
-      </div>
-
-      <button type="button" className="btn btn-primary w-full mt-6 !min-h-[52px] !text-[16px]" disabled={!files.length} onClick={p.onStart}>
-        {t.setup.start}
-      </button>
-
-      <button type="button" onClick={p.onGuide} className="mt-5 self-start text-left text-[15px] font-semibold link-quiet cursor-pointer min-h-[44px]">
-        {t.setup.noFile}
-      </button>
-
-      <div className="mt-6 flex flex-col gap-2 text-[13px] leading-snug text-muted">
-        {!p.touch && <p>{t.setup.phoneHint}</p>}
-        {p.touch && p.os !== "android" && <p>{t.setup.iosHint}</p>}
-        {p.touch && p.os !== "ios" && <p>{t.setup.androidHint}</p>}
-      </div>
+        {title}
+      </Tag>
+      {body && <p className="mt-3 text-[16px] leading-relaxed text-muted max-w-[600px]">{body}</p>}
+      {children}
     </div>
   );
 }
 
-/* ---------------- Guide ---------------- */
+/** The Takeout mockup, drawn large on desktop (it is sized for small cards). */
+function Mockup({ ctx, step }: { ctx: StepCtx; step: 0 | 1 | 2 | 3 }) {
+  return (
+    <div className="mt-7 max-w-[560px]" style={ctx.wide ? { zoom: 1.15 } : undefined}>
+      <TakeoutGuideMockup step={step} lang={ctx.lang} />
+    </div>
+  );
+}
 
-function GuideScreen({ t, lang, os, onHaveFile }: { t: Dict; lang: Lang; os: string; onHaveFile: () => void }) {
+const linkBtn = "text-[15px] font-semibold link-quiet cursor-pointer min-h-[44px]";
+
+function NextRow({ ctx, label, showHaveFile = true }: { ctx: StepCtx; label?: string; showHaveFile?: boolean }) {
+  if (!ctx.wide) return null;
+  const { t } = ctx;
+  return (
+    <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <button type="button" className="btn btn-primary !min-h-[52px] !px-7 !text-[16px]" onClick={() => ctx.setStep(ctx.step + 1)}>
+        <span>{label ?? t.wizard.next}</span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </button>
+      {showHaveFile && (
+        <button type="button" className={linkBtn} onClick={() => ctx.setStep(4)}>
+          {t.wizard.haveFile}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function TakeoutLink({ onOpen, className, children }: { onOpen?: () => void; className: string; children: ReactNode }) {
+  return (
+    <a href={TAKEOUT_URL} target="_blank" rel="noopener noreferrer" className={className} onClick={onOpen}>
+      {children}
+    </a>
+  );
+}
+
+const callout = "rounded-ui-m p-4 bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]";
+
+/* ---------------- Steps ---------------- */
+
+function StepIntro({ ctx }: { ctx: StepCtx }) {
+  const { t } = ctx;
+  return (
+    <StepBody ctx={ctx} title={t.wizard.intro.title} body={t.wizard.intro.body}>
+      {!ctx.wide && (
+        <div className="mt-7">
+          <TrustFacts t={t} size="lg" />
+          <div className="mt-6">
+            <TrustFootnotes t={t} />
+          </div>
+        </div>
+      )}
+      <NextRow ctx={ctx} label={t.wizard.intro.start} />
+    </StepBody>
+  );
+}
+
+function StepOpen({ ctx }: { ctx: StepCtx }) {
+  const { t } = ctx;
+  return (
+    <StepBody ctx={ctx} title={t.wizard.titles[1]} body={t.wizard.open.body}>
+      {ctx.wide && (
+        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <TakeoutLink onOpen={ctx.onOpenTakeout} className="btn btn-primary !min-h-[52px] !px-7 !text-[16px]">
+            <span>{t.wizard.open.cta}</span>
+            <ArrowSquareOut size={19} aria-hidden="true" />
+          </TakeoutLink>
+          <button type="button" className={linkBtn} onClick={() => ctx.setStep(4)}>
+            {t.wizard.haveFile}
+          </button>
+        </div>
+      )}
+      <p className="mt-4 text-[13px] text-muted">{t.wizard.open.signIn}</p>
+      <Mockup ctx={ctx} step={0} />
+    </StepBody>
+  );
+}
+
+function StepKeep({ ctx }: { ctx: StepCtx }) {
+  const { t } = ctx;
+  return (
+    <StepBody ctx={ctx} title={t.wizard.titles[2]}>
+      {ctx.openedTakeout && (
+        <div className="mt-4 max-w-[600px] flex flex-wrap items-center gap-x-3 gap-y-0 pl-4 pr-3 py-1 rounded-ui-m bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--color-line)]">
+          <span className="text-[15px] font-semibold">{t.wizard.keep.opened}</span>
+          <TakeoutLink className="inline-flex items-center gap-1.5 min-h-[44px] text-[15px] font-semibold link-quiet">
+            <span>{t.wizard.keep.openAgain}</span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </TakeoutLink>
+        </div>
+      )}
+      <p className="mt-3 text-[16px] leading-relaxed text-muted max-w-[600px]">{t.wizard.keep.body}</p>
+      <Mockup ctx={ctx} step={1} />
+      <div className="mt-6 grid sm:grid-cols-2 gap-3 max-w-[646px]">
+        <div className={callout}>
+          <p className="flex items-center gap-2 font-display font-bold text-[15px]">
+            <ListChecks size={18} aria-hidden="true" />
+            {t.wizard.keep.inTitle}
+          </p>
+          <p className="mt-1.5 text-[14px] leading-snug text-muted">{t.wizard.keep.inBody}</p>
+        </div>
+        <div className={callout}>
+          <p className="flex items-center gap-2 font-display font-bold text-[15px]">
+            <Prohibit size={18} aria-hidden="true" />
+            {t.wizard.keep.outTitle}
+          </p>
+          <p className="mt-1.5 text-[14px] leading-snug text-muted">{t.wizard.keep.outBody}</p>
+        </div>
+      </div>
+      <NextRow ctx={ctx} />
+    </StepBody>
+  );
+}
+
+function StepExport({ ctx }: { ctx: StepCtx }) {
+  const { t } = ctx;
   const [remembered, setRemembered] = useState(() => waiting.get() !== null);
   const [copied, setCopied] = useState(false);
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function" && isTouch();
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function" && ctx.touch;
 
   const sendLink = async () => {
     const url = returnUrl();
     if (canShare) {
       try {
-        await navigator.share({ title: t.guide.shareTitle, url });
+        await navigator.share({ title: t.setup.shareTitle, url });
         return;
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -390,300 +614,174 @@ function GuideScreen({ t, lang, os, onHaveFile }: { t: Dict; lang: Lang; os: str
   };
 
   return (
-    <div className="w-full max-w-[1000px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-14">
-      <h1 tabIndex={-1} className="font-display font-bold text-[28px] sm:text-[36px] leading-[1.1] tracking-[-0.02em] outline-none">
-        {t.guide.title}
-      </h1>
-      <p className="mt-2 text-[16px] text-muted max-w-[560px]">{t.guide.intro}</p>
-
-      <ol className="mt-10 flex flex-col">
-        {t.guide.steps.map((s, i) => (
-          <li
-            key={i}
-            id={`guide-step-${i + 1}`}
-            className="relative grid grid-cols-[32px_1fr] md:grid-cols-[32px_minmax(0,1fr)_minmax(0,1.15fr)] gap-x-4 sm:gap-x-6 gap-y-4 pb-10"
-          >
-            <span aria-hidden="true" className="absolute left-[15px] top-9 bottom-1 w-px bg-line" />
-            <span className="relative w-8 h-8 rounded-full grid place-items-center font-display font-bold text-[14px] tnum bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)]">
-              {i + 1}
-            </span>
-            <div className="pt-0.5">
-              <h2 className="font-display font-bold text-[19px] leading-tight">{s.t}</h2>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{s.d}</p>
-              {i === 0 && (
-                <a href={TAKEOUT_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-4">
-                  <span>{t.guide.openTakeout}</span>
-                  <ArrowSquareOut size={18} aria-hidden="true" />
-                </a>
-              )}
-            </div>
-            <div className="col-start-2 md:col-start-3">
-              <TakeoutGuideMockup step={i as 0 | 1 | 2} lang={lang} />
-            </div>
-          </li>
-        ))}
-        <li className="grid grid-cols-[32px_1fr] md:grid-cols-[32px_minmax(0,1fr)_minmax(0,1.15fr)] gap-x-4 sm:gap-x-6 gap-y-4">
-          <span className="w-8 h-8 rounded-full grid place-items-center bg-ink text-bg">
-            <Check size={16} weight="bold" aria-hidden="true" />
-          </span>
-          <div className="pt-0.5">
-            <h2 className="font-display font-bold text-[19px] leading-tight">{t.guide.nowTitle}</h2>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{t.guide.nowBody}</p>
-            {isTouch() && (
-              <p className="mt-2 text-[13px] leading-snug text-muted">{os === "android" ? t.setup.androidHint : t.setup.iosHint}</p>
-            )}
-
-            <div className="mt-5 flex flex-col gap-1">
-              <SwitchRow
-                checked={remembered}
-                onChange={(v) => {
-                  setRemembered(v);
-                  if (v) waiting.set();
-                  else waiting.clear();
-                }}
-                label={t.guide.remember}
-                help={remembered ? t.guide.remembered : undefined}
-              />
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className="btn btn-quiet" onClick={sendLink}>
-                {copied ? <Check size={18} aria-hidden="true" /> : canShare ? <Export size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-                <span>{copied ? t.common.copied : canShare ? t.guide.sendLink : t.guide.copyLink}</span>
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={onHaveFile}>
-                {t.guide.haveFile}
-              </button>
-            </div>
-          </div>
-          <div className="col-start-2 md:col-start-3">
-            <TakeoutGuideMockup step={3} lang={lang} />
-          </div>
-        </li>
-      </ol>
-    </div>
+    <StepBody ctx={ctx} title={t.wizard.titles[3]} body={t.wizard.export.body}>
+      <Mockup ctx={ctx} step={2} />
+      <div className={`mt-6 max-w-[646px] ${callout} !pt-3`}>
+        <p className="text-[15px] font-semibold">{t.wizard.export.wait}</p>
+        <div className="mt-2">
+          <SwitchRow
+            checked={remembered}
+            onChange={(v) => {
+              setRemembered(v);
+              if (v) waiting.set();
+              else waiting.clear();
+            }}
+            label={t.setup.remember}
+            help={remembered ? t.setup.remembered : undefined}
+          />
+        </div>
+        <button type="button" className="btn btn-quiet mt-3" onClick={sendLink}>
+          {copied ? <Check size={18} aria-hidden="true" /> : canShare ? <Export size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+          <span>{copied ? t.common.copied : canShare ? t.setup.sendLink : t.setup.copyLink}</span>
+        </button>
+      </div>
+      <NextRow ctx={ctx} label={t.wizard.haveFile} showHaveFile={false} />
+    </StepBody>
   );
 }
 
-/* ---------------- Processing ---------------- */
-
-function ProcessingScreen({
-  t,
-  stage,
-  pct,
-  events,
-  covers,
-  onCancel,
-}: {
-  t: Dict;
-  stage: Stage;
-  pct: number;
-  events: number | null;
-  covers: boolean;
-  onCancel: () => void;
-}) {
-  const order: Stage[] = covers ? ["unzip", "read", "compute", "covers"] : ["unzip", "read", "compute"];
-  const cur = stage === "done" ? order.length : order.indexOf(stage);
-  const label = stage === "done" ? t.processing.stages.done : t.processing.stages[stage];
-
+function StepUpload({ ctx, dock }: { ctx: StepCtx; dock: ReactNode }) {
+  const { t } = ctx;
+  const mins = ctx.waitingSince ? Math.round((Date.now() - ctx.waitingSince) / 60000) : null;
   return (
-    <div className="flex-1 w-full max-w-[440px] mx-auto px-4 sm:px-6 flex flex-col justify-center pb-24">
-      <h1 tabIndex={-1} className="font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] outline-none">
-        {t.processing.title}
-      </h1>
-      <p className="sr-only" aria-live="polite">
-        {label}
-      </p>
+    <StepBody ctx={ctx} title={ctx.welcomeBack ? t.setup.titleBack : t.wizard.titles[4]}>
+      {mins !== null && <p className="mt-2 text-[15px] text-muted">{t.setup.returnLine(t.setup.elapsed(mins))}</p>}
+      <p className="mt-3 text-[16px] leading-relaxed text-muted max-w-[600px]">{t.wizard.upload.body}</p>
+      {ctx.wide ? (
+        <p className="mt-5 inline-flex items-center gap-2 text-[16px] font-semibold">
+          {t.wizard.upload.dockHint}
+          <ArrowRight size={18} aria-hidden="true" />
+        </p>
+      ) : (
+        <div className="mt-5">{dock}</div>
+      )}
 
       <div
-        className="mt-6 h-1.5 w-full rounded-full bg-white/10 overflow-hidden"
-        role="progressbar"
-        aria-label={t.processing.progressLabel}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(pct * 100)}
-        aria-valuetext={label}
+        className={`mt-6 max-w-[646px] flex gap-3.5 rounded-ui-m p-4 ${
+          ctx.online
+            ? "bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]"
+            : "bg-white/[0.08] shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
+        }`}
       >
-        <div
-          className="h-full rounded-full bg-accent origin-left transition-transform duration-500 ease-out"
-          style={{ transform: `scaleX(${Math.max(0.03, pct)})` }}
-        />
+        <WifiSlash size={22} aria-hidden="true" className="shrink-0 mt-0.5" />
+        <div aria-live="polite">
+          <p className="font-display font-bold text-[15px]">{t.wizard.upload.proofTitle}</p>
+          <p className="mt-1 text-[14px] leading-snug text-muted">
+            {ctx.online ? t.wizard.upload.proofBody : t.wizard.upload.proofOffline}
+          </p>
+        </div>
       </div>
 
-      <ol className="mt-7 flex flex-col gap-3">
-        {order.map((s, i) => {
-          const done = i < cur;
-          const active = i === cur;
-          return (
-            <li key={s} className={`flex items-center gap-3 text-[15px] ${active ? "text-ink font-semibold" : done ? "text-ink/80" : "text-muted/70"}`}>
-              <span aria-hidden="true" className="w-5 h-5 grid place-items-center shrink-0">
-                {done ? (
-                  <Check size={16} weight="bold" />
-                ) : (
-                  <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-ink" : "bg-white/25"}`} />
-                )}
-              </span>
-              <span>
-                {t.processing.stages[s as keyof typeof t.processing.stages]}
-                {s === "read" && events !== null && (done || active) && (
-                  <span className="text-muted font-normal tnum"> · {t.processing.events(events)}</span>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
-      <p className="mt-8 text-[13px] text-muted">{t.processing.stillLocal}</p>
-      <button type="button" className="btn btn-quiet self-start mt-4" onClick={onCancel}>
-        {t.processing.cancel}
-      </button>
-    </div>
+      {ctx.wide && <Mockup ctx={ctx} step={3} />}
+      <div className="mt-5 max-w-[646px]">
+        <PhoneHints t={t} touch={ctx.touch} os={ctx.os} />
+      </div>
+    </StepBody>
   );
 }
 
-/* ---------------- Error / warning ---------------- */
+/* ---------------- Mobile: one step per screen ---------------- */
 
-function ErrorScreen({ t, code, onRetry, onGuide }: { t: Dict; code: TakeoutErrorCode; onRetry: () => void; onGuide: () => void }) {
-  const e = t.errors[code];
-  const [copied, setCopied] = useState(false);
-  const secondary = () => {
-    if (code === "too-large") {
-      navigator.clipboard
-        ?.writeText(returnUrl())
-        .then(() => setCopied(true))
-        .catch(() => undefined);
-      return;
-    }
-    onGuide();
-    if (code === "no-history") {
-      window.setTimeout(() => document.getElementById("guide-step-2")?.scrollIntoView({ block: "start" }), 250);
-    }
-  };
-  return (
-    <div className="flex-1 w-full max-w-[480px] mx-auto px-4 sm:px-6 flex flex-col justify-center pb-24" role="alert">
-      <h1 tabIndex={-1} className="font-display font-bold text-[26px] sm:text-[30px] leading-tight tracking-[-0.02em] outline-none">
-        {e.t}
-      </h1>
-      <p className="mt-3 text-[16px] leading-relaxed text-muted">{e.d}</p>
-      <div className="mt-7 flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary" onClick={onRetry}>
-          {t.errors.tryAnother}
-        </button>
-        {e.action && (
-          <button type="button" className="btn btn-quiet" onClick={secondary}>
-            {copied ? t.common.copied : e.action}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function WarningScreen({
-  t,
-  months,
-  year,
-  onContinue,
-  onAdd,
+function MobileWizard({
+  ctx,
+  phase,
+  content,
+  canStart,
+  onStart,
 }: {
-  t: Dict;
-  months: number;
-  year: number;
-  onContinue: () => void;
-  onAdd: () => void;
+  ctx: StepCtx;
+  phase: Phase;
+  content: ReactNode;
+  canStart: boolean;
+  onStart: () => void;
 }) {
+  const { t, step } = ctx;
+  const bigBtn = "!min-h-[52px] !text-[16px]";
+  const iconBtn = "btn btn-quiet btn-icon !w-[52px] !min-h-[52px] shrink-0";
   return (
-    <div className="flex-1 w-full max-w-[480px] mx-auto px-4 sm:px-6 flex flex-col justify-center pb-24">
-      <h1 tabIndex={-1} className="font-display font-bold text-[26px] sm:text-[30px] leading-tight tracking-[-0.02em] outline-none">
-        {t.warning.title}
-      </h1>
-      <p className="mt-3 text-[16px] leading-relaxed text-ink">{t.warning.months(months, year)}</p>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted">{t.warning.hint}</p>
-      <div className="mt-7 flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary" onClick={onContinue}>
-          {t.warning.showAnyway}
-        </button>
-        <button type="button" className="btn btn-quiet" onClick={onAdd}>
-          {t.warning.addParts}
-        </button>
+    <>
+      <div className="px-4 pt-1 pb-3 flex items-center justify-between gap-3">
+        <p className="text-[14px] font-semibold text-muted">
+          {step === 0 ? t.wizard.beforeStart : t.wizard.progress(step, LAST)}
+        </p>
+        <ol className="flex items-center gap-1.5" aria-label={t.wizard.stepsLabel}>
+          {Array.from({ length: LAST }, (_, k) => {
+            const i = k + 1;
+            const current = i === step;
+            const done = i < step;
+            return (
+              <li key={i} aria-current={current ? "step" : undefined}>
+                <span className="sr-only">
+                  {`${t.wizard.titles[i]}: ${current ? t.wizard.stateCurrent : done ? t.wizard.stateDone : t.wizard.stateNext}`}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`block h-1.5 rounded-full transition-all duration-300 ${
+                    current ? "w-6 bg-ink" : done ? "w-1.5 bg-ink/70" : "w-1.5 bg-white/20"
+                  }`}
+                />
+              </li>
+            );
+          })}
+        </ol>
       </div>
-    </div>
-  );
-}
 
-/* ---------------- Reveal ---------------- */
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.main
+          key={`${step}-${phase}`}
+          initial={{ opacity: 0, x: 12 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -8 }}
+          transition={{ duration: 0.18, ease: EASE }}
+          className="flex-1 px-4 pt-3 pb-8"
+        >
+          {content}
+        </motion.main>
+      </AnimatePresence>
 
-function RevealScreen({ t, dataset, onDone }: { t: Dict; dataset: WrappedDataset; onDone: () => void }) {
-  const reduced = useReducedMotion();
-  const target = Math.round(dataset.overview.listened_minutes);
-  const [value, setValue] = useState(reduced ? target : 0);
-  const [ready, setReady] = useState(Boolean(reduced));
-  const doneRef = useRef(false);
-  const finish = () => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    onDone();
-  };
-
-  useEffect(() => {
-    if (reduced) {
-      const h = window.setTimeout(finish, 1800);
-      return () => window.clearTimeout(h);
-    }
-    const ctrl = animate(0, target, {
-      duration: 1.4,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate: (v) => setValue(Math.round(v)),
-      onComplete: () => setReady(true),
-    });
-    const h = window.setTimeout(finish, 2900);
-    return () => {
-      ctrl.stop();
-      window.clearTimeout(h);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " " || e.key === "Escape") finish();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  const year = dataset.meta.year;
-  const finalText = t.num(target);
-
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center px-6 text-center cursor-pointer select-none" onClick={finish}>
-      <h1 tabIndex={-1} className="outline-none" aria-label={t.reveal.aria(finalText, year)}>
-        <span aria-hidden="true" className="block font-display font-extrabold tnum tracking-[-0.04em] leading-none text-[clamp(72px,18vw,180px)]">
-          {t.num(value)}
-        </span>
-        <span aria-hidden="true" className="block mt-3 text-[17px] sm:text-[19px] text-muted">
-          {t.reveal.unit(year)}
-        </span>
-      </h1>
-      <motion.p
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: ready ? 1 : 0, y: ready ? 0 : 6 }}
-        transition={{ duration: 0.3, ease: EASE }}
-        className="mt-10 font-display font-bold text-[22px]"
-        aria-hidden="true"
-      >
-        {t.reveal.ready}
-      </motion.p>
-      <button
-        type="button"
-        className="btn btn-ghost mt-6"
-        onClick={(e) => {
-          e.stopPropagation();
-          finish();
-        }}
-      >
-        {t.reveal.skip}
-      </button>
-    </div>
+      {step !== 5 && (
+        <div
+          className="sticky bottom-0 z-10 px-4 pt-3 bg-bg/95 backdrop-blur-md border-t border-line"
+          style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)" }}
+        >
+          <div className="flex items-center gap-2">
+            {step > 0 && (
+              <button type="button" className={iconBtn} aria-label={t.wizard.back} onClick={() => ctx.setStep(step - 1)}>
+                <ArrowLeft size={20} aria-hidden="true" />
+              </button>
+            )}
+            {step === 1 ? (
+              <>
+                <TakeoutLink onOpen={ctx.onOpenTakeout} className={`btn btn-primary flex-1 ${bigBtn}`}>
+                  <span>{t.wizard.open.cta}</span>
+                  <ArrowSquareOut size={19} aria-hidden="true" />
+                </TakeoutLink>
+                <button type="button" className={iconBtn} aria-label={t.wizard.next} onClick={() => ctx.setStep(2)}>
+                  <ArrowRight size={20} aria-hidden="true" />
+                </button>
+              </>
+            ) : step === 4 ? (
+              <button type="button" className={`btn btn-primary flex-1 ${bigBtn}`} disabled={!canStart} onClick={onStart}>
+                {t.setup.start}
+              </button>
+            ) : (
+              <button type="button" className={`btn btn-primary flex-1 ${bigBtn}`} onClick={() => ctx.setStep(step + 1)}>
+                <span>{step === 0 ? t.wizard.intro.start : step === 3 ? t.wizard.haveFile : t.wizard.next}</span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {step < 3 && (
+            <button
+              type="button"
+              className="w-full min-h-[44px] text-[15px] font-semibold text-center link-quiet cursor-pointer"
+              onClick={() => ctx.setStep(4)}
+            >
+              {t.wizard.haveFile}
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }
