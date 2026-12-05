@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { MotionConfig } from "motion/react";
 import { LandingView } from "./components/LandingView";
 import { Toast } from "./components/shell/Toast";
+import { OriginNotice } from "./components/shell/OriginNotice";
 import { BRAND } from "./config/brand";
 import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
@@ -288,6 +289,7 @@ export function App() {
         </Suspense>
       )}
       <Toast message={toast} />
+      <OriginNotice t={t} />
     </MotionConfig>
   );
 }

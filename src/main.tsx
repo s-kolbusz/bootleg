@@ -1,3 +1,4 @@
+/*! Bootleg · (c) 2026 Sebastian Kolbusz · https://bootleg.kolbusz.xyz · PolyForm Strict 1.0.0 · ref ad133d42 */
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";

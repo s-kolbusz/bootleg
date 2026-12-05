@@ -14,6 +14,10 @@ export const BRAND = {
   disclaimerPl: "Niezależny projekt. Nie jest powiązany z Google, YouTube ani Spotify.",
   disclaimerEn: "Independent project. Not affiliated with Google, YouTube or Spotify.",
   author: "Sebastian Kolbusz",
+  /** Where the original runs. Anywhere else, the app shows a small "unofficial copy" notice. */
+  originHost: "bootleg.kolbusz.xyz",
+  /** Build fingerprint (bk-dddd1aa6). Kept as a runtime string so it survives minification. */
+  originId: "bk-dddd1aa6",
   /** Shown on the privacy page. Leave empty to hide the contact line. */
   contactEmail: "sebastian@kolbusz.xyz" as string,
 } as const;

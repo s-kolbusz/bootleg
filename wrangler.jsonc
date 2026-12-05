@@ -5,12 +5,16 @@
   "account_id": "3a7a81f5b45b981d6d44c07168be31a4", // the kolbusz.xyz account (holds the zone)
   "workers_dev": false,
   "preview_urls": false,
-  // Static files from ./dist only, no Worker code: every request is served by the
-  // asset server, free and unbilled. The app is one page with hash routes
-  // (#privacy, #blend=…), so unknown paths fall back to index.html.
+  // Static files from ./dist serve every request, free and unbilled. The app is one
+  // page with hash routes (#privacy, #blend=…), so unknown paths fall back to index.html.
+  // The Worker (worker/index.ts) runs only for /badge.svg, which only copies of the app
+  // on other domains request: it logs their origin so copies show up in Workers Logs.
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
+    "run_worker_first": ["/badge.svg"],
   },
   "routes": [{ "pattern": "bootleg.kolbusz.xyz", "custom_domain": true }],
   "observability": {

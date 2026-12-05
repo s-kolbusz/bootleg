@@ -495,6 +495,7 @@ export const pl = {
 
   loading: "Wczytywanie…",
   demoFailed: "Nie udało się wczytać przykładowych danych.",
+  copyNotice: "Nieoficjalna kopia. Oryginał:",
 };
 
 export type Dict = typeof pl;

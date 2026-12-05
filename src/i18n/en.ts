@@ -489,4 +489,5 @@ export const en: Dict = {
 
   loading: "Loading…",
   demoFailed: "Couldn't load the sample data.",
+  copyNotice: "Unofficial copy. The original is at",
 };
