@@ -31,7 +31,7 @@ export function Slide12MasterSummary({
   // Stat matrix: unknown listening age / no previous year swap in other real numbers.
   const stats = [
     {
-      kicker: lang === "pl" ? "ŚR. AKT. DNIA" : "AVG / DAY",
+      kicker: lang === "pl" ? "ŚREDNIO/DZIEŃ" : "AVG / DAY",
       val: fmtHours(overview.avg_hours_per_active_day, lang, " h"),
       highlight: false,
     },

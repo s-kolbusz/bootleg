@@ -86,7 +86,7 @@ export function Slide10Personality({
           <div className="font-sans text-[23px] font-semibold text-white/80 line-clamp-2">
             {swapGhostTile
               ? lang === "pl"
-                ? `Cała pula odsłuchów: ${topArtist.name}`
+                ? `Ze wszystkich odsłuchów: ${topArtist.name}`
                 : `of all plays: ${topArtist.name}`
               : lang === "pl"
               ? `${fmtNum(overview.one_play_artists, lang)} ${plPlural(overview.one_play_artists, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}`
