@@ -29,49 +29,49 @@ export function computeArchetype(p: ArchetypeParams): ListeningPersonality {
         p.ghostingPct >= 55 && p.top10SharePct <= 24
           ? (p.ghostingPct - 54) * 1.4 + (25 - p.top10SharePct) * 0.7 + (p.uniqueArtists >= 1000 ? 5 : 0)
           : -10,
-      pl: { title: "Jedna szansa na wykonawcę", tagline: "Pierwszy odsłuch dla tysięcy wykonawców. Powtórka? Tylko dla wybranych." },
+      pl: { title: "Randka bez dogrywki", tagline: "Pierwszy odsłuch dla wielu wykonawców. Druga randka? Lista gości jest krótka." },
       en: { title: "Serial Artist Ghoster", tagline: "You hand out first listens like flyers. Second plays? Strictly invite-only." },
     },
     {
       id: "after_hours_hunter",
       score: p.lateNightSharePct >= 18 && explorationScore >= 55 ? (p.lateNightSharePct - 16) * 2.1 + (explorationScore - 50) * 0.3 : -10,
-      pl: { title: "Nowe brzmienia po zmroku", tagline: "Najwięcej nowych brzmień pojawia się wtedy, gdy większość playlist cichnie." },
+      pl: { title: "Nocna sowa", tagline: "Twoje najlepsze playlisty zaczynają się wtedy, gdy rozsądni ludzie idą spać." },
       en: { title: "After-Hours Sound Hunter", tagline: "Your best queues start right when sensible people go to sleep." },
     },
     {
       id: "night_owl_overthinker",
       score: p.lateNightSharePct >= 22 ? (p.lateNightSharePct - 20) * 2.2 : -10,
-      pl: { title: "Kolejka po północy", tagline: "Po 23:00 muzyka nadal gra. Sen może poczekać, kolejka nie." },
+      pl: { title: "Nocna szychta", tagline: "Po 23:00 kolejka nadal pracuje. Sen może złożyć wniosek o wolne." },
       en: { title: "3 AM Overthinker", tagline: "Sleep is optional after 11 PM, the queue is not." },
     },
     {
       id: "aux_dictator",
       score: completionRate >= 90 && p.avgHoursPerDay >= 2.2 ? (completionRate - 88) * 1.5 + (p.avgHoursPerDay - 2.0) * 2.5 : -10,
-      pl: { title: "AUX na wyłączność", tagline: "Gdy muzyka gra do końca, przycisk „dalej” rzadko ma coś do roboty." },
+      pl: { title: "AUX na wyłączność", tagline: "W aucie nikt nie pyta, kto puszcza muzykę. I nikt nie ma odwagi przewinąć." },
       en: { title: "The AUX Dictator", tagline: "Nobody in the car asks who gets the cord. And nobody dares hit skip." },
     },
     {
       id: "loop_hermit",
       score: p.top10SharePct >= 42 && explorationScore < 45 ? (p.top10SharePct - 38) * 1.2 + (50 - explorationScore) * 0.4 : -10,
-      pl: { title: "Pętla bez wyjścia", tagline: "Po co szukać dalej, skoro ulubiona dziesiątka robi swoje?" },
+      pl: { title: "Maszyna do pętli", tagline: "Po co szukać tysiąca wykonawców, skoro dziesięciu robi całą robotę?" },
       en: { title: "Certified Loop Hermit", tagline: "Why audition a thousand artists when ten handle the whole year?" },
     },
     {
       id: "trigger_happy_skipper",
       score: p.skipRatePct >= 18 ? (p.skipRatePct - 16) * 2.0 : -10,
-      pl: { title: "Palec nad „dalej”", tagline: "Jeśli utwór nie trafia w gust w 10 sekund, kolejny już czeka." },
+      pl: { title: "Palec w pogotowiu", tagline: "Jeśli bit nie wchodzi w 10 sekund, ten numer oficjalnie nie istnieje." },
       en: { title: "Trigger-Happy Skipper", tagline: "If the beat does not drop in 10 seconds, the track never existed." },
     },
     {
       id: "nonstop_marathoner",
       score: p.avgHoursPerDay >= 2.8 && p.streakDays >= 30 ? (p.avgHoursPerDay - 2.6) * 5.0 + Math.min(p.streakDays, 60) * 0.12 : -10,
-      pl: { title: "Muzyczny maraton", tagline: "Przy takim tempie nawet bateria może poprosić o przerwę." },
+      pl: { title: "Bateria na etacie", tagline: "Twoja bateria zasługuje na dodatek za pracę w szkodliwych warunkach." },
       en: { title: "Nonstop Marathoner", tagline: "Your headphone battery deserves hazard pay this year." },
     },
     {
       id: "sunrise_commuter",
       score: p.morningSharePct >= 22 ? (p.morningSharePct - 20) * 1.8 : -10,
-      pl: { title: "Poranny soundtrack", tagline: "Muzyka startuje wcześnie — kawa może dołączyć później." },
+      pl: { title: "Budzik z beatem", tagline: "Muzyka melduje się przed kawą. Kawa może nadrobić zaległości." },
       en: { title: "Sunrise Commuter", tagline: "The headphones are already clocking overtime before your first coffee." },
     },
   ];
@@ -86,9 +86,9 @@ export function computeArchetype(p: ArchetypeParams): ListeningPersonality {
     pl: winner.pl,
     en: winner.en,
     axes: [
-      { id: "exploration", left_pl: "Znane brzmienia", right_pl: "Nowe odkrycia", left_en: "Familiarity", right_en: "Exploration", score: explorationScore },
-      { id: "loyalty", left_pl: "Szybkie zmiany", right_pl: "Długie powroty", left_en: "Restless", right_en: "Deep Loyalty", score: loyaltyScore },
-      { id: "chronotype", left_pl: "Za dnia", right_pl: "Po zmroku", left_en: "Daylight", right_en: "After Hours", score: nocturnalScore },
+      { id: "exploration", left_pl: "Sprawdzone hity", right_pl: "Nowe tropy", left_en: "Familiarity", right_en: "Exploration", score: explorationScore },
+      { id: "loyalty", left_pl: "Jedna randka", right_pl: "Druga randka", left_en: "Restless", right_en: "Deep Loyalty", score: loyaltyScore },
+      { id: "chronotype", left_pl: "Dzienna zmiana", right_pl: "Nocna zmiana", left_en: "Daylight", right_en: "After Hours", score: nocturnalScore },
     ],
   };
 }

@@ -31,17 +31,17 @@ export function Slide08TopTracks({
           style={{ color: theme.accent }}
           className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
         >
-          {lang === "pl" ? "GDYBY TE BITY MIAŁY LICZNIK ZUŻYCIA" : "IF TRACKS HAD AN ODOMETER"}
+          {lang === "pl" ? "LICZNIK ZUŻYCIA GŁOŚNIKA" : "IF TRACKS HAD AN ODOMETER"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
           {tone === "roast"
             ? getTopTracksRoastHeadline(lang, top5.length)
             : top5.length < 5
             ? lang === "pl"
-              ? `${top5.length} ${plPlural(top5.length, "utwór bez litości", "utwory bez litości", "utworów bez litości")}`
+              ? `${top5.length} ${plPlural(top5.length, "utwór bez prawa do pauzy", "utwory bez prawa do pauzy", "utworów bez prawa do pauzy")}`
               : `${top5.length} ${enPlural(top5.length, "track", "tracks")} that showed zero mercy`
             : lang === "pl"
-            ? "Pięć numerów, które nie miały litości"
+            ? "Piątka numerów, które robiły cały rok"
             : "Five tracks that showed zero mercy"}
         </h2>
       </div>
@@ -104,8 +104,8 @@ export function Slide08TopTracks({
         <div className="font-sans text-[23px] font-semibold leading-snug">
           {lang === "pl"
             ? regular
-              ? `„${top1.title}” wracało przez ${top1Days} ${plPlural(top1Days, "dzień", "dni", "dni")} — regularność godna kalendarza. (Google Takeout łączy powtórki z jednego dnia w jeden wpis.)`
-              : `„${top1.title}” wracało przez ${top1Days} ${plPlural(top1Days, "dzień", "dni", "dni")} — regularność godna kalendarza. (Google Takeout łączy powtórki z jednego dnia w jeden wpis.)`
+              ? `„${top1.title}” wracało przez ${top1Days} ${plPlural(top1Days, "dzień", "dni", "dni")} — regularnie jak poranna kawa. (Google Takeout łączy powtórki z jednego dnia w jeden wpis.)`
+              : `„${top1.title}” wracało przez ${top1Days} ${plPlural(top1Days, "dzień", "dni", "dni")} — nie codziennie, ale zawsze na afiszu. (Google Takeout łączy powtórki z jednego dnia w jeden wpis.)`
             : regular
             ? `"${top1.title}" returned on ${top1Days} different days like morning coffee. (Google Takeout merges same-day repeats into one row, so real replays were even higher.)`
             : `"${top1.title}" came back on ${top1Days} different ${enPlural(top1Days, "day", "days")}. (Google Takeout merges same-day repeats into one row, so real replays were even higher.)`}

@@ -19,7 +19,7 @@ export function Slide11Discoveries({
   const veterans = data.veteran_artists.slice(0, 3);
   const year = data.meta.year;
   const roastDisc = tone === "roast" ? getDiscoveriesRoast(lang, year) : null;
-  const range = historyRange(data);
+  const range = lang === "pl" ? historyRange(data).replace(" - ", "–") : historyRange(data);
   const firstYear = historyYears(data).length <= 1;
   const vetYears = Math.max(3, ...veterans.map((a) => a.years_count || 0));
   // No veterans (short history): the second block shows the most regular artists
@@ -49,7 +49,7 @@ export function Slide11Discoveries({
           {roastDisc
             ? roastDisc.headline
             : lang === "pl"
-            ? "Nowe odkrycia i stałe powroty"
+            ? "Nowe odkrycia, stali ulubieńcy"
             : veterans.length
             ? `New flames vs ${vetYears}-year OGs`
             : "New flames vs the regulars"}
@@ -67,7 +67,7 @@ export function Slide11Discoveries({
             {roastDisc
               ? roastDisc.breakthroughsKicker
               : lang === "pl"
-              ? `NOWE ODKRYCIA ${year} · SZYBKI START`
+              ? `MIŁOŚĆ OD PIERWSZEGO KLIKU · ${year}`
               : `${year} BREAKTHROUGHS · ZERO TO OBSESSED`}
           </div>
           <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">
@@ -109,12 +109,12 @@ export function Slide11Discoveries({
           >
             {regulars.length
               ? lang === "pl"
-                ? "NAJCZĘSTSZE POWROTY"
+                ? "REGULARNIE JAK PORANNA KAWA"
                 : "REGULARS · PLAYED ON THE MOST DAYS"
               : roastDisc
               ? roastDisc.veteransKicker
               : lang === "pl"
-              ? `DŁUGI STAŻ · ${vetYears}+ ${plPlural(vetYears, "ROK", "LATA", "LAT")} (${range})`
+              ? `ZERO ROZWODU · ${vetYears}+ ${plPlural(vetYears, "ROK", "LATA", "LAT")} (${range})`
               : `VETERANS · ${vetYears}+ YEARS, ZERO BREAKUPS (${range})`}
           </div>
           <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">

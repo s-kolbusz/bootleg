@@ -5,11 +5,11 @@ import { getTopArtistsRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 
 const ROLE_TITLES_PL = [
-  "Głośnik na wyłączność",
-  "Stały punkt playlisty",
-  "Powroty po zmroku",
-  "Zawsze w kolejce",
-  "Częsty powrót",
+  "Głośnik w dzierżawie na stałe",
+  "Jazda na gapę bez końca",
+  "Nocna zmiana w słuchawkach",
+  "Zawsze poza kolejką",
+  "Na doczepkę, ale zostaje",
 ];
 
 const ROLE_TITLES_EN = [
@@ -51,14 +51,14 @@ export function Slide07TopArtistsList({
             ? roastCopy.eyebrow
             : top5.length < 5
             ? lang === "pl"
-              ? "NAJCZĘSTSZE POWROTY"
+              ? "EKIPA, KTÓRA ZDOMINOWAŁA ROK"
               : "THE ONES RUNNING YOUR QUEUE"
             : lang === "pl"
-            ? "PIĄTKA NAJCZĘSTSZYCH POWROTÓW"
+            ? "PIĄTKA Z KLUCZAMI DO KOLEJKI"
             : "THE FIVE RUNNING YOUR QUEUE"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastCopy ? roastCopy.headline : lang === "pl" ? `Najczęstsze wybory ${year}` : `Your ${year} Heavyweights`}
+          {roastCopy ? roastCopy.headline : lang === "pl" ? `Ekipa, która zdominowała ${year}` : `Your ${year} Heavyweights`}
         </h2>
       </div>
 
@@ -142,10 +142,10 @@ export function Slide07TopArtistsList({
         <span className="font-sans text-[23px] font-semibold opacity-95 truncate">
           {uniqueArtists <= 10
             ? lang === "pl"
-              ? `Cały rok: ${fmtNum(uniqueArtists, lang)} ${plPlural(uniqueArtists, "wykonawca", "wykonawców", "wykonawców")} w rotacji`
+              ? `Cały rok na scenie: ${fmtNum(uniqueArtists, lang)} ${plPlural(uniqueArtists, "wykonawca", "wykonawców", "wykonawców")}`
               : `Just ${uniqueArtists} ${enPlural(uniqueArtists, "artist", "artists")} made up your whole year`
             : lang === "pl"
-            ? `Pierwsza dziesiątka odpowiada za ${fmtDec(top10Share, lang)}% odsłuchów`
+            ? `Pierwsza dziesiątka zgarnęła ${fmtDec(top10Share, lang)}% odsłuchów. Reszta walczy o wejście.`
             : `Top 10 artists ate ${top10Share}% of your year`}
         </span>
         <span

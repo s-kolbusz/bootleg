@@ -31,7 +31,7 @@ export function Slide06TopArtistHero({
   const genre = lang === "pl" ? artist.primary_genre_pl : artist.primary_genre_en;
   // All-time span from this artist's own history ("2023 - 2026"), or just the year.
   const yrs = artist.years_active?.length ? artist.years_active : [year];
-  const span = yrs.length > 1 ? `${yrs[0]} - ${yrs[yrs.length - 1]}` : String(yrs[0]);
+  const span = yrs.length > 1 ? `${yrs[0]}${lang === "pl" ? "–" : " - "}${yrs[yrs.length - 1]}` : String(yrs[0]);
   // Long names step down a size instead of running into the caption.
   const nameSize = artist.name.length > 26 ? 60 : 76;
 
@@ -45,12 +45,12 @@ export function Slide06TopArtistHero({
             style={{ backgroundColor: theme.secondary, color: "#111216" }}
             className="inline-block px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
           >
-          {lang === "pl" ? "TEST PAMIĘCI" : "HONESTY CHECK"}
+          {lang === "pl" ? "TEST PAMIĘCI · OSTATNIA SZANSA" : "HONESTY CHECK"}
           </span>
 
           <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-4">
             {lang === "pl"
-              ? "Zgadnij, która nazwa wracała najczęściej."
+              ? "Zgadnij, kto zamieszkał w Twoich słuchawkach."
               : "Guess who lived rent-free in your ears"}
           </h2>
 
@@ -59,7 +59,7 @@ export function Slide06TopArtistHero({
             className="font-sans text-[25px] leading-[1.34] font-semibold mt-3"
           >
             {lang === "pl"
-              ? "Jedno z tych nazwisk pojawiało się częściej niż większość znajomych."
+              ? "Jedna z tych nazw dostała klucz zapasowy. Która?"
               : "One of these three saw you more often than your actual friends."}
           </p>
         </div>
@@ -84,7 +84,7 @@ export function Slide06TopArtistHero({
                 style={{ backgroundColor: theme.accent, color: theme.accentText }}
                 className="px-8 py-4 rounded-full font-display font-black text-[25px] tracking-[0.06em] uppercase shrink-0"
               >
-                {lang === "pl" ? "WYBIERAM" : "LOCK IN"}
+                {lang === "pl" ? "TO TEN" : "LOCK IN"}
               </span>
             </button>
           ))}
@@ -94,7 +94,7 @@ export function Slide06TopArtistHero({
           style={{ color: theme.textMuted }}
           className="shrink-0 text-center font-sans text-[22px] font-bold"
         >
-          {lang === "pl" ? "Wybierz wykonawcę, aby poznać wynik" : "Tap an artist to reveal the winner"}
+          {lang === "pl" ? "Wybierz wykonawcę. Kto zgarnął kolejkę?" : "Tap an artist to reveal the winner"}
         </div>
       </div>
     );
@@ -110,13 +110,13 @@ export function Slide06TopArtistHero({
           {quizPicked
             ? guessedRight
               ? lang === "pl"
-                ? "Trafione! Numer jeden nie był zaskoczeniem."
+                ? "Trafione. Ten lokator nie płaci czynszu."
                 : "Nailed it! You knew who owned your speaker."
               : lang === "pl"
-              ? `Pudło (${quizPicked}) — numer jeden był oczywisty`
+              ? `Pudło: ${quizPicked} nie dostało klucza do kolejki`
               : `Nope (${quizPicked}) - the king was obvious`
             : lang === "pl"
-            ? `Bez niespodzianek — numer 1 w ${year}`
+            ? `MIŁOŚĆ OD PIERWSZEGO KLIKU · NUMER 1 W ${year}`
             : `No surprises - your #1 of ${year}`}
         </span>
         <span
@@ -168,7 +168,7 @@ export function Slide06TopArtistHero({
             {tone === "roast"
               ? getTopArtistRoastCaption(artist, lang, data.overview.valid_plays)
               : lang === "pl"
-              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtDec(artist.hours, lang)} godz.). To już stała pozycja w kolejce.`
+              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtDec(artist.hours, lang)} godz.). Abonament bez okresu próbnego.`
               : `${fmtNum(artist.plays, lang)} ${enPlural(artist.plays, "play", "plays")} across ${artist.active_days} active ${enPlural(artist.active_days, "day", "days")} (${artist.hours} hours logged - basically a committed relationship).`}
           </p>
         </div>
@@ -219,7 +219,7 @@ export function Slide06TopArtistHero({
           <div className="min-w-0">
             <div style={{ color: theme.secondary }} className="font-display text-[19px] font-extrabold uppercase tracking-[0.06em]">
               {lang === "pl"
-                ? `NAJCZĘSTSZY NUMER · ${topTrackDays} ${plPlural(topTrackDays, "DZIEŃ", "DNI", "DNI")}`
+                ? `NUMER NA STAŁE · ${topTrackDays} ${plPlural(topTrackDays, "DZIEŃ", "DNI", "DNI")}`
                 : `MOST PLAYED · ${topTrackDays} ${enPlural(topTrackDays, "DAY", "DAYS")}`}
             </div>
             <div className="font-display font-black text-[38px] leading-[1.12] truncate">

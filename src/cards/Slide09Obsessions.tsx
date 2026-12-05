@@ -43,11 +43,11 @@ export function Slide09Obsessions({
             ? roastObs.headline
             : topSession && shortSession
             ? lang === "pl"
-              ? `${targetDateLabel}: najdłuższa sesja`
+              ? `${targetDateLabel}: sesja bez przerwy`
               : `${targetDateLabel}: your longest stretch`
             : topSession
             ? lang === "pl"
-              ? `${fmtDateShort(topSession.date, lang)}: dzień bez ciszy`
+              ? `${fmtDateShort(topSession.date, lang)}: dzień bez ciszy. Serio.`
               : `${fmtDateShort(topSession.date, lang)}: zero silence`
             : lang === "pl"
             ? `${fmtDateShort(peak_day.date, lang)}: rekordowy dzień`
@@ -85,7 +85,7 @@ export function Slide09Obsessions({
                     ? "bez ani jednej przerwy"
                     : "without a single break"
                   : lang === "pl"
-                  ? "muzyka grała, bateria liczyła minuty"
+                  ? "Słuchawki właśnie składają wniosek o urlop."
                   : "nonstop until the battery begged"}
               </div>
             </div>
@@ -173,23 +173,23 @@ export function Slide09Obsessions({
               style={{ color: theme.secondary }}
               className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase"
             >
-              {lang === "pl" ? "SERIA BEZ ANI JEDNEGO DNIA CISZY" : "STREAK WITHOUT A SINGLE QUIET DAY"}
+          {lang === "pl" ? "NAJDŁUŻSZA SERIA Z MUZYKĄ" : "STREAK WITHOUT A SINGLE QUIET DAY"}
             </div>
             <div className="font-sans text-[24px] font-semibold opacity-85 mt-1 tabular-nums">
               {overview.streak_range.length === 2
-                ? `${fmtDateShort(overview.streak_range[0], lang)} - ${fmtDateShort(overview.streak_range[1], lang)}`
+                ? `${fmtDateShort(overview.streak_range[0], lang)} – ${fmtDateShort(overview.streak_range[1], lang)}`
                 : ""}
             </div>
             {detected ? (
               <div className="font-sans text-[21px] font-semibold text-white/75 mt-1 truncate">
                 {lang === "pl"
-                  ? `Pętla wykryta po odstępach: ${detected.artist} — „${detected.title}” (ok. ${detected.estimated_plays}×)`
+                  ? `Pętla na liczniku: ${detected.artist} — „${detected.title}” (ok. ${detected.estimated_plays}×)`
                   : `Detected repeat loop (gap match): ${detected.artist} - ${detected.title} (~${detected.estimated_plays}x)`}
               </div>
             ) : loop && loop.consecutive_plays >= 3 ? (
               <div className="font-sans text-[21px] font-semibold text-white/75 mt-1 truncate">
                 {lang === "pl"
-                  ? `Najdłuższa pętla: ${loop.artist} — „${loop.title}”, ${loop.consecutive_plays}× z rzędu (${fmtDateShort(loop.date, lang)})`
+                  ? `Numer na pętli: ${loop.artist} — „${loop.title}”, ${loop.consecutive_plays}× z rzędu (${fmtDateShort(loop.date, lang)})`
                   : `Longest loop: ${loop.artist} - ${loop.title}, ${loop.consecutive_plays}x in a row (${fmtDateShort(loop.date, lang)})`}
               </div>
             ) : null}

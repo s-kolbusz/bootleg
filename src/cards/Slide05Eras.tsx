@@ -43,7 +43,7 @@ export function Slide05Eras({
               className="px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase tabular-nums shrink-0"
             >
               {lang === "pl"
-                ? `WIEK MUZYCZNY · ${competitive.listening_age} ${plPlural(competitive.listening_age, "ROK", "LATA", "LAT")}`
+                ? `WIEK SŁUCHANIA · ${competitive.listening_age} ${plPlural(competitive.listening_age, "ROK", "LATA", "LAT")}`
                 : `LISTENING AGE · ${competitive.listening_age}`}
             </span>
           )}
@@ -60,14 +60,14 @@ export function Slide05Eras({
             ? getErasRoastHeadline(lang, eras.length)
             : eras.length >= 3
             ? lang === "pl"
-              ? "Trzy fazy jednego roku"
+              ? "Trzy sezony, jedna obsesja"
               : "Three eras, zero chill"
             : eras.length === 2
             ? lang === "pl"
-              ? "Dwie fazy, żadnej nudy"
+              ? "Dwie fazy, ta sama obsesja"
               : "Two eras, zero chill"
             : lang === "pl"
-            ? "Jedna faza, pełne skupienie"
+              ? "Jedna faza, zero negocjacji"
             : "One era, zero chill"}
         </h2>
         {basis && <p className="font-sans text-[23px] font-semibold opacity-80 mt-2 truncate">{basis}</p>}
@@ -145,10 +145,10 @@ export function Slide05Eras({
                     <div className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.06em] uppercase opacity-75">
                       {era.breakout_year_share_pct
                         ? lang === "pl"
-                          ? `FAZA SEZONU · ${era.breakout_year_share_pct}% ROKU`
+                          ? `ZABŁYSK W SEZONIE · ${era.breakout_year_share_pct}% ROKU`
                           : `SEASON PHASE · ${era.breakout_year_share_pct}% OF YR`
                         : lang === "pl"
-                        ? "LIDER SEZONU"
+                        ? "GWIAZDA SEZONU"
                         : "ERA LEADER"}
                     </div>
                     <div className="font-display font-black text-[32px] leading-tight truncate mt-0.5">
@@ -168,7 +168,7 @@ export function Slide05Eras({
                   >
                     <div className="text-right min-w-0">
                       <div className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.06em] uppercase opacity-75">
-                        {lang === "pl" ? "HYMN FAZY" : "ERA ANTHEM"}
+                        {lang === "pl" ? "NUMER TEGO SEZONU" : "ERA ANTHEM"}
                       </div>
                       <div className="font-display font-black text-[32px] leading-tight truncate mt-0.5">
                         {era.top_track.title}

@@ -552,12 +552,12 @@ export function buildDataset(
   // Each half of the red flag only when its number is there (no "And 0 artists?").
   const ghosted = onePlayArtists >= 5;
   const loyalEn = `Your top ${Math.min(10, sortedArtists.length)} took ${top10SharePct}% of your plays. New artists need an appointment.`;
-  const loyalPl = `Top ${Math.min(10, sortedArtists.length)} zajmuje ${top10SharePct}% odsłuchów. Nowe brzmienia muszą poczekać na swoją kolej.`;
+  const loyalPl = `Top ${Math.min(10, sortedArtists.length)} zgarnęło ${top10SharePct}% odsłuchów. Nowe brzmienia proszą o numerek.`;
   const redFlagPl = mostSkipped
-    ? `Najwięcej pominięć: ${mostSkipped.name} — ${Math.round(mostSkipped.skip_rate_pct)}% prób (${mostSkipped.skips}/${mostSkipped.raw_starts}).` +
-      (ghosted ? ` Jedna szansa dla ${fmtPl(onePlayArtists)} ${plPlural(onePlayArtists, "wykonawcy", "wykonawców", "wykonawców")} i cisza.` : "")
+    ? `Najczęściej wciskano „dalej” przy ${mostSkipped.name}: ${Math.round(mostSkipped.skip_rate_pct)}% prób (${mostSkipped.skips}/${mostSkipped.raw_starts}).` +
+      (ghosted ? ` Jedna randka dla ${fmtPl(onePlayArtists)} ${plPlural(onePlayArtists, "wykonawcy", "wykonawców", "wykonawców")}, potem następny.` : "")
     : ghosted
-      ? `Jedna szansa dla ${fmtPl(onePlayArtists)} ${plPlural(onePlayArtists, "wykonawcy", "wykonawców", "wykonawców")} (${ghostingPct}% wszystkich). Bez powtórek.`
+      ? `Jedna randka dla ${fmtPl(onePlayArtists)} ${plPlural(onePlayArtists, "wykonawcy", "wykonawców", "wykonawców")} (${ghostingPct}% wszystkich). Bez dogrywek.`
       : loyalPl;
   const redFlagEn = mostSkipped
     ? `You skipped ${mostSkipped.name} ${Math.round(mostSkipped.skip_rate_pct)}% of the time (${mostSkipped.skips}/${mostSkipped.raw_starts}).` +
@@ -569,14 +569,14 @@ export function buildDataset(
   let greenFlagPl: string;
   let greenFlagEn: string;
   if (noSkipTop && noSkipTop.skips === 0) {
-    greenFlagPl = `${decPl(completionRatePct)}% utworów gra ponad 30 s bez „dalej”. Przy ${noSkipTop.name} nie było pominięć (${noSkipTop.valid_plays}/${noSkipTop.raw_starts}).`;
+    greenFlagPl = `${decPl(completionRatePct)}% utworów gra ponad 30 s bez „dalej”. Przy ${noSkipTop.name}: ani jednego skoku do następnego (${noSkipTop.valid_plays}/${noSkipTop.raw_starts}).`;
     greenFlagEn = `${completionRatePct}% of tracks clear 30 seconds. ${noSkipTop.name}: zero skips (${noSkipTop.valid_plays}/${noSkipTop.raw_starts}).`;
   } else if (noSkipTop) {
     const pct = decPl(noSkipTop.completion_pct);
-    greenFlagPl = `${decPl(completionRatePct)}% utworów gra ponad 30 s bez „dalej”. ${noSkipTop.name} dociera do końca w ${pct}% prób.`;
+    greenFlagPl = `${decPl(completionRatePct)}% utworów gra ponad 30 s bez „dalej”. Przy ${noSkipTop.name} finał wygrywa w ${pct}% prób.`;
     greenFlagEn = `${completionRatePct}% of tracks clear 30 seconds. ${noSkipTop.name} gets played through ${noSkipTop.completion_pct}% of the time.`;
   } else {
-    greenFlagPl = `${decPl(completionRatePct)}% utworów gra ponad 30 s bez „dalej”.`;
+    greenFlagPl = `${decPl(completionRatePct)}% utworów dostaje ponad 30 s na własny występ.`;
     greenFlagEn = `${completionRatePct}% of tracks clear 30 seconds.`;
   }
 
@@ -644,9 +644,9 @@ export function buildDataset(
 
   // ---- three seasons
   const seasonRanges = [
-    { id: "era_1", m: [1, 2, 3, 4], mpl: "Sty–Kwi", men: "Jan - Apr", tpl: "Zimowy start · Ciepłe brzmienia", ten: "Winter Warm-Up · Cold Mornings" },
-    { id: "era_2", m: [5, 6, 7, 8], mpl: "Maj–Sie", men: "May - Aug", tpl: "Letnia rotacja · Pełna moc", ten: "Summer Overdrive · Peak Rotation" },
-    { id: "era_3", m: [9, 10, 11, 12], mpl: "Wrz–Gru", men: "Sep - Dec", tpl: "Jesienny rytm · Finał roku", ten: "Autumn Night Mode · Final Lap" },
+    { id: "era_1", m: [1, 2, 3, 4], mpl: "Sty–Kwi", men: "Jan - Apr", tpl: "Rozruch z przytupem · Własne tempo", ten: "Winter Warm-Up · Cold Mornings" },
+    { id: "era_2", m: [5, 6, 7, 8], mpl: "Maj–Sie", men: "May - Aug", tpl: "Sezon na dokładkę · Pełna moc", ten: "Summer Overdrive · Peak Rotation" },
+    { id: "era_3", m: [9, 10, 11, 12], mpl: "Wrz–Gru", men: "Sep - Dec", tpl: "Finał bez napisów · Jeszcze jeden numer", ten: "Autumn Night Mode · Final Lap" },
   ];
   const eras: EraRecord[] = seasonRanges.map((sr) => {
     const ep = validEvents.filter((e) => sr.m.includes(Number(e.month.slice(5, 7))));

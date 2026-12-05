@@ -13,13 +13,13 @@ export function getIntroRoast(data: WrappedDataset, lang: Lang): string {
   const avgH = fmtDec(avg, lang);
   if (avg < 1) {
     return lang === "pl"
-      ? `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką, średnio ${avgH} godz. dziennie. Słuchawki na niepełny etat.`
+      ? `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką, średnio ${avgH} godz. dziennie. Słuchawki odbiły kartę i poszły do domu.`
       : `${days} ${days === 1 ? "day" : "days"} at ${avgH}h a day. Your headphones mostly worked part-time.`;
   }
   if (lang === "pl") {
     return days >= 250
-      ? `${days} dni w roku i ${avgH} godz. dziennie. Słuchawki już znają pojęcie nadgodzin.`
-      : `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką i ${avgH} godz. dziennie. Cisza nie miała łatwego roku.`;
+      ? `${days} dni w roku i ${avgH} godz. dziennie. Słuchawki zgłosiły nadgodziny.`
+      : `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką i ${avgH} godz. dziennie. Cisza przez cały rok stała pod drzwiami.`;
   }
   return days >= 250
     ? `${days} active days at ${avgH}h a day. Your headphones filed for overtime.`
@@ -31,11 +31,11 @@ export function getMinutesRoastBadge(data: WrappedDataset, lang: Lang): string {
   if (days < 2) {
     const hours = Math.round(data.overview.listened_hours);
     return lang === "pl"
-      ? `${hours} ${plPlural(hours, "GODZINA", "GODZINY", "GODZIN")} ŁĄCZNIE · ROZGRZEWKA`
+      ? `${hours} ${plPlural(hours, "GODZINA", "GODZINY", "GODZIN")} ŁĄCZNIE · PRÓBA DŹWIĘKU`
       : `${hours} ${hours === 1 ? "HOUR" : "HOURS"} IN TOTAL · STILL WARMING UP`;
   }
   if (lang === "pl") {
-    return `${days} ${plPlural(days, "DOBA", "DOBY", "DÓB")} CIĄGIEM · PAUZA TEŻ GRA`;
+    return `${days} ${plPlural(days, "DOBA", "DOBY", "DÓB")} CIĄGIEM · KIEDY TY ŻYJESZ?`;
   }
   return `${days} NONSTOP DAYS · TOUCH GRASS SOON`;
 }
@@ -44,11 +44,11 @@ export function getMicrogenresRoastSub(data: WrappedDataset, lang: Lang): string
   const ghost = data.competitive.ghosting_pct;
   if (ghost < 15) {
     return lang === "pl"
-      ? `Tylko ${ghost}% wykonawców znika po jednym odsłuchu. Gust trzyma się swojej listy.`
+      ? `Tylko ${ghost}% wykonawców na jedną randkę. Algorytm może odwołać sesję terapeutyczną.`
       : `Only ${ghost}% one-play artists. You know what you like and you are not taking questions.`;
   }
   if (lang === "pl") {
-    return `${ghost}% wykonawców na jeden odsłuch. Algorytm może odetchnąć.`;
+    return `${ghost}% wykonawców na jedną randkę. Twój algorytm potrzebuje psychoterapii.`;
   }
   return `${ghost}% one-play artists. Even your algorithm gave up predicting you.`;
 }
@@ -68,15 +68,15 @@ export function getCitiesRoast(
   if (lang === "pl") {
     const headline =
       topCities.length >= 2
-        ? `Najczęściej: ${topCities[0].name_pl} · na drugim miejscu: ${topCities[1].name_pl}`
+        ? `${topCities[0].name_pl} w roli głównej, ${topCities[1].name_pl} gościnnie`
         : topCities.length === 1
-          ? `Wszystkie drogi prowadzą do: ${topCities[0].name_pl}`
-          : `Twoja mapa ucieczek${year ? ` ${year}` : ""}`;
+          ? `Wszystkie strzałki na mapie celują w ${topCities[0].name_pl}`
+          : `Mapa brzmień${year ? ` ${year}` : ""}: kierunek nieznany`;
     return {
       headline,
       nightKicker: quietNights
         ? "NOCNA ZMIANA (23:00–05:00) · GŁÓWNIE POZA SŁUŻBĄ"
-        : "NOCNA ZMIANA (23:00–05:00) · CISZA TEŻ MA SWOJĄ ZMIANĘ",
+        : "NOCNA ZMIANA (23:00–05:00) · SEN JEST DLA SŁABYCH",
     };
   }
   const headline =
@@ -95,9 +95,9 @@ export function getCitiesRoast(
 
 /** `eras` = number of seasons with any listening (1-3). */
 export function getErasRoastHeadline(lang: Lang, eras = 3): string {
-  if (eras >= 3) return lang === "pl" ? "Trzy fazy, jeden rok" : "Three phases of one obsession";
-  if (eras === 2) return lang === "pl" ? "Dwie fazy, jeden rok" : "Two phases of one obsession";
-  return lang === "pl" ? "Jedna faza, cały rok" : "One season, one obsession";
+  if (eras >= 3) return lang === "pl" ? "Trzy fazy jednej obsesji" : "Three phases of one obsession";
+  if (eras === 2) return lang === "pl" ? "Dwie fazy jednej obsesji" : "Two phases of one obsession";
+  return lang === "pl" ? "Jedna faza, zero negocjacji" : "One season, one obsession";
 }
 
 export function getTopArtistRoastCaption(artist: ArtistRecord, lang: Lang, validPlays?: number): string {
@@ -105,11 +105,11 @@ export function getTopArtistRoastCaption(artist: ArtistRecord, lang: Lang, valid
   const share = validPlays ? (100 * artist.plays) / Math.max(1, validPlays) : 100;
   if (share < 8) {
     return lang === "pl"
-      ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours} godz.). Pierwsze miejsce nie przyszło samo.`
+      ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours} godz.). Numer jeden wygrał casting do Twojej kolejki.`
       : `${fmtNum(artist.plays, lang)} plays across ${artist.active_days} days (${hours}h). On top, but the rest of the queue put up a fight.`;
   }
   if (lang === "pl") {
-    return `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours} godz.). Reszta kolejki walczyła o swoje.`;
+    return `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours} godz.). Reszta kolejki dostała miejsca stojące.`;
   }
   return `${fmtNum(artist.plays, lang)} ${artist.plays === 1 ? "play" : "plays"} across ${artist.active_days} ${artist.active_days === 1 ? "day" : "days"} (${hours}h). Everybody else in your queue was just filler.`;
 }
@@ -125,14 +125,14 @@ export function getTopArtistsRoast(
 } {
   if (lang === "pl") {
     return {
-      eyebrow: "NAJCZĘSTSZE POWROTY",
-      headline: count >= 5 ? "Piątka na stałe w kolejce" : `${count} ${plPlural(count, "wykonawca", "wykonawców", "wykonawców")} w ścisłej rotacji`,
+      eyebrow: "LUDZIE, KTÓRZY ZJEDLI TWÓJ CZAS",
+      headline: count >= 5 ? "Piątka z zakazem opuszczania kolejki" : `${count} ${plPlural(count, "wykonawca", "wykonawców", "wykonawców")} z kluczem do kolejki`,
       roles: [
-        "Głośnik na wyłączność",
-        "Stały punkt playlisty",
-        "Powroty po zmroku",
-        "Poza kolejką? Nigdy",
-        "Dodatkowy utwór, częsty powrót",
+        "Głośnik w dzierżawie na stałe",
+        "Jazda na gapę bez końca",
+        "Nocna zmiana w słuchawkach",
+        "Zawsze poza kolejką",
+        "Na doczepkę, ale zostaje",
       ],
     };
   }
@@ -152,10 +152,10 @@ export function getTopArtistsRoast(
 export function getTopTracksRoastHeadline(lang: Lang, count = 5): string {
   if (count < 5) {
     return lang === "pl"
-      ? `${count} ${plPlural(count, "utwór na pętli", "utwory na pętli", "utworów na pętli")}`
+      ? `${count} ${plPlural(count, "utwór bez prawa do pauzy", "utwory bez prawa do pauzy", "utworów bez prawa do pauzy")}`
       : `${count} ${count === 1 ? "track" : "tracks"} you refused to let rest`;
   }
-  return lang === "pl" ? "Pięć numerów, które nie znały pauzy" : "Five tracks you refused to let rest";
+  return lang === "pl" ? "Pięć numerów, które zajechały głośnik" : "Five tracks you refused to let rest";
 }
 
 /** `sessionHours` = the longest session; the "no silence" joke needs a real marathon. */
@@ -167,9 +167,9 @@ export function getObsessionsRoast(
   const short = sessionHours < 2;
   if (lang === "pl") {
     return {
-      eyebrow: "PAUZA? NIE TYM RAZEM",
-      headline: short ? `${dateStr}: najdłuższa sesja` : `${dateStr}: dzień w trybie ciągłym`,
-      marathonSub: short ? "bez ani jednej przerwy" : "muzyka grała, bateria liczyła minuty",
+      eyebrow: "DIAGNOZA: BRAK PRZYCISKU PAUZY",
+      headline: short ? `${dateStr}: sesja bez przerwy` : `${dateStr}: dzień bez ciszy (dosłownie)`,
+      marathonSub: short ? "bez ani jednej przerwy" : "Słuchawki błagały o litość, a głośność i tak szła w górę.",
     };
   }
   return {
@@ -201,12 +201,12 @@ export function getPersonalityRoast(
   if (lang === "pl") {
     return {
       tagline: fewSkips
-        ? `Rzadko pomijasz utwory. „${topArtist}” ma Twoją pełną uwagę.`
-        : `${brutal} ${plPlural(brutalN, "utwór pominięty", "utwory pominięte", "utworów pominiętych")} przed 5. sekundą, a potem powrót do „${topArtist}”.`,
+      ? `Przy „${topArtist}” rzadko wciskasz „dalej”. Ten numer ma wejściówkę bez kolejki.`
+        : `${brutal} ${plPlural(brutalN, "utwór pominięty", "utwory pominięte", "utworów pominiętych")} przed 5. sekundą, a potem powrót do „${topArtist}”. Kolejka lubi dramy.`,
       redFlag: ghostAndSkip
-        ? `Jedna szansa dla ${onePlay} ${plPlural(onePlayN, "wykonawcy", "wykonawców", "wykonawców")}; ${brutal} ${plPlural(brutalN, "szybkie pominięcie", "szybkie pominięcia", "szybkich pominięć")} przed 5. sekundą. Szybka selekcja.`
-        : `Pierwsze ${topN} miejsc to ${top10}% odsłuchów. Nowe brzmienia czekają na swoją kolej.`,
-      greenFlag: `${comp}% utworów gra ponad 30 s. Przy „${topTrack}” uwaga zostaje na dłużej.`,
+        ? `${onePlay} ${plPlural(onePlayN, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}; ${brutal} ${plPlural(brutalN, "szybkie pominięcie", "szybkie pominięcia", "szybkich pominięć")} przed 5. sekundą. Casting bez dogrywek.`
+        : `Pierwsze ${topN} miejsc zgarnęło ${top10}% odsłuchów. Nowi muszą wziąć numerek.`,
+      greenFlag: `${comp}% utworów gra ponad 30 s. „${topTrack}” ma u Ciebie stałą rezerwację.`,
     };
   }
   return {
@@ -228,9 +228,9 @@ export function getDiscoveriesRoast(lang: Lang, year?: number): {
 } {
   if (lang === "pl") {
     return {
-      headline: "Nowe odkrycia i stare powroty",
-      breakthroughsKicker: `${year ? `NOWE W ${year}` : "NOWE W TYM ROKU"} · SZYBKI START`,
-      veteransKicker: "STAŁA ROTACJA · CO NAJMNIEJ 3 LATA",
+      headline: "Świeże zauroczenia kontra stare nawyki",
+      breakthroughsKicker: `${year ? `MIŁOŚĆ OD PIERWSZEGO KLIKU · ${year}` : "MIŁOŚĆ OD PIERWSZEGO KLIKU"}`,
+      veteransKicker: "ZERO ROZWODU · STAŻ CO NAJMNIEJ 3 LATA",
     };
   }
   return {

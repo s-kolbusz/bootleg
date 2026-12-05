@@ -41,16 +41,16 @@ export const formatMicrogenreLabel = (raw: string) => {
 };
 
 export const SLIDE_TITLES: { id: string; pl: string; en: string }[] = [
-  { id: "intro", pl: "Rok w skrócie", en: "2026 Unfiltered" },
-  { id: "minutes", pl: "Czas z muzyką", en: "48k Min & Time Trade" },
-  { id: "microgenres", pl: "Gatunki i zwroty", en: "Microgenres & Whiplash" },
-  { id: "cities", pl: "Muzyczna mapa", en: "Sound Cities & 3 AM" },
-  { id: "eras", pl: "Muzyczne fazy", en: "New Music & Eras" },
-  { id: "top-artist", pl: "Numer jeden", en: "Quiz & #1 Artist" },
-  { id: "top-artists", pl: "Najczęstsze powroty", en: "The Inner Circle" },
-  { id: "top-tracks", pl: "Utwory roku", en: "Top 5 Anthems" },
-  { id: "obsessions", pl: "Sesje i rekordy", en: "Marathons & Peak Day" },
-  { id: "personality", pl: "Muzyczny profil", en: "Red Flag & Habits" },
-  { id: "discoveries", pl: "Nowe i znajome", en: "Rent-Free vs 5-Yr OGs" },
-  { id: "summary", pl: "Rok na karcie", en: "Player Card (IG)" },
+  { id: "intro", pl: "Rok, który grał", en: "2026 Unfiltered" },
+  { id: "minutes", pl: "Czas na liczniku", en: "48k Min & Time Trade" },
+  { id: "microgenres", pl: "Mikrogatunki i randki", en: "Microgenres & Whiplash" },
+  { id: "cities", pl: "Mapa brzmień", en: "Sound Cities & 3 AM" },
+  { id: "eras", pl: "Sezony jednej fazy", en: "New Music & Eras" },
+  { id: "top-artist", pl: "Kto zajął kolejkę", en: "Quiz & #1 Artist" },
+  { id: "top-artists", pl: "Ekipa od nadgodzin", en: "The Inner Circle" },
+  { id: "top-tracks", pl: "Głośnik po przejściach", en: "Top 5 Anthems" },
+  { id: "obsessions", pl: "Diagnoza: brak pauzy", en: "Marathons & Peak Day" },
+  { id: "personality", pl: "Twój archetyp", en: "Red Flag & Habits" },
+  { id: "discoveries", pl: "Miłość od pierwszego kliku", en: "Rent-Free vs 5-Yr OGs" },
+  { id: "summary", pl: "Karta słuchacza", en: "Player Card (IG)" },
 ];

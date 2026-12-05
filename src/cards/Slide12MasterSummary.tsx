@@ -31,7 +31,7 @@ export function Slide12MasterSummary({
   // Stat matrix: unknown listening age / no previous year swap in other real numbers.
   const stats = [
     {
-      kicker: lang === "pl" ? "ŚREDNIO DZIENNIE" : "AVG / DAY",
+      kicker: lang === "pl" ? "ŚR. NA AKTYWNY DZIEŃ" : "AVG / DAY",
       val: `${fmtDec(overview.avg_hours_per_active_day, lang)} h`,
       highlight: false,
     },
@@ -50,7 +50,7 @@ export function Slide12MasterSummary({
           highlight: false,
         },
     {
-      kicker: lang === "pl" ? "PONAD 30 SEKUND" : "NO-SKIP RATE",
+      kicker: lang === "pl" ? "UTWORY DOSTAJĄ SZANSĘ" : "NO-SKIP RATE",
       val: `${fmtDec(overview.completion_rate_pct, lang)}%`,
       highlight: false,
     },
@@ -113,10 +113,10 @@ export function Slide12MasterSummary({
               >
                 {tone === "roast"
                   ? lang === "pl"
-                    ? `TRYB NA OSTRO · ${year}`
+                    ? `KARTA SŁUCHACZA · ${year}`
                     : `ROAST MODE · ${year}`
                   : lang === "pl"
-                  ? `PODSUMOWANIE MUZYCZNE ${year}`
+                  ? `KARTA SŁUCHACZA · ${year}`
                   : `${year} LISTENER CARD`}
               </div>
               <span
@@ -166,7 +166,7 @@ export function Slide12MasterSummary({
             style={{ color: theme.secondary }}
             className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase shrink-0"
           >
-            {lang === "pl" ? "TOP ARTYŚCI" : "TOP ARTISTS"}
+            {lang === "pl" ? "EKIPA ROKU" : "TOP ARTISTS"}
           </div>
           <ol role="list" className="flex-1 min-h-0 grid grid-rows-5 gap-2.5 mt-4">
             {topArtists.map((a, i) => (
@@ -204,7 +204,7 @@ export function Slide12MasterSummary({
             style={{ color: theme.secondary }}
             className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase shrink-0"
           >
-            {lang === "pl" ? "TOP UTWORY" : "TOP SONGS"}
+            {lang === "pl" ? "UTWORY ROKU" : "TOP SONGS"}
           </div>
           <ol role="list" className="flex-1 min-h-0 grid grid-rows-5 gap-2.5 mt-4">
             {topTracks.map((t, i) => (
@@ -241,7 +241,7 @@ export function Slide12MasterSummary({
       >
         <div className="col-span-5">
           <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-85">
-            {lang === "pl" ? "CZAS SŁUCHANIA" : "MINUTES LISTENED"}
+            {lang === "pl" ? "CZAS ODDANY MUZYCE" : "MINUTES LISTENED"}
           </div>
           <div className="font-display font-black text-[68px] leading-none mt-1 whitespace-nowrap tabular-nums">
             {fmtNum(overview.listened_minutes, lang)}
@@ -265,10 +265,10 @@ export function Slide12MasterSummary({
           <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-85">
             {topScene
               ? lang === "pl"
-                ? "BRZMIENIE ROKU"
+                ? "MAPA BRZMIEŃ"
                 : "SOUND OF THE YEAR"
               : lang === "pl"
-              ? "UTWÓR ROKU"
+              ? "NUMER ROKU"
               : "SONG OF THE YEAR"}
           </div>
           <div className="font-display font-black text-[36px] leading-[1.1] mt-1 line-clamp-2">

@@ -31,7 +31,7 @@ export function Slide01Intro({
   const lightListener = overview.avg_hours_per_active_day < 1;
   const chartTitle = !hasYoy
     ? lang === "pl"
-      ? "Pierwszy rok w historii"
+      ? "Pierwszy rok · witaj w klubie"
       : "Your first year on record"
     : overview.yoy_hours_growth_pct < 0
       ? lang === "pl"
@@ -63,10 +63,10 @@ export function Slide01Intro({
             ? getIntroRoast(data, lang)
             : lightListener
             ? lang === "pl"
-              ? "Mniej odsłuchów, więcej ciszy. Słuchawki odpoczęły."
+              ? "Muzyka wpadała z wizytą. Słuchawki zdążyły zatęsknić."
               : "Quality over quantity. Your headphones got plenty of rest."
             : lang === "pl"
-            ? "Twoje słuchawki zasłużyły na urlop. Nie dostały."
+            ? "Słuchawki miały swój rok. I całą ekipę w kolejce."
             : "Your headphones begged for PTO. Request denied."}
         </h2>
 
@@ -76,9 +76,9 @@ export function Slide01Intro({
         >
           {/* The regular-YouTube part only when there is any. */}
           {lang === "pl"
-            ? `Przez ${days} ${plPlural(days, "dzień", "dni", "dni")} zanotowano ${fmtNum(ytmPlays, lang)} ${plPlural(ytmPlays, "odsłuch", "odsłuchy", "odsłuchów")} w YouTube Music` +
+            ? `Przez ${days} ${plPlural(days, "dzień", "dni", "dni")} YouTube Music zaliczyło ${fmtNum(ytmPlays, lang)} ${plPlural(ytmPlays, "odsłuch", "odsłuchy", "odsłuchów")}` +
               (ytPlays > 0
-                ? ` oraz ${fmtNum(ytPlays, lang)} ${plPlural(ytPlays, "muzyczny klip", "muzyczne klipy", "muzycznych klipów")} z YouTube.`
+                ? `, a YouTube dorzucił ${fmtNum(ytPlays, lang)} ${plPlural(ytPlays, "muzyczny klip", "muzyczne klipy", "muzycznych klipów")}.`
                 : ".")
             : `Across ${days} ${enPlural(days, "day", "days")} you racked up ${fmtNum(ytmPlays, lang)} YouTube Music ${enPlural(ytmPlays, "play", "plays")}` +
               (ytPlays > 0 ? ` plus ${fmtNum(ytPlays, lang)} music ${enPlural(ytPlays, "video", "videos")} from regular YouTube.` : ".")}

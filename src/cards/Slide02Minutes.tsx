@@ -74,10 +74,10 @@ export function Slide02Minutes({
             ? getMinutesRoastBadge(data, lang)
             : avg < 1
             ? lang === "pl"
-              ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · BATERIA PEŁNA`
+              ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · BATERIA MA WOLNE`
               : `AVG ${avg}H / DAY · BATTERY STILL AT 100%`
             : lang === "pl"
-            ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · SĄSIEDZI POZDRAWIAJĄ`
+            ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · SŁUCHAWKI NA DRUGIEJ ZMIANIE`
             : `AVG ${avg}H / DAY · RIP BATTERY`}
         </div>
 
@@ -86,7 +86,7 @@ export function Slide02Minutes({
         </div>
 
         <div className="font-display font-black text-[34px] leading-[1.15] tracking-[0.04em] uppercase mt-2">
-          {lang === "pl" ? "MINUT Z MUZYKĄ" : "MINUTES IN YOUR EARS"}
+          {lang === "pl" ? "MINUT W SŁUCHAWKACH" : "MINUTES IN YOUR EARS"}
         </div>
 
         <p className="font-sans text-[25px] leading-[1.34] font-semibold opacity-85 mt-3">
@@ -118,7 +118,7 @@ export function Slide02Minutes({
               </div>
               <div className="font-display font-extrabold text-[28px] leading-[1.2] text-right opacity-95">
                 {lang === "pl"
-                  ? `${plPlural(flights, "lot", "loty", "lotów")} na trasie o długości 2,5 godz.`
+                  ? `${plPlural(flights, "lot", "loty", "lotów")} po 2,5 godz. Na pokładzie: Twoja playlista.`
                   : `${enPlural(flights, "flight", "flights")} Warsaw - London`}
               </div>
             </div>
@@ -134,7 +134,7 @@ export function Slide02Minutes({
               </div>
               <div className="font-sans text-[25px] font-bold leading-snug opacity-90">
                 {lang === "pl"
-                  ? `${plPlural(lotr, "maraton", "maratony", "maratonów")} „Władcy Pierścieni”`
+                  ? `${plPlural(lotr, "maraton", "maratony", "maratonów")} „Władcy Pierścieni”. Kawa dopiero po napisach.`
                   : `LOTR extended ${enPlural(lotr, "marathon", "marathons")}`}
               </div>
             </div>
@@ -150,10 +150,10 @@ export function Slide02Minutes({
             <div className="font-sans text-[25px] font-bold leading-snug opacity-90">
               {workMonths >= 1
                 ? lang === "pl"
-                  ? `${fmtDec(workMonths, lang)} mies. pracy na pełen etat`
+                  ? `${fmtDec(workMonths, lang)} mies. pracy na pełen etat. Nadgodziny w słuchawkach.`
                   : `${enPlural(workMonths, "month", "months")} of full-time work`
                 : lang === "pl"
-                  ? `${workDays} ${plPlural(workDays, "dzień roboczy", "dni robocze", "dni roboczych")} pracy na pełen etat`
+                  ? `${workDays} ${plPlural(workDays, "dzień roboczy", "dni robocze", "dni roboczych")} pracy na pełen etat. Bez urlopu.`
                   : `full-time ${enPlural(workDays, "workday", "workdays")}`}
             </div>
           </div>
@@ -166,7 +166,7 @@ export function Slide02Minutes({
         >
           <div className="flex items-center justify-between gap-4 shrink-0">
             <span className="font-display font-extrabold text-[34px] leading-[1.15] tracking-[-0.015em]">
-              {lang === "pl" ? `Najgłośniejszy miesiąc: ${peakMonthName}` : `Peak month: ${peakMonthName}`}
+              {lang === "pl" ? `Miesiąc, w którym licznik oszalał: ${peakMonthName}` : `Peak month: ${peakMonthName}`}
             </span>
             <span
               style={{ backgroundColor: theme.accentText, color: theme.accent }}
