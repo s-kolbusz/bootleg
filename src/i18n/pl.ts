@@ -62,7 +62,7 @@ export const pl = {
       },
       {
         t: "Okładki z iTunes (opcjonalnie)",
-        d: "Aby pobrać okładki i lata wydań, wysyłamy do wyszukiwarki iTunes wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Plik historii zostaje w przeglądarce. Możesz wyłączyć tę opcję przed liczeniem.",
+        d: "Aby pobrać okładki i lata wydań, wysyłamy do wyszukiwarki iTunes wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Plik historii zostaje w przeglądarce. Możesz wyłączyć tę opcję przed liczeniem.", /* TODO-PL: iTunes disclosure changed in en.ts, match it exactly */
       },
       {
         t: "Porównanie ze znajomą osobą",
@@ -96,7 +96,7 @@ export const pl = {
     replace: "Zmień",
     removeFile: (name: string) => `Usuń ${name}`,
     covers: "Pobierz okładki z iTunes",
-    coversHelp: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.",
+    coversHelp: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.", /* TODO-PL: iTunes disclosure changed in en.ts, match it exactly */
     start: "Policz mój rok",
     phoneHint: "Masz ZIP na telefonie? Wybierz go tutaj. Plik zostanie odczytany na tym urządzeniu.",
     iosHint: "iPhone: w Mail przytrzymaj załącznik, wybierz „Zachowaj w Plikach”, a potem wróć i wskaż plik.",
@@ -308,7 +308,7 @@ export const pl = {
       },
       {
         t: "Okładki są opcjonalne",
-        d: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów; okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.",
+        d: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów; okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.", /* TODO-PL: iTunes disclosure changed in en.ts, match it exactly */
       },
     ],
     check: "Sprawdź: wyłącz internet przed wgraniem pliku.",

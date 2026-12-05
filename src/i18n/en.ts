@@ -55,7 +55,7 @@ export const en: Dict = {
       },
       {
         t: "Covers from iTunes (optional)",
-        d: "To show album art and release years, we send iTunes only the titles of your top 10 tracks and the names of 15 artists. One switch turns it off before you start.",
+        d: "To show album art and release years, we send iTunes the artist and title of your top 10 tracks, and the names of your top 15 artists with their most-played track. One switch turns it off before you start.",
       },
       {
         t: "Comparing with a friend",
@@ -90,7 +90,7 @@ export const en: Dict = {
     removeFile: (name: string) => `Remove ${name}`,
     covers: "Fetch album covers from iTunes",
     coversHelp:
-      "Your history file stays in your browser. To find covers, we send iTunes your top 10 tracks (artist and title) and top 15 artist names. You can turn this off.",
+      "Your history file stays in your browser. To find covers, we send iTunes your top 10 tracks (artist and title) and your top 15 artists, each with their most-played track. You can turn this off.",
     start: "Count my year",
     phoneHint: "Got the ZIP on your phone? You can upload it there. It's processed on that device.",
     iosHint: "iPhone: in Mail, press and hold the attachment → Save to Files → come back and choose the file.",
@@ -302,7 +302,7 @@ export const en: Dict = {
       },
       {
         t: "Covers are optional",
-        d: "To fetch album art, only the names of your top 10 tracks and top 15 artists go to Apple's iTunes search. You can switch that off.",
+        d: "To fetch album art, only your top 10 tracks and your top 15 artists (each with their most-played track) go to Apple's iTunes search. You can switch that off.",
       },
     ],
     check: "Check it yourself: turn off the internet before you add the file.",
