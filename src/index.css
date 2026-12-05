@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+:root {
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  margin: 0;
+  padding: 0;
+  background-color: #09090d;
+  color: #f8f7f3;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+  overflow-wrap: break-word;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #09090d;
+  color: #f8f7f3;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  overflow-wrap: break-word;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.touch-story {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+/* Studio surface: refined charcoal glass with hairline specular top highlight */
+.studio-surface {
+  background: rgba(16, 16, 22, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 80px rgba(0, 0, 0, 0.72);
+}
+
+/* Thin subtle dark scrollbars for modals and lists */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Native HTMLDialogElement open/close motion with @starting-style */
+dialog:modal {
+  overscroll-behavior: contain;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 220ms var(--ease-drawer),
+    transform 260ms var(--ease-drawer),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+dialog[open]:modal {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@starting-style {
+  dialog[open]:modal {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (min-width: 640px) {
+  dialog:modal {
+    transform: scale(0.96) translateY(8px);
+  }
+  dialog[open]:modal {
+    transform: scale(1) translateY(0);
+  }
+  @starting-style {
+    dialog[open]:modal {
+      opacity: 0;
+      transform: scale(0.96) translateY(8px);
+    }
+  }
+}
+
+dialog::backdrop {
+  background: rgba(5, 5, 9, 0.76);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity 220ms var(--ease-drawer),
+    overlay 220ms allow-discrete,
+    display 220ms allow-discrete;
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+:where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid #ff1e42;
+  outline-offset: 2px;
+}
+
+.story-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

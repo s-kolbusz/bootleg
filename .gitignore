@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+takeout-*.zip
+ytm-*.json
+metadata_cache.json
+data/raw_*.json
+data/metadata_cache_v2.json
+public/media/
+.DS_Store
+graft/.cache/
+tsconfig.tsbuildinfo

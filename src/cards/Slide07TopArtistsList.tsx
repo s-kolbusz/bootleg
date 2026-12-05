@@ -1,0 +1,138 @@
+import type { ArtistRecord, Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import { MediaAvatar } from "../components/MediaAvatar";
+import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
+import { getTopArtistsRoast } from "../lib/roastCopy";
+
+const ROLE_TITLES_PL = [
+  "Kierownik Twojego głośnika",
+  "Stały pasażer z przodu",
+  "Król nocnych powrotów",
+  "Zawsze w kolejce",
+  "Honorowy domownik",
+];
+
+const ROLE_TITLES_EN = [
+  "Owns Your AUX Cord",
+  "Permanent Shotgun",
+  "Late-Night Co-Pilot",
+  "Always in the Queue",
+  "Honorary Roommate",
+];
+
+export function Slide07TopArtistsList({
+  data,
+  theme,
+  lang,
+  onSelectArtist,
+  tone = "roast",
+}: {
+  data: WrappedDataset;
+  theme: PosterPalette;
+  lang: Lang;
+  onSelectArtist?: (artist: ArtistRecord) => void;
+  tone?: Tone;
+}) {
+  const top5 = data.top_artists.slice(0, 5);
+  const roastCopy = tone === "roast" ? getTopArtistsRoast(lang) : null;
+
+  return (
+    <div className="flex flex-col h-full gap-5">
+      {/* Zone A */}
+      <div className="shrink-0">
+        <div
+          style={{ color: theme.accent }}
+          className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
+        >
+          {roastCopy ? roastCopy.eyebrow : lang === "pl" ? "PIĄTKA, KTÓREJ NIE PRZEWIJASZ" : "THE FIVE RUNNING YOUR QUEUE"}
+        </div>
+        <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
+          {roastCopy ? roastCopy.headline : lang === "pl" ? "Ekipa, która zdominowała 2026" : "Your 2026 Heavyweights"}
+        </h2>
+      </div>
+
+      {/* Zone B: 5 Equal Bento Artist Rows */}
+      <div className="flex-1 min-h-0 grid grid-rows-5 gap-3.5">
+        {top5.map((a, idx) => {
+          const isFirst = idx === 0;
+          const roleLabel = roastCopy
+            ? roastCopy.roles[idx]
+            : lang === "pl"
+            ? ROLE_TITLES_PL[idx]
+            : ROLE_TITLES_EN[idx];
+          return (
+            <button
+              type="button"
+              key={a.name}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectArtist?.(a);
+              }}
+              style={{
+                backgroundColor: isFirst ? theme.accent : theme.surface,
+                color: isFirst ? theme.accentText : theme.text,
+              }}
+              className="rounded-[28px] px-6 flex items-center justify-between gap-4 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <span className="font-display font-black text-[52px] w-14 text-center shrink-0 tabular-nums">
+                  {idx + 1}
+                </span>
+                <MediaAvatar src={a.image} name={a.name} size={132} theme={theme} rounded="full" />
+                <div className="min-w-0">
+                  <div className="font-display text-[20px] font-extrabold leading-[1.15] tracking-[0.06em] uppercase opacity-75 truncate">
+                    {roleLabel}
+                  </div>
+                  <div className="font-display font-black text-[42px] leading-[1.08] tracking-[-0.02em] truncate">
+                    {a.name}
+                  </div>
+                  <div className="flex items-center gap-2.5 mt-1">
+                    <span className="font-sans text-[25px] font-semibold opacity-85 truncate">
+                      {lang === "pl" ? a.primary_genre_pl : a.primary_genre_en}
+                    </span>
+                    <span
+                      style={{
+                        backgroundColor: isFirst ? theme.accentText : theme.accent,
+                        color: isFirst ? theme.accent : theme.accentText,
+                      }}
+                      className="px-3 py-0.5 rounded-full font-display text-[18px] font-black shrink-0 tabular-nums"
+                    >
+                      {a.active_days}{" "}
+                      {lang === "pl" ? plPlural(a.active_days, "dzień", "dni", "dni") : "d"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-right shrink-0">
+                <div className="font-display font-black text-[48px] leading-[1.05] tabular-nums">
+                  {fmtNum(a.plays, lang)}x
+                </div>
+                <div className="font-sans text-[23px] font-semibold opacity-80 tabular-nums mt-0.5">
+                  {fmtDec(a.hours, lang)} h
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Footer Bar */}
+      <div
+        style={{ backgroundColor: theme.surfaceStrong, color: "#FFFFFF" }}
+        className="shrink-0 rounded-[24px] px-7 py-4 flex items-center justify-between gap-4"
+      >
+        <span className="font-sans text-[23px] font-semibold opacity-95 truncate">
+          {lang === "pl"
+            ? `Top 10 artystów zjadło ${fmtDec(data.overview.top10_artists_share_pct, lang)}% Twojego roku`
+            : `Top 10 artists ate ${data.overview.top10_artists_share_pct}% of your year`}
+        </span>
+        <span
+          className="font-display font-black text-[26px] tabular-nums shrink-0"
+          style={{ color: theme.secondary }}
+        >
+          {fmtDec(data.overview.top10_artists_share_pct, lang)}%
+        </span>
+      </div>
+    </div>
+  );
+}
