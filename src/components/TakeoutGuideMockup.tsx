@@ -48,7 +48,7 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#dadce0]">
                 <div className="font-display font-extrabold text-xs sm:text-sm text-[#202124]">
-                  {lang === "pl" ? "Google Takeout · Wybierz dane" : "Google Takeout · Select data"}
+                  {lang === "pl" ? "Google Takeout · Wybierz dane do uwzględnienia" : "Google Takeout · Select data"}
                 </div>
                 <span className="px-2 py-0.5 rounded-md bg-[#e8f0fe] text-[#1a73e8] text-[10px] font-extrabold shrink-0">
                   {lang === "pl" ? "Odznacz wszystko" : "Deselect all"}
@@ -59,7 +59,7 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
                 <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/70 text-[#5f6368] opacity-60">
                   <div className="flex items-center gap-2.5">
                     <span className="w-4 h-4 rounded border border-[#9aa0a6] bg-white shrink-0" />
-                    <span>{lang === "pl" ? "Dysk Google, Zdjęcia, Gmail" : "Google Drive, Photos, Gmail"}</span>
+                    <span>{lang === "pl" ? "Dysk, Zdjęcia Google, Gmail" : "Google Drive, Photos, Gmail"}</span>
                   </div>
                   <span className="text-[10px] font-bold">24&nbsp;GB</span>
                 </div>
@@ -80,7 +80,7 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
 
               <p className="text-[11px] font-semibold text-[#444746] pt-0.5 leading-snug">
                 {lang === "pl"
-                  ? "Sam YouTube zamiast wszystkich usług Google: eksport trwa minuty, nie godziny."
+                  ? "Zaznacz tylko YouTube i YouTube Music, aby pobrać samą historię."
                   : "YouTube alone instead of every Google service: the export takes minutes, not hours."}
               </p>
             </motion.div>
@@ -97,28 +97,28 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#dadce0]">
                 <span className="font-display font-extrabold text-xs sm:text-sm text-[#202124] truncate">
-                  {lang === "pl" ? "Opcje zawartości YouTube" : "YouTube content options"}
+                  {lang === "pl" ? "Dane YouTube i YouTube Music" : "YouTube content options"}
                 </span>
                 <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">
-                  {lang === "pl" ? "kilka MB zamiast GB" : "a few MB, not GB"}
+                  {lang === "pl" ? "Wybierz tylko historię" : "a few MB, not GB"}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-1.5 text-xs">
                 <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white text-[#5f6368] opacity-60">
                   <span className="w-4 h-4 rounded border border-[#9aa0a6] shrink-0" />
-                  <span className="truncate">{lang === "pl" ? "filmy (wgrane)" : "videos (uploads)"}</span>
+                  <span className="truncate">{lang === "pl" ? "Twoje filmy" : "videos (uploads)"}</span>
                 </div>
                 <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white text-[#5f6368] opacity-60">
                   <span className="w-4 h-4 rounded border border-[#9aa0a6] shrink-0" />
-                  <span className="truncate">{lang === "pl" ? "playlisty i suby" : "playlists & subs"}</span>
+                  <span className="truncate">{lang === "pl" ? "playlisty i subskrypcje" : "playlists & subs"}</span>
                 </div>
                 <div className="col-span-2 flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#e8f0fe] ring-2 ring-[#1a73e8] font-bold text-[#202124]">
                   <div className="flex items-center gap-2.5">
                     <span className="w-4 h-4 rounded bg-[#1a73e8] text-white flex items-center justify-center shrink-0">
                       <Check size={11} weight="bold" />
                     </span>
-                    <span>{lang === "pl" ? "historia (odtworzenia)" : "history (watch history)"}</span>
+                    <span>{lang === "pl" ? "Historia" : "history (watch history)"}</span>
                   </div>
                   <span className="px-2 py-0.5 rounded-md bg-[#1a73e8] text-white text-[10px] font-extrabold">
                     OK
@@ -140,7 +140,7 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#dadce0]">
                 <div className="flex items-center gap-2 font-display font-extrabold text-xs sm:text-sm text-[#202124]">
                   <EnvelopeSimple size={16} weight="bold" className="text-[#1a73e8]" aria-hidden="true" />
-                  <span>{lang === "pl" ? "Mail od Google Takeout (1-3 min)" : "Google Takeout email (1-3 min)"}</span>
+                  <span>{lang === "pl" ? "Gmail · Google Takeout" : "Google Takeout email (1-3 min)"}</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-full bg-[#e8f0fe] text-[#1a73e8] text-[10px] font-bold shrink-0">
                   .ZIP
@@ -150,7 +150,7 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
               <div className="rounded-lg bg-white border border-[#dadce0] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="space-y-0.5 min-w-0">
                   <div className="font-bold text-xs text-[#202124]">
-                    {lang === "pl" ? "Twoje dane Google są gotowe do pobrania" : "Your Google data is ready to download"}
+                    {lang === "pl" ? "Eksport danych Google jest gotowy" : "Your Google data is ready to download"}
                   </div>
                   <div className="text-[11px] text-[#5f6368]">
                     {lang === "pl" ? "Archiwum YouTube · takeout-*.zip (~3 MB)" : "YouTube archive · takeout-*.zip (~3 MB)"}
@@ -174,10 +174,10 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                 <span className="font-display font-extrabold text-xs text-[#c7c5d4]">
-                  {lang === "pl" ? "Pobrane na telefonie lub komputerze" : "Downloads folder"}
+                  {lang === "pl" ? "Pobrane" : "Downloads folder"}
                 </span>
                 <span className="text-[11px] font-semibold text-[#a3a2ae]">
-                  {lang === "pl" ? "Bez rozpakowywania" : "Keep it zipped"}
+                  {lang === "pl" ? "Nie rozpakowuj" : "Keep it zipped"}
                 </span>
               </div>
 
@@ -188,7 +188,7 @@ export function TakeoutGuideMockup({ step, lang }: TakeoutGuideMockupProps) {
                   </div>
                   <div className="min-w-0">
                     <div className="font-bold text-xs truncate">takeout-20261205-youtube.zip</div>
-                    <div className="text-[11px] text-[#9b9aad] tabular-nums">3,8&nbsp;MB · ZIP archive</div>
+                    <div className="text-[11px] text-[#9b9aad] tabular-nums">3,8&nbsp;MB · archiwum ZIP</div>
                   </div>
                 </div>
 

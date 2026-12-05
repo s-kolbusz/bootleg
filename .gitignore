@@ -12,3 +12,6 @@ public/media
 .DS_Store
 graft/.cache/
 tsconfig.tsbuildinfo
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

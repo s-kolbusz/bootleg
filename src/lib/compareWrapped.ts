@@ -164,13 +164,13 @@ export function computeBlendComparison(me: BlendProfile, friend: BlendProfile, l
   let verdictPl = "";
   let verdictEn = "";
   if (compatibilityPct >= 75) {
-    verdictPl = "Jedno auto, ten sam kabel od głośnika. Nawet nie będziecie się kłócić o kolejkę.";
+    verdictPl = "Jedno auto, jeden kabel AUX. Kolejka utworów raczej bez negocjacji.";
     verdictEn = "Same car, zero fight over the queue. Practically the same playlist.";
   } else if (compatibilityPct >= 45) {
-    verdictPl = "Dobra baza na wspólną podróż, choć po 23:00 każde z Was skręca w inną stronę.";
+    verdictPl = "Dobra muzyka na wspólną podróż, choć po 23:00 gusta się rozchodzą.";
     verdictEn = "Solid road-trip overlap, though after 11 PM your queues split up fast.";
   } else {
-    verdictPl = "Muzycznie dwa różne światy. Lepiej bierzcie dwie pary słuchawek.";
+    verdictPl = "Dwa różne muzyczne światy. Przydadzą się dwie pary słuchawek.";
     verdictEn = "Two totally different sonic worlds. Bring two pairs of headphones.";
   }
 
@@ -192,14 +192,14 @@ export function computeBlendComparison(me: BlendProfile, friend: BlendProfile, l
         winner: winnerNum(me.minutes, friend.minutes),
       },
       {
-        labelPl: "Śr. dziennie",
+        labelPl: "Średnio dziennie",
         labelEn: "Avg / day",
         me: `${lang === "pl" ? String(me.avgHoursPerDay).replace(".", ",") : me.avgHoursPerDay} h`,
         friend: `${lang === "pl" ? String(friend.avgHoursPerDay).replace(".", ",") : friend.avgHoursPerDay} h`,
         winner: winnerNum(me.avgHoursPerDay, friend.avgHoursPerDay),
       },
       {
-        labelPl: "Dokończone >30s",
+        labelPl: "Utwory >30 s",
         labelEn: "Completed >30s",
         me: `${lang === "pl" ? String(me.completionPct).replace(".", ",") : me.completionPct}%`,
         friend: `${lang === "pl" ? String(friend.completionPct).replace(".", ",") : friend.completionPct}%`,

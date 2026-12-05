@@ -1,11 +1,7 @@
 import { BRAND } from "../config/brand";
 
 const nf = new Intl.NumberFormat("pl-PL");
-/** Polish thousands separator as a non-breaking space (matches the cards). */
 const n = (v: number) => nf.format(v).replace(/\s/g, " ");
-
-/** TODO-PL: English plural helper used by the untranslated keys below; drop it in the copy pass. */
-const s = (v: number, one: string, many: string) => (v === 1 ? one : many);
 
 function plural(v: number, one: string, few: string, many: string) {
   const a = Math.abs(v);
@@ -16,10 +12,6 @@ function plural(v: number, one: string, few: string, many: string) {
   return many;
 }
 
-/**
- * Shell copy (everything around the cards). Polish is gender-neutral on purpose:
- * no "dałeś/zrobiłaś" forms. The cards keep their own copy.
- */
 export const pl = {
   locale: "pl-PL",
   num: n,
@@ -33,153 +25,151 @@ export const pl = {
   common: {
     language: "Język",
     close: "Zamknij",
-    back: "Wróć",
+    back: "Wstecz",
     done: "Gotowe",
     copied: "Skopiowano",
   },
   slideTitles: [
-    "Rok bez cenzury",
-    "Minuty w przeliczeniu",
-    "Mikrogatunki i zwroty akcji",
-    "Miasta i nocna zmiana",
-    "Wiek muzyczny i fazy roku",
-    "Quiz i artysta numer 1",
-    "Pierwsza piątka roku",
-    "Pięć numerów na pętli",
+    "Rok bez filtra",
+    "Minuty, które się uzbierały",
+    "Mikrogatunki i nagłe zwroty",
+    "Miasta i nocne odsłuchy",
+    "Wiek muzyczny i muzyczne epoki",
+    "Quiz i numer jeden",
+    "Twoja top piątka",
+    "Pięć utworów na pętli",
     "Maratony i rekordy",
     "Archetyp i czerwone flagi",
-    "Odkrycia i stała ekipa",
-    "Karta podsumowania",
+    "Nowe odkrycia i starzy znajomi",
+    "Rok w jednej karcie",
   ],
   landing: {
     titleA: "Spotify ma Wrapped.",
     titleB: "YouTube Music ma… no właśnie.",
-    sub: "Wrzuć plik z Google Takeout i dostań 12 kart ze swojego roku: minuty, obsesje, pętle, archetyp. Wszystko liczy się w Twojej przeglądarce.",
-    cta: "Zrób swoje podsumowanie",
+    sub: "Wybierz historię z Google Takeout i zobacz 12 kart o swoim roku: minuty, muzyczne obsesje, utwory na pętli i słuchawkowy archetyp. Wszystko liczy się w przeglądarce.",
+    cta: "Zrób podsumowanie",
     example: "Zobacz przykład",
     privacy: "Plik z historią nie opuszcza Twojej przeglądarki.",
     how: "Jak to działa",
     howItems: [
       {
         t: "Co liczymy",
-        d: "Odtworzenia, artystów, utwory, pory dnia, serie i pętle z pliku historii z Google Takeout. Plik czyta Twoja przeglądarka, nic nie trafia na żaden serwer.",
+        d: "Odtworzenia, artystów, utwory, pory dnia, serie i pętle na podstawie historii z Google Takeout. Plik czyta Twoja przeglądarka. Historia nie trafia na serwer.",
       },
       {
-        t: "Co jest szacunkiem",
-        d: "Minuty. Takeout zapisuje, kiedy coś zostało włączone, a nie jak długo grało, więc czas liczymy z przerw między kolejnymi odtworzeniami. Archetyp i wiek muzyczny to zabawa na tych liczbach, nie diagnoza.",
+        t: "Co szacujemy",
+        d: "Czas słuchania. Takeout zapisuje początek odtworzenia, nie jego długość, więc minuty szacujemy na podstawie przerw między utworami. Archetyp i wiek muzyczny to zabawa, nie diagnoza.",
       },
       {
-        t: "Okładki z iTunes (opcja)",
-        d: "Żeby karty miały okładki i lata wydania, wysyłamy do iTunes same tytuły top 10 utworów i nazwy 15 artystów. Wyłączasz to jednym przełącznikiem przed liczeniem.",
+        t: "Okładki z iTunes (opcjonalnie)",
+        d: "Aby pobrać okładki i lata wydań, wysyłamy do iTunes tytuły 10 najczęściej słuchanych utworów i nazwy 15 artystów. Możesz wyłączyć tę opcję przed liczeniem.",
       },
       {
-        t: "Porównanie ze znajomym",
-        d: "Działa przez link. Skrót Twojego roku (top artyści, archetyp, kilka liczb) jest zapisany w samym linku, za znakiem #, więc nie trafia do logów serwera.",
+        t: "Porównanie ze znajomą osobą",
+        d: "Wysyłasz link z podsumowaniem roku: artystami z czołówki, archetypem i kilkoma liczbami. Dane są w części linku po znaku #, której przeglądarka nie wysyła na serwer.",
       },
     ],
-    resume: "Twoje podsumowanie jest zapisane w tej przeglądarce.",
-    resumeCta: "Otwórz je",
-    blendInvite: "Ktoś wysłał Ci porównanie gustów. Zrób swoje podsumowanie, żeby zobaczyć wynik.",
+    resume: "Podsumowanie jest zapisane w tej przeglądarce.",
+    resumeCta: "Otwórz",
+    blendInvite: "Masz zaproszenie do porównania gustów. Zrób podsumowanie, żeby zobaczyć wspólną kartę.",
     demoCaption: "Prawdziwe karty, przykładowe dane",
     demoPick: (i: number, title: string) => `Pokaż kartę ${i}: ${title}`,
     footerAuthor: `${BRAND.author}, 2026`,
     footerLinks: "Linki autora",
   },
   setup: {
-    title: "Wrzuć plik z Google Takeout",
-    titleBack: "Witaj z powrotem. Wrzuć ZIP z Takeout.",
-    returnLine: (min: string) => `Przesyłka dotarła. Minęło ${min}. Spotify robi to w 0.`,
+    title: "Wgraj plik z Google Takeout",
+    titleBack: "Wróć do podsumowania. Wgraj ZIP z Takeout.",
+    returnLine: (min: string) => `Eksport już jest. Czekanie: ${min}. Spotify podsumowuje rok od ręki.`,
     elapsed: (mins: number) =>
       mins < 60
         ? `${n(Math.max(1, mins))} min`
         : mins < 60 * 48
           ? `${n(Math.round(mins / 60))} ${plural(Math.round(mins / 60), "godzina", "godziny", "godzin")}`
           : `${n(Math.round(mins / 1440))} ${plural(Math.round(mins / 1440), "dzień", "dni", "dni")}`,
-    dropTitle: "Przeciągnij tutaj ZIP z Takeout",
-    dropTitleTouch: "Wybierz plik ZIP",
-    dropOr: "albo kliknij, żeby wybrać z dysku",
-    dropFormats: "ZIP z Takeout (także kilka części naraz) albo sam plik historii .html lub .json. Nie rozpakowuj ZIP-a.",
-    dropActive: "Upuść, żeby dodać",
-    filesCount: (c: number) => `${c} ${plural(c, "plik", "pliki", "plików")}`,
+    dropTitle: "Przeciągnij tu ZIP z Takeout",
+    dropTitleTouch: "Wybierz plik",
+    dropOr: "albo wybierz plik z urządzenia",
+    dropFormats: "Wybierz ZIP z Takeout (może być kilka części) albo sam plik historii .html lub .json. Nie rozpakowuj ZIP-a.",
+    dropActive: "Upuść plik",
+    filesCount: (c: number) => `${n(c)} ${plural(c, "plik", "pliki", "plików")}`,
     replace: "Zmień",
     removeFile: (name: string) => `Usuń ${name}`,
-    covers: "Dociągnij okładki z iTunes",
-    coversHelp:
-      "Historia zostaje w Twojej przeglądarce. Okładki dociągamy z iTunes po samych tytułach top utworów, możesz to wyłączyć.",
+    covers: "Pobierz okładki z iTunes",
+    coversHelp: "Historia zostaje w przeglądarce. Do iTunes wysyłamy tytuły 10 utworów i nazwy 15 artystów, aby znaleźć okładki. Możesz wyłączyć tę opcję.",
     start: "Policz mój rok",
-    phoneHint: "ZIP przyszedł na telefon? Możesz go wgrać stąd, liczymy go na tym urządzeniu.",
-    iosHint: "iPhone: Mail → przytrzymaj załącznik → Zachowaj w Plikach → wróć i wybierz plik.",
-    androidHint: "Android: pobrany ZIP jest w aplikacji Pliki, w folderze Pobrane.",
-    remember: "Zapamiętaj, że czekam",
-    remembered: "Zapamiętane. Po powrocie od razu zobaczysz pole na plik.",
-    copyLink: "Skopiuj link",
-    sendLink: "Wyślij sobie link",
-    shareTitle: "Wróć tu, gdy przyjdzie mail z Takeout",
-    dockTitle: "Add your file", /* TODO-PL */
-    coversOffline: "You're offline, so no covers this time. The cards work without them.", /* TODO-PL */
-    tooLargeWarn: "To duży plik. Na telefonie liczenie może się nie zmieścić w pamięci.",
+    phoneHint: "Masz ZIP na telefonie? Wybierz go tutaj. Plik zostanie odczytany na tym urządzeniu.",
+    iosHint: "iPhone: w Mail przytrzymaj załącznik, wybierz „Zachowaj w Plikach”, a potem wróć i wskaż plik.",
+    androidHint: "Android: pobrany ZIP znajdziesz w aplikacji Pliki, w folderze Pobrane.",
+    remember: "Zapamiętaj oczekiwanie",
+    remembered: "Zapamiętane. Po powrocie będzie tu pole wyboru pliku.",
+    copyLink: "Kopiuj link",
+    sendLink: "Wyślij link na telefon",
+    shareTitle: "Wróć tutaj, gdy Google wyśle maila z Takeout",
+    dockTitle: "Wybierz plik",
+    coversOffline: "Brak internetu — okładki nie zostaną pobrane. Karty działają bez nich.",
+    tooLargeWarn: "Duży plik może zająć za dużo pamięci telefonu.",
   },
   processing: {
-    title: "Liczę Twój rok",
+    title: "Liczymy Twój rok",
     stages: {
-      unzip: "Rozpakowuję archiwum",
-      read: "Czytam historię",
-      compute: "Liczę rok",
-      covers: "Dociągam okładki",
+      unzip: "Otwieranie archiwum",
+      read: "Odczytywanie historii",
+      compute: "Podliczanie roku",
+      covers: "Pobieranie okładek",
       done: "Gotowe",
     },
-    events: (c: number) => `${n(c)} ${plural(c, "zdarzenie", "zdarzenia", "zdarzeń")}`,
+    events: (c: number) => `${n(c)} ${plural(c, "zdarzenie", "zdarzenia", "zdarzeń")}`,
     cancel: "Anuluj",
-    progressLabel: "Postęp liczenia",
-    stillLocal: "Wszystko dzieje się na tym urządzeniu.",
+    progressLabel: "Postęp",
+    stillLocal: "Liczenie odbywa się na tym urządzeniu.",
   },
   errors: {
     "no-history": {
-      t: "W tym ZIP-ie nie ma historii YouTube",
-      d: "Najczęściej znaczy to, że w kroku 2 „historia” została odznaczona. Zrób eksport jeszcze raz i zostaw zaznaczoną tylko ją.",
+      t: "W ZIP-ie nie ma historii YouTube",
+      d: "Być może w kroku 2 odznaczono „historię”. Utwórz nowy eksport i zaznacz tylko historię.",
       action: "Pokaż krok 2",
     },
     "not-takeout": {
       t: "To nie wygląda na plik z Takeout",
-      d: "Potrzebny jest ZIP od Google Takeout albo plik watch-history (.html lub .json) z jego środka.",
-      action: "Jak zdobyć plik",
+      d: "Wybierz ZIP pobrany z Google Takeout albo plik historii (.html lub .json) z jego wnętrza.",
+      action: "Pokaż, jak pobrać plik",
     },
     "unsupported-format": {
-      t: "Nie umiemy odczytać tego formatu",
-      d: "Takeout bywa w różnych językach i formatach. Spróbuj eksportu historii w formacie JSON: w Takeout „Wiele formatów”, przy „historii” wybierz JSON.",
+      t: "Nie możemy odczytać tego formatu",
+      d: "Takeout obsługuje różne języki i formaty. Wyeksportuj historię jako JSON: w Takeout otwórz „Wiele formatów” i wybierz JSON przy historii.",
       action: "Pokaż instrukcję",
     },
     "too-few-plays": {
       t: "Za mało muzyki na 12 kart",
-      d: "W historii jest za mało odtworzeń muzyki z tego roku. Jeśli to niespodzianka, sprawdź, czy wgrany jest cały eksport (wszystkie części ZIP).",
+      d: "W historii jest za mało odtworzeń muzyki z tego roku. Jeśli to się nie zgadza, sprawdź, czy wgrano wszystkie części ZIP-a.",
       action: "Pokaż instrukcję",
     },
     "read-failed": {
       t: "Nie udało się odczytać pliku",
-      d: "Plik mógł się nie pobrać do końca. Pobierz go jeszcze raz z maila od Google i spróbuj ponownie.",
-      action: "Jak zdobyć plik",
+      d: "Pobieranie mogło się nie zakończyć. Pobierz plik ponownie z maila od Google i spróbuj jeszcze raz.",
+      action: "Pokaż, jak pobrać plik",
     },
     "too-large": {
-      t: "Na tym telefonie się nie zmieści",
-      d: "Plik jest za duży dla pamięci tego urządzenia. Otwórz tę stronę na komputerze i wgraj go tam.",
-      action: "Skopiuj link do komputera",
+      t: "Plik jest za duży na ten telefon",
+      d: "To urządzenie ma za mało pamięci, by odczytać ten plik. Otwórz tę stronę na komputerze i wgraj go tam.",
+      action: "Kopiuj link na komputer",
     },
     aborted: { t: "Przerwano", d: "", action: "" },
-    tryAnother: "Spróbuj inny plik",
+    tryAnother: "Wybierz inny plik",
   },
   warning: {
-    title: "Ten eksport wygląda na niepełny",
-    months: (m: number, year: number) =>
-      `Dane obejmują tylko ${m} ${plural(m, "miesiąc", "miesiące", "miesięcy")} z ${year} roku.`,
-    hint: "Jeśli Takeout przysłał kilka części (…-001.zip, …-002.zip), wgraj je wszystkie naraz. Karty i tak się zrobią, ale liczby będą niższe.",
-    showAnyway: "Pokaż mimo to",
-    addParts: "Dodaj brakujące części",
+    title: "Eksport może być niepełny",
+    months: (m: number, year: number) => `Historia obejmuje tylko ${n(m)} ${plural(m, "miesiąc", "miesiące", "miesięcy")} w ${year} roku.`,
+    hint: "Jeśli Takeout podzielił eksport na części (…-001.zip, …-002.zip), wgraj je wszystkie naraz. Karty powstaną, ale wyniki mogą być zaniżone.",
+    showAnyway: "Pokaż wyniki",
+    addParts: "Dodaj części ZIP-a",
   },
   reveal: {
-    unit: (year: number) => `minut z muzyką w ${year}`,
+    unit: (year: number) => `minut słuchania w ${year} roku`,
     ready: "Twój rok jest gotowy",
     skip: "Dalej",
-    aria: (min: string, year: number) => `${min} minut z muzyką w ${year}. Twój rok jest gotowy.`,
+    aria: (min: string, year: number) => `${min} minut słuchania w ${year} roku. Twój rok jest gotowy.`,
   },
   player: {
     prev: "Poprzednia karta",
@@ -188,247 +178,247 @@ export const pl = {
     cards: "Karty",
     share: (i: number) => `Udostępnij kartę ${i}`,
     shareShort: "Udostępnij",
-    compare: "Compare", /* TODO-PL */
-    stats: "Stats", /* TODO-PL */
-    actions: "Card actions", /* TODO-PL */
+    compare: "Porównaj",
+    stats: "Statystyki",
+    actions: "Akcje karty",
     customize: "Dostosuj",
     more: "Więcej",
     sample: "Dane przykładowe",
     pause: "Wstrzymaj",
     play: "Wznów",
-    progress: "Postęp karty",
-    loaded: (plays: string) => `Gotowe: ${plays} odtworzeń w Twoim roku.`,
+    progress: "Postęp kart",
+    loaded: (plays: string) => `Gotowe. W tym roku: ${plays} ${plural(Number(plays.replace(/\s/g, "")), "odtworzenie", "odtworzenia", "odtworzeń")}.`,
   },
   customize: {
     title: "Dostosuj",
     tone: "Ton",
-    toneRoast: "Na ostro",
-    toneClassic: "Łagodnie",
+    toneRoast: "Z przymrużeniem oka",
+    toneClassic: "Na spokojnie",
     name: "Imię",
-    nameHelp: "Pojawia się tylko na karcie porównania ze znajomym.",
+    nameHelp: "Pojawia się tylko na karcie porównania.",
     namePlaceholder: "np. Ola",
-    palette: "Paleta",
+    palette: "Kolorystyka",
     regularYt: "Muzyka ze zwykłego YouTube",
-    regularYtHelp: (c: number) => `Teledyski, sety i kanały Topic: +${n(c)} ${plural(c, "odtworzenie", "odtworzenia", "odtworzeń")}.`,
-    regularYtUnavailable: "Żeby to zmienić, wgraj plik jeszcze raz.",
-    recomputing: "Przeliczam…",
+    regularYtHelp: (c: number) => `Teledyski, sety DJ-skie i kanały Topic: +${n(c)} ${plural(c, "odtworzenie", "odtworzenia", "odtworzeń")}.`,
+    regularYtUnavailable: "Aby zmienić to ustawienie, wgraj plik ponownie.",
+    recomputing: "Przeliczanie…",
     language: "Język",
     paletteNames: { "wrapped-mix": "Mix", "yt-crimson": "Karmin", "acid-lime": "Limonka", ultraviolet: "Ultrafiolet", "cobalt-night": "Kobalt", "solar-cream": "Krem" } as Record<string, string>,
   },
   more: {
     title: "Więcej",
     newFile: "Wgraj inny plik",
-    clear: "Usuń moje dane z tej przeglądarki",
-    cleared: "Dane usunięte z tej przeglądarki.",
-    autoAdvance: "Automatyczne przewijanie kart",
+    clear: "Usuń dane z tej przeglądarki",
+    cleared: "Dane usunięto z tej przeglądarki.",
+    autoAdvance: "Automatycznie zmieniaj karty",
   },
   share: {
-    title: "Udostępnij",
+    title: "Udostępnianie",
     format: "Format",
-    stories: "Stories 9:16",
+    stories: "Relacja 9:16",
     feed: "Post 4:5",
     shareCard: (i: number) => `Udostępnij kartę ${i}`,
     saveImage: "Zapisz obraz",
-    saveHint: "Ta przeglądarka nie udostępnia plików. Zapisz obraz i wrzuć go z galerii.",
-    preparing: "Przygotowuję obraz…",
+    saveHint: "Ta przeglądarka nie obsługuje udostępniania plików. Zapisz obraz, a potem opublikuj go z galerii.",
+    preparing: "Przygotowywanie obrazu…",
     preview: (i: number) => `Podgląd karty ${i}`,
     pickCards: "Wybierz karty",
-    selected: (c: number) => `Zaznaczone: ${c} z 12`,
-    shareSelected: (c: number) => `Udostępnij zaznaczone (${c})`,
-    downloadSelected: (c: number) => `Pobierz zaznaczone (${c})`,
+    selected: (c: number) => `Wybrane: ${n(c)} z 12`,
+    shareSelected: (c: number) => `Udostępnij wybrane (${c})`,
+    downloadSelected: (c: number) => `Pobierz wybrane (${c})`,
     downloadAll: "Pobierz wszystkie (ZIP)",
-    rendering: (c: number, t: number) => `Renderuję ${c} z ${t}…`,
+    rendering: (c: number, t: number) => `Przygotowywanie: ${c} z ${t}…`,
     shared: "Udostępniono.",
-    saved: "Obraz zapisany.",
+    saved: "Obraz zapisano.",
     zipped: "Pobrano ZIP z kartami.",
-    failed: "Nie udało się przygotować obrazu. Spróbuj jeszcze raz.",
+    failed: "Nie udało się przygotować obrazu. Spróbuj ponownie.",
   },
   boundary: {
-    title: "Coś się wysypało przy tej karcie",
+    title: "Ta karta nie zadziałała",
     body: "To błąd po naszej stronie, nie w Twoim pliku.",
-    retry: "Spróbuj jeszcze raz",
-    another: "Spróbuj inny plik",
+    retry: "Spróbuj ponownie",
+    another: "Wybierz inny plik",
   },
   wizard: {
-    stepsLabel: "Steps to your recap", /* TODO-PL */
-    progress: (i: number, total: number) => `Step ${i} of ${total}`, /* TODO-PL */
-    beforeStart: "Before you start", /* TODO-PL */
-    announce: (i: number, total: number, title: string) => `Step ${i} of ${total}: ${title}`, /* TODO-PL */
-    announceIntro: (title: string) => `Before you start: ${title}`, /* TODO-PL */
-    stateDone: "Done", /* TODO-PL */
-    stateCurrent: "You are here", /* TODO-PL */
-    stateNext: "Up next", /* TODO-PL */
-    next: "Next", /* TODO-PL */
-    back: "Back", /* TODO-PL */
-    haveFile: "I already have the file", /* TODO-PL */
-    goTo: (title: string) => `Go to: ${title}`, /* TODO-PL */
+    stepsLabel: "Kroki do podsumowania",
+    progress: (i: number, total: number) => `Krok ${i} z ${total}`,
+    beforeStart: "Zanim zaczniesz",
+    announce: (i: number, total: number, title: string) => `Krok ${i} z ${total}: ${title}`,
+    announceIntro: (title: string) => `Zanim zaczniesz: ${title}`,
+    stateDone: "Zrobione",
+    stateCurrent: "Bieżący krok",
+    stateNext: "Następny krok",
+    next: "Dalej",
+    back: "Wstecz",
+    haveFile: "Mam już plik",
+    goTo: (title: string) => `Przejdź do: ${title}`,
     titles: [
-      "How it works", /* TODO-PL */
-      "Open Google Takeout", /* TODO-PL */
-      "Keep only your history", /* TODO-PL */
-      "Create the export", /* TODO-PL */
-      "Add your file", /* TODO-PL */
-      "Count and reveal", /* TODO-PL */
+      "Jak to działa",
+      "Otwórz Google Takeout",
+      "Zostaw tylko historię",
+      "Utwórz eksport",
+      "Wgraj plik",
+      "Policz i zobacz wyniki",
     ],
     intro: {
-      title: "Your YouTube Music year, counted on your own device", /* TODO-PL */
-      body: "You download your history from Google, then add the file here. Takes about 5 minutes, most of it waiting for Google's email. Before you start, here's what happens to your data.", /* TODO-PL */
-      start: "Let's start", /* TODO-PL */
+      title: "Podsumuj rok na swoim urządzeniu",
+      body: "Pobierz historię z Google i wgraj ją tutaj. Całość zajmuje około 5 minut, głównie przez oczekiwanie na maila od Google. Zobacz, co dzieje się z plikiem.",
+      start: "Zaczynamy",
     },
     open: {
-      body: "This link opens Google Takeout with only YouTube selected, so Photos, Drive and Gmail stay out of the export. It opens in a new tab and this page stays here.", /* TODO-PL */
-      cta: "Open Google Takeout", /* TODO-PL */
-      signIn: "Google may ask you to sign in. That's Google's own page.", /* TODO-PL */
+      body: "Otwórz Google Takeout. Eksport obejmie tylko dane YouTube, bez Zdjęć Google, Dysku i Gmaila. Takeout otworzy się w nowej karcie, a ta instrukcja zostanie tutaj.",
+      cta: "Otwórz Google Takeout",
+      signIn: "Google może poprosić o zalogowanie. To oficjalna strona Google.",
     },
     keep: {
-      opened: "Did Takeout open in a new tab?", /* TODO-PL */
-      openAgain: "Open it again", /* TODO-PL */
-      body: "Click “All YouTube data included”, then “Deselect all”, tick “history” on its own and press OK. The export shrinks from gigabytes to a few MB.", /* TODO-PL */
-      inTitle: "What's in this file", /* TODO-PL */
-      inBody: "A list of the videos and songs you played and what you searched for, each with a date and time. We only read the list of plays.", /* TODO-PL */
-      outTitle: "What isn't", /* TODO-PL */
-      outBody: "Passwords, emails, photos, messages, contacts. None of that is part of this export.", /* TODO-PL */
+      opened: "Czy Google Takeout otworzył się w nowej karcie?",
+      openAgain: "Otwórz ponownie",
+      body: "Kliknij „Wszystkie dane YouTube są uwzględnione”, potem „Odznacz wszystko”. Zaznacz „historię oglądania” i kliknij „OK”. Eksport zmniejszy się z gigabajtów do kilku megabajtów.",
+      inTitle: "Co znajdzie się w pliku",
+      inBody: "Lista obejrzanych filmów i słuchanych utworów oraz wyszukiwań, z datą i godziną. Odczytujemy tylko listę odtworzeń.",
+      outTitle: "Czego w nim nie ma",
+      outBody: "Haseł, maili, zdjęć, wiadomości ani kontaktów. Ten eksport ich nie obejmuje.",
     },
     export: {
-      body: "Scroll to the bottom, click “Next step”, then “Create export”. Google sends you an email when it's ready, usually within a few minutes. Download the ZIP from it and keep it zipped.", /* TODO-PL */
-      wait: "The email usually arrives within a few minutes.", /* TODO-PL */
+      body: "Przewiń na dół i kliknij „Następny krok”, a potem „Utwórz eksport”. Gdy plik będzie gotowy, Google wyśle e-mail — zwykle po kilku minutach. Pobierz ZIP z wiadomości i go nie rozpakowuj.",
+      wait: "Mail zwykle przychodzi po kilku minutach.",
     },
     upload: {
-      body: "Pick the ZIP from Google's email. Several parts are fine, so is the history file on its own (.html or .json).", /* TODO-PL */
-      dockHint: "Add the file in the panel on the right.", /* TODO-PL */
-      proofTitle: "Want proof?", /* TODO-PL */
-      proofBody: "Turn off Wi-Fi and mobile data, then add the file. It still gets counted, because nothing here needs the internet.", /* TODO-PL */
-      proofOffline: "You're offline right now. Go ahead: counting works without a connection.", /* TODO-PL */
+      body: "Wybierz ZIP z maila od Google. Możesz wgrać kilka części naraz albo sam plik historii (.html lub .json).",
+      dockHint: "Wybierz plik w panelu po prawej.",
+      proofTitle: "Chcesz to sprawdzić?",
+      proofBody: "Wyłącz Wi-Fi i transmisję danych, a potem wgraj plik. Historia nadal się policzy — do tego nie potrzeba internetu.",
+      proofOffline: "Nie ma połączenia z internetem. Liczenie działa także offline.",
     },
     count: {
-      body: "Your browser reads the file and counts your year. Then the first card appears.", /* TODO-PL */
-      idle: "This starts when you add your file in step 4.", /* TODO-PL */
+      body: "Przeglądarka odczyta plik i policzy Twój rok. Potem pojawi się pierwsza karta.",
+      idle: "Ten krok rozpocznie się po wgraniu pliku w kroku 4.",
     },
   },
   trust: {
-    title: "Your data", /* TODO-PL */
+    title: "Twoje dane",
     items: [
       {
-        t: "Read on this device", /* TODO-PL */
-        d: "Your browser opens the file and does all the counting. This app has no server that could receive it.", /* TODO-PL */
+        t: "Odczyt na tym urządzeniu",
+        d: "Przeglądarka otwiera plik i wykonuje wszystkie obliczenia. Nie mamy serwera, na który mogłaby trafić historia.",
       },
       {
-        t: "No account, no tracking", /* TODO-PL */
-        d: "No sign-up and no email address. No analytics and no tracking cookies.", /* TODO-PL */
+        t: "Bez konta i śledzenia",
+        d: "Nie prosimy o rejestrację ani adres e-mail. Nie używamy analityki ani ciasteczek śledzących.",
       },
       {
-        t: "Covers are optional", /* TODO-PL */
-        d: "To fetch album art, only the names of your top 10 tracks and top 15 artists go to Apple's iTunes search. You can switch that off.", /* TODO-PL */
+        t: "Okładki są opcjonalne",
+        d: "Aby znaleźć okładki, do wyszukiwarki iTunes wysyłamy tytuły 10 utworów i nazwy 15 artystów. Możesz wyłączyć tę opcję.",
       },
     ],
-    check: "Check it yourself: turn off the internet before you add the file.", /* TODO-PL */
-    stays: "Your result stays in this browser. One button deletes it.", /* TODO-PL */
+    check: "Sprawdź: wyłącz internet przed wgraniem pliku.",
+    stays: "Wynik zostaje w tej przeglądarce. Możesz go usunąć jednym przyciskiem.",
   },
   stats: {
-    title: "Your year in numbers", /* TODO-PL */
-    close: "Close stats", /* TODO-PL */
-    kpiMinutes: "minutes of music", /* TODO-PL */
-    kpiPlays: "plays", /* TODO-PL */
-    kpiArtists: "artists", /* TODO-PL */
-    kpiDays: "days with music", /* TODO-PL */
-    estimate: "estimate", /* TODO-PL */
-    monthly: "Plays by month", /* TODO-PL */
-    hours: "Plays by hour of the day", /* TODO-PL */
-    weekdays: "Plays by day of the week", /* TODO-PL */
-    peak: (label: string) => `Peak: ${label}`, /* TODO-PL */
-    hourLabel: (h: number) => `${String(h).padStart(2, "0")}:00`, /* TODO-PL */
-    showTable: "Show as a table", /* TODO-PL */
-    hideTable: "Hide table", /* TODO-PL */
-    colLabel: "When", /* TODO-PL */
-    colPlays: "Plays", /* TODO-PL */
-    barValue: (label: string, v: string) => `${label}: ${v} plays`, /* TODO-PL */
-    rankings: "Your rankings", /* TODO-PL */
-    tabArtists: (c: number) => `Artists (${c})`, /* TODO-PL */
-    tabTracks: (c: number) => `Tracks (${c})`, /* TODO-PL */
-    tabGenres: (c: number) => `Genres (${c})`, /* TODO-PL */
-    searchArtists: "Search artists or genres", /* TODO-PL */
-    searchTracks: "Search tracks or artists", /* TODO-PL */
-    searchGenres: "Search genres or artists", /* TODO-PL */
-    clearSearch: "Clear search", /* TODO-PL */
-    results: (c: number) => `${n(c)} ${s(c, "result", "results")}`, /* TODO-PL */
-    noResults: (q: string) => `Nothing matches “${q}”.`, /* TODO-PL */
-    plays: (c: number) => `${n(c)} ${s(c, "play", "plays")}`, /* TODO-PL */
-    hoursValue: (h: number) => `${h} h`, /* TODO-PL */
-    minutesValue: (m: number) => `${n(m)} min`, /* TODO-PL */
-    tracksValue: (c: number) => `${n(c)} ${s(c, "track", "tracks")}`, /* TODO-PL */
-    shareOfTop: "Share compared with #1", /* TODO-PL */
-    loopsTitle: "Songs you looped", /* TODO-PL */
+    title: "Twój rok w liczbach",
+    close: "Zamknij statystyki",
+    kpiMinutes: "minut słuchania",
+    kpiPlays: "odtworzeń",
+    kpiArtists: "artystów",
+    kpiDays: "dni z muzyką",
+    estimate: "szacunek",
+    monthly: "Odtworzenia w miesiącach",
+    hours: "Odtworzenia według godziny",
+    weekdays: "Odtworzenia w dni tygodnia",
+    peak: (label: string) => `Najwięcej: ${label}`,
+    hourLabel: (h: number) => `${String(h).padStart(2, "0")}:00`,
+    showTable: "Pokaż tabelę",
+    hideTable: "Ukryj tabelę",
+    colLabel: "Kiedy",
+    colPlays: "Odtworzenia",
+    barValue: (label: string, v: string) => `${label}: ${v} ${plural(Number(v.replace(/\s/g, "")), "odtworzenie", "odtworzenia", "odtworzeń")}`,
+    rankings: "Twoje rankingi",
+    tabArtists: (c: number) => `Artyści (${n(c)})`,
+    tabTracks: (c: number) => `Utwory (${n(c)})`,
+    tabGenres: (c: number) => `Gatunki (${n(c)})`,
+    searchArtists: "Szukaj artystów lub gatunków",
+    searchTracks: "Szukaj utworów lub artystów",
+    searchGenres: "Szukaj gatunków lub artystów",
+    clearSearch: "Wyczyść wyszukiwanie",
+    results: (c: number) => `${n(c)} ${plural(c, "wynik", "wyniki", "wyników")}`,
+    noResults: (q: string) => `Brak wyników dla „${q}”.`,
+    plays: (c: number) => `${n(c)} ${plural(c, "odtworzenie", "odtworzenia", "odtworzeń")}`,
+    hoursValue: (h: number) => `${n(h)} godz.`,
+    minutesValue: (m: number) => `${n(m)} min`,
+    tracksValue: (c: number) => `${n(c)} ${plural(c, "utwór", "utwory", "utworów")}`,
+    shareOfTop: "Wynik względem lidera",
+    loopsTitle: "Utwory słuchane w kółko",
     loopsBody: (sessions: number, extra: number) =>
-      `${n(sessions)} ${s(sessions, "session", "sessions")} on repeat, about ${n(extra)} extra plays that Takeout doesn't list.`, /* TODO-PL */
+      `${n(sessions)} ${plural(sessions, "sesja", "sesje", "sesji")} powtarzania. Około ${n(extra)} dodatkowych odtworzeń, których Takeout nie zapisuje.`,
     how: {
-      title: "How we count", /* TODO-PL */
-      exactTitle: "Counted exactly", /* TODO-PL */
+      title: "Jak liczymy",
+      exactTitle: "Dane bez szacowania",
       exact: [
-        "Plays: every song start in your history that lasted at least 10 seconds.", /* TODO-PL */
-        "Artists, tracks, days with music and streaks.", /* TODO-PL */
-        "Hour and weekday, from each play's timestamp.", /* TODO-PL */
+        "Odtworzenia: każde rozpoczęcie utworu zapisane w historii, trwające co najmniej 10 sekund.",
+        "Artyści, utwory, dni z muzyką i serie odtworzeń.",
+        "Pora dnia i dzień tygodnia na podstawie daty każdego odtworzenia.",
       ],
-      estimateTitle: "Estimated", /* TODO-PL */
+      estimateTitle: "Szacunki",
       estimate: [
-        "Minutes. Takeout records when a song started, not how long it played, so time comes from the gap before the next play.", /* TODO-PL */
-        "Skips: a play followed by another one within 10 seconds.", /* TODO-PL */
-        "Songs on repeat. Takeout writes a looped song once, so repeats are inferred from gaps that match the song's length.", /* TODO-PL */
-        "Genres, from a built-in list of artists and scenes (plus iTunes genres when covers are on).", /* TODO-PL */
+        "Minuty. Takeout zapisuje początek utworu, nie czas słuchania. Szacujemy go na podstawie przerwy do kolejnego odtworzenia.",
+        "Pominięcia: odtworzenie, po którym w ciągu 10 sekund zaczyna się kolejne.",
+        "Powtórki. Takeout zapisuje utwór odtworzony w pętli raz, więc szacujemy liczbę powtórek na podstawie przerw odpowiadających długości utworu.",
+        "Gatunki na podstawie wbudowanej listy artystów i scen muzycznych, a przy włączonych okładkach także danych iTunes.",
       ],
       sources: (ytm: string, yt: string) =>
-        `This year: ${ytm} plays from YouTube Music and ${yt} music plays from regular YouTube (music videos, DJ sets, Topic channels).`, /* TODO-PL */
+        `W tym roku: ${ytm} odtworzeń z YouTube Music i ${yt} muzycznych odtworzeń ze zwykłego YouTube (teledyski, sety DJ-skie, kanały Topic).`,
     },
   },
   compare: {
-    title: "Compare with a friend", /* TODO-PL */
-    close: "Close comparison", /* TODO-PL */
-    you: "You", /* TODO-PL */
-    friendSlot: "Your friend", /* TODO-PL */
-    yourName: "Your name on the card", /* TODO-PL */
-    namePlaceholder: "e.g. Alex", /* TODO-PL */
-    defaultName: "Me", /* TODO-PL */
+    title: "Porównaj gust ze znajomą osobą",
+    close: "Zamknij porównanie",
+    you: "Ty",
+    friendSlot: "Znajoma osoba",
+    yourName: "Imię na karcie",
+    namePlaceholder: "np. Ola",
+    defaultName: "Ja",
     steps: [
-      { t: "Send an invite", d: "A link with a short summary of your year." }, /* TODO-PL */
-      { t: "They add their file", d: "Your friend opens it and makes their own recap." }, /* TODO-PL */
-      { t: "See your match", d: "You both get a card with your match score." }, /* TODO-PL */
+      { t: "Wyślij zaproszenie", d: "Link zawiera krótkie podsumowanie Twojego roku." },
+      { t: "Druga osoba wgrywa plik", d: "Otwiera link i tworzy własne podsumowanie." },
+      { t: "Zobaczcie wynik", d: "Wspólna karta pokaże, jak dobrze pasują do siebie Wasze gusta." },
     ],
-    invite: "Send invite", /* TODO-PL */
-    copyLink: "Copy link", /* TODO-PL */
-    linkCopied: "Link copied", /* TODO-PL */
-    shareTitle: "How close are our music tastes?", /* TODO-PL */
-    shareText: "Open this, add your YouTube Music year and see how we match.", /* TODO-PL */
-    containsTitle: "What the link carries", /* TODO-PL */
+    invite: "Wyślij zaproszenie",
+    copyLink: "Kopiuj link",
+    linkCopied: "Link skopiowany",
+    shareTitle: "Jak podobne są nasze gusta muzyczne?",
+    shareText: "Otwórz link, dodaj podsumowanie z YouTube Music i porównajmy nasze gusta.",
+    containsTitle: "Co zawiera link",
     contains: [
-      "The name you typed above", /* TODO-PL */
-      "Your top 25 artists and top 10 tracks, with play counts", /* TODO-PL */
-      "Your minutes and a few totals: plays, daily average, completion rate, music age, skip rate", /* TODO-PL */
-      "Your listener archetype", /* TODO-PL */
+      "Podane wyżej imię",
+      "25 najczęściej słuchanych artystów i 10 utworów wraz z liczbą odtworzeń",
+      "Minuty i kilka podsumowań: odtworzenia, średnia dzienna, wskaźnik ukończenia, wiek muzyczny i wskaźnik pominięć",
+      "Słuchawkowy archetyp",
     ],
-    containsNote: "Nothing else from your history. It all sits in the link after the #, which browsers don't send to any server.", /* TODO-PL */
-    example: "Example", /* TODO-PL */
-    exampleCaption: "What you'll both see", /* TODO-PL */
-    pasteTitle: "Got a link from a friend?", /* TODO-PL */
-    pasteBody: "Paste it here to see your match right away.", /* TODO-PL */
-    pasteLabel: "Friend's link or code", /* TODO-PL */
-    pastePlaceholder: "Paste the link or code", /* TODO-PL */
-    pasteCta: "Compare", /* TODO-PL */
-    pasteError: "That doesn't look like a comparison link. Check that you copied all of it.", /* TODO-PL */
-    sample: "Try it with a sample friend", /* TODO-PL */
-    match: "match", /* TODO-PL */
-    matchAria: (pct: number, a: string, b: string) => `${a} and ${b}: ${pct}% match`, /* TODO-PL */
-    sharedArtists: "Artists you share", /* TODO-PL */
-    noShared: "No artists in common in your top 25.", /* TODO-PL */
-    share: "Share the card", /* TODO-PL */
-    save: "Save the card", /* TODO-PL */
-    rendering: "Preparing the card…", /* TODO-PL */
-    again: "Compare with someone else", /* TODO-PL */
-    shared: "Comparison card shared.", /* TODO-PL */
-    saved: "Comparison card saved.", /* TODO-PL */
-    copyFailed: "Couldn't copy. Select the link and copy it by hand.", /* TODO-PL */
-    failed: "Couldn't prepare the card. Please try again.", /* TODO-PL */
+    containsNote: "Link nie zawiera niczego więcej z historii. Dane są za znakiem #, którego przeglądarka nie wysyła na serwer.",
+    example: "Przykład",
+    exampleCaption: "Tak będzie wyglądać wspólna karta",
+    pasteTitle: "Masz link od znajomej osoby?",
+    pasteBody: "Wklej go, aby od razu zobaczyć porównanie.",
+    pasteLabel: "Link lub kod od drugiej osoby",
+    pastePlaceholder: "Wklej link lub kod",
+    pasteCta: "Porównaj",
+    pasteError: "To nie wygląda na link do porównania. Sprawdź, czy został skopiowany w całości.",
+    sample: "Wypróbuj na przykładzie",
+    match: "zgodności",
+    matchAria: (pct: number, a: string, b: string) => `Dopasowanie gustów ${a} i ${b}: ${pct}%`,
+    sharedArtists: "Wspólni artyści",
+    noShared: "Brak wspólnych artystów w pierwszej 25.",
+    share: "Udostępnij kartę",
+    save: "Zapisz kartę",
+    rendering: "Przygotowywanie karty…",
+    again: "Porównaj z inną osobą",
+    shared: "Kartę udostępniono.",
+    saved: "Kartę zapisano.",
+    copyFailed: "Nie udało się skopiować. Zaznacz link i skopiuj go ręcznie.",
+    failed: "Nie udało się przygotować karty. Spróbuj ponownie.",
   },
 
-  loading: "Wczytuję…",
+  loading: "Wczytywanie…",
   demoFailed: "Nie udało się wczytać przykładowych danych.",
 };
 
