@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import type { Dict } from "../../i18n";
+import { Collapse } from "../shell/Collapse";
 
 export interface Bar {
   key: string;
@@ -49,10 +50,10 @@ export function BarChart({
   const peak = bars[peakIdx];
 
   return (
-    <figure className="rounded-ui-l bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] p-4 sm:p-5 flex flex-col">
-      <figcaption className="flex items-baseline justify-between gap-3 flex-wrap">
+    <figure className="surface p-4 sm:p-5 flex flex-col">
+      <figcaption className="flex items-baseline justify-between gap-x-3 gap-y-0.5 flex-wrap">
         <span className="font-display font-bold text-[16px]">{title}</span>
-        {peak && <span className="text-[13px] text-muted">{t.stats.peak(peak.label)}</span>}
+        {peak && <span className="text-[13px] text-muted tnum">{t.stats.peak(peak.label)}</span>}
       </figcaption>
 
       <div
@@ -90,7 +91,7 @@ export function BarChart({
                   onPointerDown={() => setHover(i)}
                 >
                   <span
-                    className="block w-[min(24px,72%)] rounded-t-[4px] transition-colors duration-150"
+                    className="block w-[min(24px,72%)] rounded-t-[4px] transition-colors duration-(--dur-press) ease-out"
                     style={{ height: Math.max(b.value > 0 ? 2 : 0, h), background: isPeak ? PEAK : on ? BAR_HOVER : BAR }}
                   />
                   {isPeak && hover === null && (
@@ -126,15 +127,15 @@ export function BarChart({
 
       <button
         type="button"
-        className="self-start mt-3 -mb-1 min-h-[44px] text-[13px] font-semibold link-quiet cursor-pointer"
+        className="self-start mt-3 -mb-1 min-h-[44px] text-[14px] font-semibold link-quiet"
         aria-expanded={table}
         aria-controls={`${id}-table`}
         onClick={() => setTable((v) => !v)}
       >
         {table ? t.stats.hideTable : t.stats.showTable}
       </button>
-      {table && (
-        <div id={`${id}-table`} className="mt-2 max-h-[260px] overflow-y-auto studio-scroll">
+      <Collapse id={`${id}-table`} open={table}>
+        <div className="mt-2 max-h-[260px] overflow-y-auto studio-scroll">
           <table className="w-full text-[13px] tnum">
             <caption className="sr-only">{title}</caption>
             <thead>
@@ -153,7 +154,7 @@ export function BarChart({
             </tbody>
           </table>
         </div>
-      )}
+      </Collapse>
     </figure>
   );
 }

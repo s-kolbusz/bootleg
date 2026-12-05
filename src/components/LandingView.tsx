@@ -7,6 +7,7 @@ import { resolveSlidePalette } from "../theme/colorways";
 import type { Lang, WrappedDataset } from "../types/wrapped";
 import { StoryCanvas } from "./StoryCanvas";
 import { CardFrame } from "./shell/CardFrame";
+import { Collapse } from "./shell/Collapse";
 import { LangSwitch } from "./shell/LangSwitch";
 import { Wordmark } from "./shell/Wordmark";
 
@@ -81,7 +82,7 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
         type="button"
         onClick={() => onOpen(DEMO_SLIDES[active])}
         aria-label={t.landing.example}
-        className="relative block text-left rounded-[18px] cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-1"
+        className="press relative block text-left rounded-[18px]"
         style={{ width: w, height: 1920 * scale }}
       >
         {cards ? (
@@ -89,7 +90,7 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
             <div
               key={idx}
               aria-hidden={i !== active}
-              className="absolute inset-0 transition-opacity duration-500 ease-out"
+              className="absolute inset-0 transition-opacity duration-(--dur-ambient) ease-out"
               style={{ opacity: i === active ? 1 : 0 }}
             >
               <CardFrame scale={scale} radius={18} className="shadow-[0_40px_90px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.06)]">
@@ -116,9 +117,9 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
                 setActive(i);
                 setUserPicked(true);
               }}
-              className="w-7 h-7 grid place-items-center cursor-pointer rounded-full"
+              className="hit w-7 h-7 grid place-items-center cursor-pointer rounded-full"
             >
-              <span className={`block h-1.5 rounded-full transition-all duration-300 ${i === active ? "w-4 bg-ink" : "w-1.5 bg-white/30"}`} />
+              <span className={`block h-1.5 rounded-full transition-all duration-(--dur-state) ease-out ${i === active ? "w-4 bg-ink" : "w-1.5 bg-white/30"}`} />
             </button>
           ))}
         </span>
@@ -148,19 +149,19 @@ export function LandingView(p: LandingViewProps) {
             <p className="mb-6 text-[15px] leading-snug text-ink border-l-2 border-ink/60 pl-3">{t.landing.blendInvite}</p>
           )}
 
-          <h1 className="font-display font-black text-[42px] sm:text-[60px] lg:text-[64px] leading-[1] tracking-[-0.035em]">
+          <h1 className="font-display font-black text-[42px] sm:text-[60px] lg:text-[64px] leading-[1] tracking-[-0.035em] text-balance">
             <span className="block">{t.landing.titleA}</span>
             <span className="block text-muted">{t.landing.titleB}</span>
           </h1>
 
-          <p className="mt-6 text-[17px] sm:text-[19px] leading-relaxed text-ink/85 max-w-[540px]">{t.landing.sub}</p>
+          <p className="mt-6 text-[17px] sm:text-[19px] leading-relaxed text-ink/85 max-w-[540px] text-pretty">{t.landing.sub}</p>
 
           <div className="mt-9 flex flex-col sm:flex-row gap-2.5">
-            <button type="button" className="btn btn-primary !min-h-[52px] !px-6 !text-[16px]" onClick={p.onStartSetup}>
+            <button type="button" className="btn btn-lg btn-primary" onClick={p.onStartSetup}>
               <span>{t.landing.cta}</span>
               <ArrowRight size={20} aria-hidden="true" />
             </button>
-            <button type="button" className="btn btn-quiet !min-h-[52px] !px-6 !text-[16px]" onClick={() => p.onOpenDemo()}>
+            <button type="button" className="btn btn-lg btn-quiet" onClick={() => p.onOpenDemo()}>
               {t.landing.example}
             </button>
           </div>
@@ -168,7 +169,7 @@ export function LandingView(p: LandingViewProps) {
           {p.hasSaved && (
             <p className="mt-5 text-[15px] text-muted">
               {t.landing.resume}{" "}
-              <button type="button" onClick={p.onResume} className="link-quiet font-semibold cursor-pointer">
+              <button type="button" onClick={p.onResume} className="hit link-quiet font-semibold">
                 {t.landing.resumeCta}
               </button>
             </p>
@@ -184,20 +185,21 @@ export function LandingView(p: LandingViewProps) {
               className="inline-flex items-center gap-1 font-semibold link-quiet cursor-pointer min-h-[44px]"
             >
               {t.landing.how}
-              <CaretDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${howOpen ? "rotate-180" : ""}`} />
+              <CaretDown size={16} aria-hidden="true" className={`transition-transform duration-(--dur-state) ease-out ${howOpen ? "rotate-180" : ""}`} />
             </button>
-            <div
-              id="how-it-works"
-              hidden={!howOpen}
-              className="mt-3 grid sm:grid-cols-2 gap-x-8 gap-y-5 max-w-[600px] pt-4 border-t border-line"
-            >
+            <Collapse id="how-it-works" open={howOpen} className="mt-3 grid sm:grid-cols-2 gap-x-8 gap-y-5 max-w-[600px] pt-4 border-t border-line">
               {t.landing.howItems.map((it) => (
                 <div key={it.t}>
                   <h2 className="font-display font-bold text-[15px]">{it.t}</h2>
-                  <p className="mt-1 text-[14px] leading-relaxed text-muted">{it.d}</p>
+                  <p className="mt-1 text-[14px] leading-relaxed text-muted text-pretty">{it.d}</p>
                 </div>
               ))}
-            </div>
+              <p className="sm:col-span-2">
+                <a href="#privacy" className="inline-flex items-center min-h-[44px] text-[15px] font-semibold link-quiet">
+                  {t.privacy.more}
+                </a>
+              </p>
+            </Collapse>
           </div>
         </div>
 
@@ -209,7 +211,10 @@ export function LandingView(p: LandingViewProps) {
       <footer className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 py-8 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="text-[13px] leading-relaxed text-muted">
           <p className="text-ink font-semibold">{t.landing.footerAuthor}</p>
-          <p>{t.brand.disclaimer}</p>
+          <p className="text-pretty">{t.brand.disclaimer}</p>
+          <a href="#privacy" className="inline-flex items-center min-h-[44px] text-[14px] font-semibold link-quiet">
+            {t.privacy.linkLabel}
+          </a>
         </div>
         <nav aria-label={t.landing.footerLinks} className="flex flex-wrap gap-x-5 gap-y-1">
           {AUTHOR_LINKS.map(({ id, label, href, icon: I }) => (
@@ -218,7 +223,7 @@ export function LandingView(p: LandingViewProps) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 min-h-[44px] text-[14px] font-semibold text-muted hover:text-ink transition-colors"
+              className="press inline-flex items-center gap-1.5 min-h-[44px] text-[14px] font-semibold text-muted hover:text-ink"
             >
               <I size={18} aria-hidden="true" />
               {label}

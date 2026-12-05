@@ -14,4 +14,6 @@ export const BRAND = {
   disclaimerPl: "Niezależny projekt. Nie jest powiązany z Google, YouTube ani Spotify.",
   disclaimerEn: "Independent project. Not affiliated with Google, YouTube or Spotify.",
   author: "Sebastian Kolbusz",
+  /** Shown on the privacy page. Leave empty to hide the contact line. */
+  contactEmail: "admin@limneidos.com" as string,
 } as const;

@@ -15,13 +15,26 @@
   --color-muted: #a3a2ae; /* 7.6:1 on bg, 7.1:1 on raised */
   --color-accent: #ff1e42; /* primary button, focus ring, progress. Nothing else. */
   --color-accent-press: #e0102f;
+  --color-danger: #ff8a9b; /* destructive actions and error text; 8.6:1 on raised */
 
   --radius-ui-s: 10px;
   --radius-ui-m: 16px;
   --radius-ui-l: 24px;
 
+  /*
+   * Motion tokens: the only durations and curves the shell uses.
+   * src/lib/motion.ts mirrors them for motion/react (a test keeps both in sync).
+   *   press   hover and press feedback
+   *   state   a control or small piece of content changing state, and anything leaving
+   *   panel   a sheet, side panel or full-screen view coming in
+   *   ambient slow background changes that are not a response to an action
+   */
+  --dur-press: 120ms;
+  --dur-state: 200ms;
+  --dur-panel: 300ms;
+  --dur-ambient: 600ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 html {
@@ -63,176 +76,293 @@ body {
   touch-action: pan-y;
 }
 
-/* ---------- Shell primitives ---------- */
+/* ---------- Shell primitives ----------
+   In the components layer, so a utility class on the element can override them. */
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0 1.125rem;
-  border-radius: 9999px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.9375rem;
-  letter-spacing: -0.005em;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    border-color 140ms ease,
-    transform 120ms var(--ease-out-expo),
-    opacity 140ms ease;
-}
-.btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-.btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.btn-primary {
-  background: var(--color-accent);
-  color: #fff;
-}
-.btn-primary:disabled {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.08);
-  color: #7b7a86;
-}
-@media (hover: hover) {
-  .btn-primary:hover:not(:disabled) {
-    background: var(--color-accent-press);
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.125rem;
+    border-radius: 9999px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9375rem;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--dur-press) var(--ease-out),
+      color var(--dur-press) var(--ease-out),
+      box-shadow var(--dur-press) var(--ease-out),
+      opacity var(--dur-press) var(--ease-out),
+      transform var(--dur-press) var(--ease-out);
   }
-  .btn-quiet:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
-  .btn-ghost:hover:not(:disabled) {
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .btn-lg {
+    min-height: 52px;
+    padding: 0 1.5rem;
+    font-size: 1rem;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: #fff;
+  }
+  .btn-primary:disabled {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.08);
+    color: #7b7a86;
+  }
+  .btn-quiet {
     background: rgba(255, 255, 255, 0.06);
     color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-muted);
+  }
+  .btn-danger {
+    color: var(--color-danger);
+  }
+  .btn-icon {
+    width: 44px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-accent-press);
+    }
+    .btn-quiet:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--color-ink);
+    }
+  }
+
+  /* Anything else you can press (tiles, list rows, chips): same feedback as .btn. */
+  .press {
+    cursor: pointer;
+    transition:
+      background-color var(--dur-press) var(--ease-out),
+      color var(--dur-press) var(--ease-out),
+      box-shadow var(--dur-press) var(--ease-out),
+      opacity var(--dur-press) var(--ease-out),
+      transform var(--dur-press) var(--ease-out);
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .press:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  .link-quiet {
+    color: var(--color-ink);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.28);
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    transition: text-decoration-color var(--dur-press) var(--ease-out);
+  }
+  .link-quiet:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Small targets (inline links, chips, dots) get a 44px hit area without growing visually. */
+  .hit {
+    position: relative;
+  }
+  .hit::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+
+  /* Segmented control (see components/shell/Segmented.tsx) */
+  .seg {
+    display: inline-flex;
+    align-items: stretch;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    isolation: isolate;
+  }
+  .seg > button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 4px 0.875rem;
+    border-radius: 19px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--color-muted);
+    cursor: pointer;
+    transition: color var(--dur-state) var(--ease-out);
+  }
+  /* The 38px option is pressable over the full 44px height of the control. */
+  .seg > button::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+  .seg > button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .seg-thumb {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 19px;
+    background: var(--color-ink);
+  }
+  .seg-label {
+    position: relative;
+  }
+  .seg > button[aria-pressed="true"],
+  .seg > button[aria-selected="true"] {
+    color: var(--color-bg);
+  }
+  @media (hover: hover) {
+    .seg > button:not([aria-pressed="true"]):not([aria-selected="true"]):not(:disabled):hover {
+      color: var(--color-ink);
+    }
+  }
+  /* Full width: each option gets room in proportion to its label, and a long label may wrap. */
+  .seg-fill {
+    display: flex;
+    width: 100%;
+  }
+  .seg-fill > button {
+    flex: 1 1 auto;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .seg-sm > button {
+    padding-inline: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Switch */
+  .switch-track {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.16);
+    transition: background-color var(--dur-state) var(--ease-out);
+  }
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #fff;
+    transition:
+      transform var(--dur-state) var(--ease-out),
+      background-color var(--dur-state) var(--ease-out);
+  }
+  [aria-checked="true"] > .switch-track {
+    background: var(--color-ink);
+  }
+  [aria-checked="true"] > .switch-track::after {
+    transform: translateX(18px);
+    background: var(--color-bg);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border-radius: var(--radius-ui-s);
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    color: var(--color-ink);
+    font-size: 1rem; /* 16px: iOS zooms the page on smaller inputs */
+    font-weight: 600;
+    transition: box-shadow var(--dur-press) var(--ease-out);
+  }
+  .field::placeholder {
+    color: #7b7a86;
+    font-weight: 500;
+  }
+  .field:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+  .field[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 2px var(--color-danger);
+  }
+  .field::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  /* The two card surfaces of the shell */
+  .surface {
+    border-radius: var(--radius-ui-l);
+    background: var(--color-raised);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .callout {
+    border-radius: var(--radius-ui-m);
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  /* Small uppercase label above a group */
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Thin scrollbars for sheets and lists */
+  .studio-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   }
 }
-.btn-quiet {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 1px var(--color-line);
-}
-.btn-ghost {
-  background: transparent;
-  color: var(--color-muted);
-}
-.btn-icon {
-  width: 44px;
-  padding: 0;
-}
 
-.link-quiet {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.28);
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-  transition: text-decoration-color 140ms ease;
-}
-.link-quiet:hover {
-  text-decoration-color: currentColor;
-}
-
-/* Segmented control */
-.seg {
-  display: inline-flex;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 1px var(--color-line);
-}
-.seg > button {
-  min-height: 38px;
-  padding: 0 0.875rem;
-  border-radius: 9999px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease;
-}
-.seg > button[aria-pressed="true"],
-.seg > button[aria-checked="true"],
-.seg > button[aria-selected="true"] {
-  background: var(--color-ink);
-  color: var(--color-bg);
-}
-.seg > button:not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-selected="true"]):hover {
-  color: var(--color-ink);
-}
-
-/* Switch */
-.switch-track {
-  position: relative;
-  width: 44px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.16);
-  transition: background-color 180ms ease;
-}
-.switch-track::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  background: #fff;
-  transition: transform 220ms var(--ease-drawer);
-}
-[aria-checked="true"] > .switch-track {
-  background: var(--color-ink);
-}
-[aria-checked="true"] > .switch-track::after {
-  transform: translateX(18px);
-  background: var(--color-bg);
-}
-
-.field {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 0.875rem;
-  border-radius: var(--radius-ui-s);
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: inset 0 0 0 1px var(--color-line-strong);
-  color: var(--color-ink);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  transition: box-shadow 140ms ease;
-}
-.field::placeholder {
-  color: #7b7a86;
-}
-.field:focus {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-accent);
-}
-
-.tnum {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Thin scrollbars for sheets and lists */
-.studio-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
-}
-
-/* ---------- Sheets (native <dialog>: focus trap, Escape and inert come for free) ---------- */
+/* ---------- Sheets (native <dialog>: focus trap, Escape and inert come for free) ----------
+   Every dialog comes in over --dur-panel on the drawer curve and leaves over --dur-state. */
 
 dialog.sheet {
   margin: auto auto 0;
@@ -250,12 +380,15 @@ dialog.sheet {
   overscroll-behavior: contain;
   transform: translateY(100%);
   transition:
-    transform 260ms var(--ease-drawer),
-    overlay 260ms allow-discrete,
-    display 260ms allow-discrete;
+    transform var(--dur-state) var(--ease-out),
+    opacity var(--dur-state) var(--ease-out),
+    overlay var(--dur-state) allow-discrete,
+    display var(--dur-state) allow-discrete;
 }
 dialog.sheet[open] {
   transform: translateY(0);
+  transition-duration: var(--dur-panel);
+  transition-timing-function: var(--ease-drawer);
 }
 @starting-style {
   dialog.sheet[open] {
@@ -273,11 +406,6 @@ dialog.sheet[open] {
       0 30px 80px rgba(0, 0, 0, 0.6);
     opacity: 0;
     transform: translateY(12px) scale(0.98);
-    transition:
-      opacity 200ms var(--ease-drawer),
-      transform 260ms var(--ease-drawer),
-      overlay 260ms allow-discrete,
-      display 260ms allow-discrete;
   }
   dialog.sheet[open] {
     opacity: 1;
@@ -291,7 +419,7 @@ dialog.sheet[open] {
   }
 }
 
-/* ---------- Full-screen views (stats, compare): a modal <dialog> filling the viewport ---------- */
+/* ---------- Full-screen views (stats, compare, privacy): a modal <dialog> filling the viewport ---------- */
 
 dialog.fullview {
   margin: 0;
@@ -307,14 +435,16 @@ dialog.fullview {
   opacity: 0;
   transform: translateY(16px);
   transition:
-    opacity 220ms var(--ease-drawer),
-    transform 280ms var(--ease-drawer),
-    overlay 280ms allow-discrete,
-    display 280ms allow-discrete;
+    transform var(--dur-state) var(--ease-out),
+    opacity var(--dur-state) var(--ease-out),
+    overlay var(--dur-state) allow-discrete,
+    display var(--dur-state) allow-discrete;
 }
 dialog.fullview[open] {
   opacity: 1;
   transform: none;
+  transition-duration: var(--dur-panel);
+  transition-timing-function: var(--ease-drawer);
 }
 @starting-style {
   dialog.fullview[open] {
@@ -327,12 +457,13 @@ dialog::backdrop {
   background: rgba(4, 4, 6, 0.6);
   opacity: 0;
   transition:
-    opacity 220ms var(--ease-drawer),
-    overlay 220ms allow-discrete,
-    display 220ms allow-discrete;
+    opacity var(--dur-state) var(--ease-out),
+    overlay var(--dur-state) allow-discrete,
+    display var(--dur-state) allow-discrete;
 }
 dialog[open]::backdrop {
   opacity: 1;
+  transition-duration: var(--dur-panel);
 }
 @starting-style {
   dialog[open]::backdrop {
@@ -340,11 +471,42 @@ dialog[open]::backdrop {
   }
 }
 
+/* Toast: a manual popover, so it sits above any open dialog (both live in the top layer). */
+.toast-layer {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top) + 76px) 16px auto 16px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+  pointer-events: none;
+  justify-content: center;
+}
+.toast-layer:popover-open,
+.toast-layer.toast-fallback {
+  display: flex;
+}
+
+/* ---------- Focus ---------- */
+
 :where(button, a, input, [tabindex], summary, label):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-:where(input.sr-only:focus-visible + *) {
+/* A full-screen view's scroller takes focus when the view opens (so arrow keys scroll it); no ring for that. */
+dialog:focus-visible,
+dialog.fullview > div:focus-visible {
+  outline: none;
+}
+/* Headings and regions focused from code (after a step change) show no ring. */
+:where([tabindex="-1"]):focus-visible {
+  outline: none;
+}
+:where(label:has(input.sr-only:focus-visible)) {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
@@ -358,8 +520,8 @@ dialog[open]::backdrop {
 /* Screen changes: cross-fade via View Transitions where supported */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: ease;
+  animation-duration: var(--dur-state);
+  animation-timing-function: var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -385,5 +547,5 @@ dialog[open]::backdrop {
   }
 }
 .screen-in {
-  animation: screen-in 180ms ease both;
+  animation: screen-in var(--dur-state) var(--ease-out) both;
 }

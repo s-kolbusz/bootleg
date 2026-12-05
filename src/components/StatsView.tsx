@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { CheckCircle, Disc, MagnifyingGlass, Repeat, Ruler, X } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import { Disc, MagnifyingGlass, Repeat, X } from "@phosphor-icons/react";
 import { dict, type Dict } from "../i18n";
 import { formatMicrogenreLabel } from "../lib/i18n";
 import type { Lang, WrappedDataset } from "../types/wrapped";
 import { FullView } from "./shell/FullView";
+import { HowWeCountLists } from "./shell/HowWeCountLists";
+import { Segmented } from "./shell/Segmented";
 import { BarChart, type Bar } from "./stats/BarChart";
 
 type TabId = "artists" | "tracks" | "genres";
@@ -61,22 +63,22 @@ export function StatsView({ open, onClose, data, lang }: Props) {
     <FullView id="stats-view" open={open} onClose={onClose} title={t.stats.title} eyebrow={String(year)} closeLabel={t.stats.close}>
       {/* KPIs */}
       <section aria-label={t.stats.title}>
-        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-7">
+        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-7">
           {kpis.map((k) => (
             <div key={k.l} className="flex flex-col-reverse justify-end">
-              <dt className="mt-1.5 text-[14px] text-muted">
+              <dt className="mt-1.5 text-[14px] leading-snug text-muted">
                 {k.l}
                 {k.est && (
                   <button
                     type="button"
                     onClick={() => document.getElementById("how-we-count")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                    className="ml-1.5 align-[1px] px-2 py-0.5 rounded-full text-[11px] font-semibold text-ink/85 shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:text-ink cursor-pointer"
+                    className="hit press ml-1.5 align-[1px] px-2 py-0.5 rounded-full text-[12px] font-semibold text-ink/85 shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:text-ink"
                   >
                     {t.stats.estimate}
                   </button>
                 )}
               </dt>
-              <dd className="font-display font-bold text-[40px] sm:text-[52px] leading-none tracking-[-0.03em]">{t.num(Math.round(k.v))}</dd>
+              <dd className="font-display font-bold tnum text-[40px] sm:text-[52px] leading-none tracking-[-0.03em]">{t.num(Math.round(k.v))}</dd>
             </div>
           ))}
         </dl>
@@ -142,24 +144,27 @@ function RankRow({ t, row, max }: { t: Dict; row: Row; max: number }) {
   const share = Math.max(2, (row.plays / max) * 100);
   return (
     <li
-      className={`grid items-center gap-x-3.5 sm:gap-x-4 ${
-        big
-          ? "grid-cols-[34px_auto_minmax(0,1fr)_auto] px-3 sm:px-4 py-3.5 rounded-ui-m bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]"
-          : "grid-cols-[34px_auto_minmax(0,1fr)_auto] px-3 sm:px-4 py-2.5"
+      className={`grid grid-cols-[28px_auto_minmax(0,1fr)] sm:grid-cols-[34px_auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:gap-x-4 px-3 sm:px-4 ${
+        big ? "py-3.5 rounded-ui-m bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]" : "py-2.5"
       }`}
     >
-      <span className={`font-display font-bold tnum text-right ${big ? "text-[24px]" : "text-[16px] text-muted"}`}>{row.rank}</span>
+      <span className={`font-display font-bold tnum text-right ${big ? "text-[22px] sm:text-[24px]" : "text-[16px] text-muted"}`}>{row.rank}</span>
       {row.shape ? <Avatar src={row.image} name={row.name} shape={row.shape} size={big ? 56 : 40} /> : <span />}
       <span className="min-w-0">
-        <span className={`block truncate font-semibold ${big ? "text-[17px] font-display font-bold" : "text-[15px]"}`}>{row.name}</span>
+        <span className={`block truncate ${big ? "text-[17px] font-display font-bold" : "text-[15px] font-semibold"}`}>{row.name}</span>
         {row.sub && <span className="block truncate text-[13px] text-muted">{row.sub}</span>}
+        {/* Phones: the numbers sit under the name, so the name keeps the full width. */}
+        <span className="sm:hidden block truncate text-[13px] tnum">
+          <span className="font-semibold">{t.stats.plays(row.plays)}</span>
+          <span className="text-muted"> · {row.meta}</span>
+        </span>
         <span className="mt-1.5 block h-1 rounded-full bg-white/[0.06] overflow-hidden" title={t.stats.shareOfTop}>
           <span className={`block h-full rounded-full ${big ? "bg-ink" : "bg-[#6c6b77]"}`} style={{ width: `${share}%` }} />
         </span>
       </span>
-      <span className="text-right tnum shrink-0">
+      <span className="hidden sm:block text-right tnum shrink-0">
         <span className={`block font-semibold ${big ? "text-[15px]" : "text-[14px]"}`}>{t.stats.plays(row.plays)}</span>
-        <span className="block text-[12px] text-muted">{row.meta}</span>
+        <span className="block text-[13px] text-muted">{row.meta}</span>
       </span>
     </li>
   );
@@ -168,7 +173,6 @@ function RankRow({ t, row, max }: { t: Dict; row: Row; max: number }) {
 function Rankings({ t, lang, data }: { t: Dict; lang: Lang; data: WrappedDataset }) {
   const [tab, setTab] = useState<TabId>("artists");
   const [query, setQuery] = useState("");
-  const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ artists: null, tracks: null, genres: null });
   const q = query.trim().toLowerCase();
 
   const rows = useMemo<Row[]>(() => {
@@ -216,45 +220,25 @@ function Rankings({ t, lang, data }: { t: Dict; lang: Lang; data: WrappedDataset
   ];
   const placeholder = tab === "artists" ? t.stats.searchArtists : tab === "tracks" ? t.stats.searchTracks : t.stats.searchGenres;
 
-  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    e.preventDefault();
-    const i = tabs.findIndex((x) => x.id === tab);
-    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].id;
-    setTab(next);
-    tabRefs.current[next]?.focus();
-  };
-
   const loops = data.obsessions.detected_loops ?? [];
 
   return (
     <section className="mt-14" aria-labelledby="rankings-title">
-      <h3 id="rankings-title" className="font-display font-bold text-[24px] tracking-[-0.01em]">
+      <h3 id="rankings-title" className="font-display font-bold text-[24px] leading-tight tracking-[-0.01em] text-balance">
         {t.stats.rankings}
       </h3>
 
-      <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div role="tablist" aria-label={t.stats.rankings} className="seg self-start" onKeyDown={onTabKey}>
-          {tabs.map((x) => (
-            <button
-              key={x.id}
-              ref={(el) => {
-                tabRefs.current[x.id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`stats-tab-${x.id}`}
-              aria-selected={tab === x.id}
-              aria-controls="stats-tabpanel"
-              tabIndex={tab === x.id ? 0 : -1}
-              onClick={() => setTab(x.id)}
-              className="!min-h-[44px]"
-            >
-              {x.label}
-            </button>
-          ))}
-        </div>
-        <div className="relative flex-1 sm:max-w-[360px] sm:ml-auto">
+      <div className="mt-4 flex flex-col md:flex-row md:items-center gap-3">
+        <Segmented
+          label={t.stats.rankings}
+          value={tab}
+          onChange={setTab}
+          options={tabs}
+          fill
+          className="sm:w-auto sm:inline-flex"
+          tabs={{ idPrefix: "stats-tab", panelId: "stats-tabpanel" }}
+        />
+        <div className="relative md:flex-1 md:max-w-[360px] md:ml-auto">
           <MagnifyingGlass size={18} aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
           <input
             type="search"
@@ -262,16 +246,16 @@ function Rankings({ t, lang, data }: { t: Dict; lang: Lang; data: WrappedDataset
             onChange={(e) => setQuery(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="field !pl-10 !pr-11 !rounded-full"
+            className="field pl-10 pr-11 rounded-full"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label={t.stats.clearSearch}
-              className="absolute right-0 top-0 w-11 h-11 grid place-items-center text-muted hover:text-ink cursor-pointer"
+              className="press absolute right-0 top-0 w-11 h-11 grid place-items-center rounded-full text-muted hover:text-ink"
             >
-              <X size={16} aria-hidden="true" />
+              <X size={18} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -282,12 +266,12 @@ function Rankings({ t, lang, data }: { t: Dict; lang: Lang; data: WrappedDataset
 
       <div id="stats-tabpanel" role="tabpanel" aria-labelledby={`stats-tab-${tab}`} className="mt-5">
         {tab === "tracks" && !q && loops.length > 0 && (
-          <div className="mb-4 rounded-ui-m p-4 bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]">
+          <div className="callout mb-4 p-4">
             <p className="flex items-center gap-2 font-display font-bold text-[15px]">
               <Repeat size={18} aria-hidden="true" />
               {t.stats.loopsTitle}
             </p>
-            <p className="mt-1 text-[13px] text-muted">
+            <p className="mt-1 text-[13px] leading-snug text-muted text-pretty tnum">
               {t.stats.loopsBody(data.obsessions.detected_loop_sessions ?? loops.length, data.obsessions.detected_loop_extra_plays ?? 0)}
             </p>
             <ul className="mt-2.5 flex flex-col">
@@ -304,7 +288,7 @@ function Rankings({ t, lang, data }: { t: Dict; lang: Lang; data: WrappedDataset
         )}
 
         {filtered.length === 0 ? (
-          <p className="py-12 text-center text-[15px] text-muted">{t.stats.noResults(query.trim())}</p>
+          <p className="py-12 text-center text-[15px] text-muted text-balance break-words">{t.stats.noResults(query.trim())}</p>
         ) : (
           <ol className="flex flex-col gap-1">
             {filtered.map((r) => (
@@ -323,34 +307,13 @@ function HowWeCount({ t, data }: { t: Dict; data: WrappedDataset }) {
   const o = data.overview;
   return (
     <section id="how-we-count" className="mt-14 scroll-mt-24" aria-labelledby="how-title">
-      <h3 id="how-title" className="font-display font-bold text-[24px] tracking-[-0.01em]">
+      <h3 id="how-title" className="font-display font-bold text-[24px] leading-tight tracking-[-0.01em] text-balance">
         {t.stats.how.title}
       </h3>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div className="rounded-ui-l p-5 bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]">
-          <p className="flex items-center gap-2 font-display font-bold text-[17px]">
-            <CheckCircle size={20} aria-hidden="true" />
-            {t.stats.how.exactTitle}
-          </p>
-          <ul className="mt-3 flex flex-col gap-2.5 text-[15px] leading-snug text-muted list-disc pl-5 marker:text-white/30">
-            {t.stats.how.exact.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="rounded-ui-l p-5 bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]">
-          <p className="flex items-center gap-2 font-display font-bold text-[17px]">
-            <Ruler size={20} aria-hidden="true" />
-            {t.stats.how.estimateTitle}
-          </p>
-          <ul className="mt-3 flex flex-col gap-2.5 text-[15px] leading-snug text-muted list-disc pl-5 marker:text-white/30">
-            {t.stats.how.estimate.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </div>
+      <div className="mt-4">
+        <HowWeCountLists t={t} />
       </div>
-      <p className="mt-4 text-[14px] text-muted">
+      <p className="mt-4 text-[14px] leading-snug text-muted text-pretty tnum">
         {t.stats.how.sources(t.num(o.ytm_plays ?? o.valid_plays), t.num(o.yt_music_plays ?? 0))}
       </p>
     </section>

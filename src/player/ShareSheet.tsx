@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { CaretRight, Check, DownloadSimple, Export, FileZip } from "@phosphor-icons/react";
+import { Collapse } from "../components/shell/Collapse";
+import { Segmented } from "../components/shell/Segmented";
 import { Sheet } from "../components/shell/Sheet";
 import type { Dict } from "../i18n";
 import type { ExportFormat } from "../types/wrapped";
@@ -127,12 +129,12 @@ export function ShareSheet(p: ShareSheetProps) {
         <div className="mx-auto sm:mx-0 shrink-0 w-[132px] sm:w-[168px]">
           <div
             style={{ aspectRatio: ratio }}
-            className="w-full rounded-ui-s overflow-hidden bg-raised-2 shadow-[inset_0_0_0_1px_var(--color-line)]"
+            className="w-full rounded-ui-s overflow-hidden bg-raised-2 shadow-[inset_0_0_0_1px_var(--color-line)] transition-[aspect-ratio] duration-(--dur-state) ease-out"
           >
             {current ? (
               <img src={current.dataUrl} alt={t.share.preview(n)} className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full grid place-items-center px-3 text-center text-[12px] text-muted">
+              <div className="w-full h-full grid place-items-center px-3 text-center text-[13px] leading-snug text-muted text-balance" aria-live="polite">
                 {failed ? t.share.failed : t.share.preparing}
               </div>
             )}
@@ -141,43 +143,40 @@ export function ShareSheet(p: ShareSheetProps) {
 
         <div className="flex-1 min-w-0 flex flex-col gap-4">
           <div>
-            <div className="text-[13px] font-semibold text-muted mb-2">{t.share.format}</div>
-            <div className="seg" role="group" aria-label={t.share.format}>
-              {(
-                [
-                  ["stories", t.share.stories],
-                  ["carousel", t.share.feed],
-                ] as const
-              ).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={format === id} onClick={() => onFormat(id)} disabled={busy !== null}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <div className="text-[14px] font-semibold text-muted mb-2">{t.share.format}</div>
+            <Segmented
+              label={t.share.format}
+              value={format}
+              onChange={onFormat}
+              disabled={busy !== null}
+              options={[
+                { id: "stories", label: t.share.stories },
+                { id: "carousel", label: t.share.feed },
+              ]}
+            />
           </div>
 
-          <button type="button" className="btn btn-primary w-full" onClick={share} disabled={!current || busy !== null}>
+          <button type="button" className="btn btn-lg btn-primary w-full" onClick={share} disabled={!current || busy !== null}>
             {nativeShare ? <Export size={20} aria-hidden="true" /> : <DownloadSimple size={20} aria-hidden="true" />}
             <span>{current ? (nativeShare ? t.share.shareCard(n) : t.share.saveImage) : t.share.preparing}</span>
           </button>
-          {!nativeShare && <p className="text-[13px] leading-snug text-muted -mt-1">{t.share.saveHint}</p>}
+          {!nativeShare && <p className="text-[13px] leading-snug text-muted -mt-1 text-pretty">{t.share.saveHint}</p>}
         </div>
       </div>
 
       <div className="mt-5 pt-4 border-t border-line">
         <button
           type="button"
-          className="btn btn-ghost !px-0 !text-ink"
+          className="btn btn-ghost px-0 text-ink hover:bg-transparent"
           aria-expanded={picking}
           aria-controls="share-pick"
           onClick={() => setPicking((v) => !v)}
         >
           {t.share.pickCards}
-          <CaretRight size={16} aria-hidden="true" className={`transition-transform duration-200 ${picking ? "rotate-90" : ""}`} />
+          <CaretRight size={16} aria-hidden="true" className={`transition-transform duration-(--dur-state) ease-out ${picking ? "rotate-90" : ""}`} />
         </button>
 
-        {picking && (
-          <div id="share-pick" className="mt-2">
+        <Collapse id="share-pick" open={picking} className="pt-2 pb-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5" role="group" aria-label={t.share.pickCards}>
               {t.slideTitles.map((title, idx) => {
                 const on = selected.includes(idx);
@@ -188,37 +187,36 @@ export function ShareSheet(p: ShareSheetProps) {
                     aria-pressed={on}
                     onClick={() => toggle(idx)}
                     disabled={busy !== null}
-                    className={`min-h-[44px] flex items-center gap-2.5 px-3 rounded-ui-s text-left text-[13px] font-semibold transition-colors cursor-pointer ${
-                      on ? "bg-white/10 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:bg-white/5"
+                    className={`press min-w-0 min-h-[44px] py-1.5 flex items-center gap-2.5 px-3 rounded-ui-s text-left text-[14px] leading-tight font-semibold ${
+                      on ? "bg-white/10 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:bg-white/5 hover:text-ink"
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`grid place-items-center w-[18px] h-[18px] rounded-[5px] shrink-0 ${
+                      className={`grid place-items-center w-[18px] h-[18px] rounded-[5px] shrink-0 transition-colors duration-(--dur-press) ease-out ${
                         on ? "bg-ink text-bg" : "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.3)]"
                       }`}
                     >
                       {on && <Check size={12} weight="bold" />}
                     </span>
                     <span className="font-display tnum text-muted w-5 shrink-0">{String(idx + 1).padStart(2, "0")}</span>
-                    <span className="truncate">{title}</span>
+                    <span className="min-w-0 text-pretty">{title}</span>
                   </button>
                 );
               })}
             </div>
-            <div className="flex items-center justify-between gap-3 mt-3">
-              <span className="text-[13px] text-muted tnum">{t.share.selected(selected.length)}</span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mt-3">
+              <span className="text-[14px] text-muted tnum">{t.share.selected(selected.length)}</span>
               <button
                 type="button"
-                className="btn btn-quiet"
+                className="btn btn-quiet tnum"
                 disabled={busy !== null || selected.length === 0}
                 onClick={() => exportMany(selected, nativeShare ? "share" : "zip")}
               >
                 {(!busyAll && busy) || (nativeShare ? t.share.shareSelected(selected.length) : t.share.downloadSelected(selected.length))}
               </button>
             </div>
-          </div>
-        )}
+        </Collapse>
 
         <button
           type="button"

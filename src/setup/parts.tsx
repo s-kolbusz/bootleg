@@ -30,7 +30,7 @@ export function TrustFacts({ t, size = "sm" }: { t: Dict; size?: "sm" | "lg" }) 
             </span>
             <span className="min-w-0 pt-0.5">
               <span className={`block font-display font-bold ${lg ? "text-[17px]" : "text-[15px]"}`}>{it.t}</span>
-              <span className={`block mt-0.5 leading-snug text-muted ${lg ? "text-[15px]" : "text-[13px]"}`}>{it.d}</span>
+              <span className={`block mt-0.5 leading-snug text-muted text-pretty ${lg ? "text-[15px]" : "text-[13px]"}`}>{it.d}</span>
             </span>
           </li>
         );
@@ -41,12 +41,17 @@ export function TrustFacts({ t, size = "sm" }: { t: Dict; size?: "sm" | "lg" }) 
 
 export function TrustFootnotes({ t }: { t: Dict }) {
   return (
-    <div className="flex flex-col gap-1.5 text-[13px] leading-snug text-muted">
+    <div className="flex flex-col gap-1.5 text-[13px] leading-snug text-muted text-pretty">
       <p className="flex gap-2">
         <WifiSlash size={16} aria-hidden="true" className="shrink-0 mt-px" />
         <span>{t.trust.check}</span>
       </p>
       <p className="pl-6">{t.trust.stays}</p>
+      <p className="pl-6">
+        <a href="#privacy" className="inline-flex items-center min-h-[44px] text-[14px] font-semibold link-quiet">
+          {t.privacy.more}
+        </a>
+      </p>
     </div>
   );
 }
@@ -97,7 +102,7 @@ export function UploadDock(p: DockProps) {
           if (!p.disabled) add(e.dataTransfer.files);
         }}
         aria-disabled={p.disabled || undefined}
-        className={`relative flex flex-col items-center justify-center text-center gap-2 px-5 rounded-ui-l transition-colors ${
+        className={`relative flex flex-col items-center justify-center text-center gap-2 px-5 rounded-ui-m transition-[background-color,box-shadow] duration-(--dur-press) ease-out ${
           p.disabled ? "opacity-50 cursor-default" : "cursor-pointer"
         } ${files.length ? "py-5" : "py-8"} ${
           drag
@@ -120,7 +125,7 @@ export function UploadDock(p: DockProps) {
         <span aria-hidden="true" className="w-11 h-11 rounded-full grid place-items-center bg-white/[0.07]">
           <UploadSimple size={22} />
         </span>
-        <span className="font-display font-bold text-[16px]">
+        <span className="font-display font-bold text-[16px] text-balance">
           {drag ? t.setup.dropActive : p.touch ? t.setup.dropTitleTouch : t.setup.dropTitle}
         </span>
         {!p.touch && !drag && <span className="text-[14px] text-muted">{t.setup.dropOr}</span>}
@@ -130,7 +135,7 @@ export function UploadDock(p: DockProps) {
       {files.length > 0 && (
         <ul className="mt-2.5 flex flex-col gap-1.5" aria-label={t.setup.filesCount(files.length)}>
           {files.map((f) => (
-            <li key={f.name + f.size} className="flex items-center gap-3 pl-3.5 pr-1 min-h-[52px] rounded-ui-m bg-white/[0.05]">
+            <li key={f.name + f.size} className="flex items-center gap-3 pl-3.5 pr-1 min-h-[52px] rounded-ui-s bg-white/[0.05]">
               <FileArchive size={20} aria-hidden="true" className="text-muted shrink-0" />
               <span className="flex-1 min-w-0">
                 <span className="block truncate text-[14px] font-semibold">{f.name}</span>
@@ -145,13 +150,13 @@ export function UploadDock(p: DockProps) {
                 disabled={p.disabled}
                 onClick={() => p.setFiles(files.filter((x) => x !== f))}
               >
-                <X size={18} aria-hidden="true" />
+                <X size={20} aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       )}
-      {p.touch && totalMb > 1200 && <p className="mt-2 text-[13px] text-[#ffb3be]">{t.setup.tooLargeWarn}</p>}
+      {p.touch && totalMb > 1200 && <p className="mt-2 text-[13px] leading-snug text-danger text-pretty">{t.setup.tooLargeWarn}</p>}
 
       <div className="mt-4 py-2 border-y border-line">
         <SwitchRow
@@ -166,7 +171,7 @@ export function UploadDock(p: DockProps) {
       {!p.hideStart && (
         <button
           type="button"
-          className="btn btn-primary w-full mt-4 !min-h-[52px] !text-[16px]"
+          className="btn btn-lg btn-primary w-full mt-4"
           disabled={!files.length || p.disabled}
           onClick={p.onStart}
         >
@@ -179,7 +184,7 @@ export function UploadDock(p: DockProps) {
 
 export function PhoneHints({ t, touch, os }: { t: Dict; touch: boolean; os: OS }) {
   return (
-    <div className="flex flex-col gap-2 text-[13px] leading-snug text-muted">
+    <div className="flex flex-col gap-2 text-[13px] leading-snug text-muted text-pretty">
       {!touch && <p>{t.setup.phoneHint}</p>}
       {touch && os !== "android" && <p>{t.setup.iosHint}</p>}
       {touch && os !== "ios" && <p>{t.setup.androidHint}</p>}

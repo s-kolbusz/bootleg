@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { dict, type Dict } from "../i18n";
+import { DUR, EASE, fadeUp } from "../lib/motion";
 import {
   buildSampleFriendProfile,
   computeBlendComparison,
@@ -28,7 +29,6 @@ import type { Lang, PosterPalette, WrappedDataset } from "../types/wrapped";
 import { FullView } from "./shell/FullView";
 import { StoryCanvas } from "./StoryCanvas";
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 interface Props {
   open: boolean;
@@ -152,35 +152,30 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
   return (
     <FullView id="compare-view" open={open} onClose={onClose} title={t.compare.title} closeLabel={t.compare.close}>
       {comparison && friendProfile ? (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: EASE_OUT }}
-          className="max-w-[720px] mx-auto"
-        >
-          <div ref={resultRef} tabIndex={-1} className="outline-none">
+        <motion.div key="result" initial={fadeUp.initial} animate={fadeUp.animate} className="max-w-[720px] mx-auto">
+          <div ref={resultRef} tabIndex={-1}>
             <ResultCard t={t} lang={lang} me={myProfile} friend={friendProfile} cmp={comparison} />
           </div>
           <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
-            <button type="button" className="btn btn-primary !min-h-[52px] !text-[16px] sm:flex-1" disabled={exporting} onClick={exportCard}>
+            <button type="button" className="btn btn-lg btn-primary sm:flex-1" disabled={exporting} onClick={exportCard}>
               {canShareFiles ? <Export size={20} aria-hidden="true" /> : <DownloadSimple size={20} aria-hidden="true" />}
               <span>{exporting ? t.compare.rendering : canShareFiles ? t.compare.share : t.compare.save}</span>
             </button>
             <button
               type="button"
-              className="btn btn-quiet !min-h-[52px]"
+              className="btn btn-lg btn-quiet"
               onClick={() => {
                 setFriendProfile(null);
                 setFriendInput("");
               }}
             >
-              <ArrowCounterClockwise size={18} aria-hidden="true" />
+              <ArrowCounterClockwise size={20} aria-hidden="true" />
               <span>{t.compare.again}</span>
             </button>
           </div>
         </motion.div>
       ) : (
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14 items-start">
+        <motion.div key="setup" initial={false} animate={fadeUp.animate} className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14 items-start">
           <div className="min-w-0">
             {/* Duet */}
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2 sm:gap-4">
@@ -190,9 +185,9 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
                     <Face key={a.name} src={a.image} name={a.name} size={52} z={3 - i} />
                   ))}
                 </div>
-                <p className="mt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{t.compare.you}</p>
+                <p className="eyebrow mt-3">{t.compare.you}</p>
                 <p className="mt-0.5 font-display font-bold text-[18px] sm:text-[22px] leading-tight truncate max-w-full">{myProfile.name}</p>
-                <p className="mt-1 text-[13px] text-muted leading-snug line-clamp-2">{archetype}</p>
+                <p className="mt-1 text-[13px] text-muted leading-snug line-clamp-2 text-balance">{archetype}</p>
               </div>
               <span aria-hidden="true" className="self-center w-9 h-9 rounded-full grid place-items-center bg-white/[0.07] text-muted">
                 <Plus size={16} weight="bold" />
@@ -201,7 +196,7 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
                 <span aria-hidden="true" className="w-[52px] h-[52px] rounded-full grid place-items-center bg-white/[0.06] font-display font-bold text-[26px] text-muted">
                   ?
                 </span>
-                <p className="mt-3 font-display font-bold text-[18px] sm:text-[22px] leading-tight text-muted">{t.compare.friendSlot}</p>
+                <p className="mt-3 font-display font-bold text-[18px] sm:text-[22px] leading-tight text-muted text-balance">{t.compare.friendSlot}</p>
               </div>
             </div>
 
@@ -230,8 +225,8 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
                       </span>
                     </span>
                     <span>
-                      <span className="block font-display font-bold text-[16px]">{s.t}</span>
-                      <span className="block mt-0.5 text-[14px] leading-snug text-muted">{s.d}</span>
+                      <span className="block font-display font-bold text-[16px] leading-snug text-balance">{s.t}</span>
+                      <span className="block mt-0.5 text-[14px] leading-snug text-muted text-pretty">{s.d}</span>
                     </span>
                   </li>
                 );
@@ -240,37 +235,42 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
 
             {/* Invite */}
             <div className="mt-8 flex flex-col sm:flex-row gap-2.5">
-              <button type="button" className="btn btn-primary !min-h-[52px] !px-7 !text-[16px]" onClick={invite}>
+              <button type="button" className="btn btn-lg btn-primary" onClick={invite}>
                 <PaperPlaneTilt size={20} aria-hidden="true" />
                 <span>{t.compare.invite}</span>
               </button>
-              <button type="button" className="btn btn-quiet !min-h-[52px]" onClick={copyLink} aria-live="polite">
-                {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+              <button type="button" className="btn btn-lg btn-quiet" onClick={copyLink} aria-live="polite">
+                {copied ? <Check size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}
                 <span>{copied ? t.compare.linkCopied : t.compare.copyLink}</span>
               </button>
             </div>
 
-            <div className="mt-6 rounded-ui-m p-4 sm:p-5 bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]">
+            <div className="callout mt-6 p-4 sm:p-5">
               <p className="flex items-center gap-2 font-display font-bold text-[15px]">
                 <LinkSimple size={18} aria-hidden="true" />
                 {t.compare.containsTitle}
               </p>
-              <ul className="mt-2.5 flex flex-col gap-1.5 text-[14px] leading-snug list-disc pl-5 marker:text-white/30">
+              <ul className="mt-2.5 flex flex-col gap-1.5 text-[14px] leading-snug list-disc pl-5 marker:text-white/30 text-pretty">
                 {t.compare.contains.map((x) => (
                   <li key={x}>{x}</li>
                 ))}
               </ul>
-              <p className="mt-3 text-[13px] leading-snug text-muted">{t.compare.containsNote}</p>
+              <p className="mt-3 text-[13px] leading-snug text-muted text-pretty">
+                {t.compare.containsNote}{" "}
+                <a href="#privacy" className="hit link-quiet font-semibold whitespace-nowrap">
+                  {t.privacy.more}
+                </a>
+              </p>
             </div>
           </div>
 
           <aside className="flex flex-col gap-6 lg:sticky lg:top-24">
             <section aria-labelledby="paste-title" className="rounded-ui-l p-5 bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)]">
-              <h3 id="paste-title" className="flex items-center gap-2 font-display font-bold text-[18px]">
-                <ClipboardText size={20} aria-hidden="true" />
+              <h3 id="paste-title" className="flex items-start gap-2 font-display font-bold text-[18px] leading-snug text-balance">
+                <ClipboardText size={20} aria-hidden="true" className="shrink-0 mt-[3px]" />
                 {t.compare.pasteTitle}
               </h3>
-              <p className="mt-1 text-[14px] text-muted">{t.compare.pasteBody}</p>
+              <p className="mt-1 text-[14px] leading-snug text-muted text-pretty">{t.compare.pasteBody}</p>
               <form
                 className="mt-3.5 flex flex-col gap-2"
                 onSubmit={(e) => {
@@ -300,17 +300,17 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
                   className="field"
                 />
                 {parseError && (
-                  <p id="paste-error" role="alert" className="text-[13px] text-[#ff8a9b]">
+                  <p id="paste-error" role="alert" className="text-[13px] leading-snug text-danger text-pretty">
                     {t.compare.pasteError}
                   </p>
                 )}
-                <button type="submit" className="btn btn-quiet !min-h-[48px]" disabled={!friendInput.trim()}>
+                <button type="submit" className="btn btn-quiet" disabled={!friendInput.trim()}>
                   {t.compare.pasteCta}
                 </button>
               </form>
               <button
                 type="button"
-                className="mt-2 min-h-[44px] text-[14px] font-semibold link-quiet cursor-pointer"
+                className="mt-2 min-h-[44px] text-[14px] font-semibold link-quiet"
                 onClick={() => {
                   setParseError(false);
                   setFriendProfile(buildSampleFriendProfile(lang));
@@ -330,7 +330,7 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
               </div>
             </figure>
           </aside>
-        </div>
+        </motion.div>
       )}
 
       {/* Hidden 1080×1920 render target for the comparison PNG (unchanged card). */}
@@ -407,7 +407,7 @@ function ResultCard({
               strokeDasharray={circ}
               initial={{ strokeDashoffset: blurred ? off : circ }}
               animate={{ strokeDashoffset: off }}
-              transition={{ duration: 0.8, ease: EASE_OUT }}
+              transition={{ duration: DUR.ambient, ease: EASE.out }}
             />
           </svg>
           <span className={`absolute inset-0 grid place-items-center font-display font-bold tnum ${compact ? "text-[22px]" : "text-[34px] sm:text-[38px]"} ${data}`}>
@@ -415,18 +415,18 @@ function ResultCard({
           </span>
         </div>
         <div className="min-w-0">
-          <p className={`text-[12px] font-semibold uppercase tracking-[0.08em] text-muted truncate ${data}`}>
+          <p className={`eyebrow truncate ${data}`}>
             {me.name} + {friend.name}
           </p>
           <p className={`font-display font-bold leading-tight tracking-[-0.02em] ${compact ? "text-[22px]" : "text-[30px] sm:text-[40px]"}`}>
             {t.compare.match}
           </p>
-          {!compact && <p className="mt-2 text-[15px] sm:text-[16px] leading-snug text-muted">{lang === "pl" ? cmp.verdictPl : cmp.verdictEn}</p>}
+          {!compact && <p className="mt-2 text-[15px] sm:text-[16px] leading-snug text-muted text-pretty">{lang === "pl" ? cmp.verdictPl : cmp.verdictEn}</p>}
         </div>
       </div>
 
       <div className={compact ? "mt-4" : "mt-7"}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{t.compare.sharedArtists}</p>
+        <p className="eyebrow">{t.compare.sharedArtists}</p>
         <div className={`mt-2 flex flex-wrap gap-1.5 ${data}`}>
           {cmp.sharedArtists.length > 0 ? (
             cmp.sharedArtists.slice(0, compact ? 4 : 8).map((a) => (
@@ -444,7 +444,7 @@ function ResultCard({
         {cmp.stats.slice(0, compact ? 2 : 4).map((row) => (
           <div key={row.labelEn} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5 border-t border-line tnum">
             <dd className={`text-[15px] ${row.winner === "me" ? "font-bold text-ink" : "text-muted"} ${data}`}>{row.me}</dd>
-            <dt className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted text-center">{lang === "pl" ? row.labelPl : row.labelEn}</dt>
+            <dt className="eyebrow text-center text-balance">{lang === "pl" ? row.labelPl : row.labelEn}</dt>
             <dd className={`text-[15px] text-right ${row.winner === "friend" ? "font-bold text-ink" : "text-muted"} ${data}`}>{row.friend}</dd>
           </div>
         ))}

@@ -9,6 +9,7 @@ import { BRAND } from "../config/brand";
 import { dict } from "../i18n";
 import { SLIDE_TITLES } from "../lib/i18n";
 import type { ShellSettings } from "../lib/persist";
+import { fadeUp, slideIn } from "../lib/motion";
 import { resolveSlidePalette } from "../theme/colorways";
 import type { WrappedDataset } from "../types/wrapped";
 import { CustomizePanel } from "./CustomizePanel";
@@ -23,7 +24,10 @@ const CompareView = lazy(() => import("../components/CompareView").then((m) => (
 const TOTAL = 12;
 const SLIDE_MS = 8500;
 const SLIDE_IDS = SLIDE_TITLES.map((s) => s.id);
-const EASE = [0.23, 1, 0.32, 1] as const;
+/** The card swap keeps its own timing: the card area is not part of the shell's motion system. */
+const CARD_SWAP = { duration: 0.24, ease: [0.23, 1, 0.32, 1] } as const;
+const panelUp = slideIn("y", 40);
+const panelSide = slideIn("x", 24);
 
 export interface PlayerProps {
   dataset: WrappedDataset;
@@ -34,6 +38,8 @@ export interface PlayerProps {
   blendCode: string | null;
   /** Open the comparison right away (someone sent a #blend= link). */
   autoOpenCompare: boolean;
+  /** Something outside the player covers it (the privacy page): hold auto-advance. */
+  suspended?: boolean;
   onCompareAutoOpened: () => void;
   onHome: () => void;
   onNewFile: () => void;
@@ -71,6 +77,17 @@ export default function Player(props: PlayerProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(props.autoOpenCompare);
+  // Lazy views mount on first open and then stay, so closing can animate too.
+  const [statsSeen, setStatsSeen] = useState(false);
+  const [compareSeen, setCompareSeen] = useState(props.autoOpenCompare);
+  const openStats = () => {
+    setStatsSeen(true);
+    setStatsOpen(true);
+  };
+  const openCompare = () => {
+    setCompareSeen(true);
+    setCompareOpen(true);
+  };
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0.3);
   const customizeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -120,7 +137,7 @@ export default function Player(props: PlayerProps) {
     else setProgress(0);
   }, [go]);
 
-  const modalOpen = shareOpen || moreOpen || statsOpen || compareOpen;
+  const modalOpen = shareOpen || moreOpen || statsOpen || compareOpen || Boolean(props.suspended);
   const stopped =
     !settings.autoAdvance ||
     paused ||
@@ -244,7 +261,7 @@ export default function Player(props: PlayerProps) {
       </div>
       <button
         type="button"
-        className="btn btn-ghost btn-icon !w-9 !min-h-9 -mr-2"
+        className="btn btn-ghost btn-icon -my-2 -mr-3"
         onClick={() => {
           if (!settings.autoAdvance) {
             onSettings({ autoAdvance: true });
@@ -254,7 +271,7 @@ export default function Player(props: PlayerProps) {
         aria-label={!settings.autoAdvance || paused ? t.player.play : t.player.pause}
         aria-pressed={!settings.autoAdvance || paused}
       >
-        {!settings.autoAdvance || paused ? <Play size={18} weight="fill" aria-hidden="true" /> : <Pause size={18} weight="fill" aria-hidden="true" />}
+        {!settings.autoAdvance || paused ? <Play size={16} weight="fill" aria-hidden="true" /> : <Pause size={16} weight="fill" aria-hidden="true" />}
       </button>
     </div>
   );
@@ -299,7 +316,7 @@ export default function Player(props: PlayerProps) {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.24, ease: EASE }}
+              transition={CARD_SWAP}
               className="w-[1080px] h-[1920px]"
             >
               <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={TOTAL} backdrop={slide.backdrop} year={data.meta.year}>
@@ -313,13 +330,16 @@ export default function Player(props: PlayerProps) {
   );
 
   const actions = [
-    { id: "compare", icon: UsersThree, label: t.player.compare, onClick: () => setCompareOpen(true) },
-    { id: "stats", icon: ChartBar, label: t.player.stats, onClick: () => setStatsOpen(true) },
+    { id: "compare", icon: UsersThree, label: t.player.compare, onClick: openCompare },
+    { id: "stats", icon: ChartBar, label: t.player.stats, onClick: openStats },
   ] as const;
+
+  const tile = "press min-w-0 flex flex-col items-center justify-center gap-1 min-h-[60px] px-1 rounded-ui-m font-display font-bold text-[13px] leading-tight";
+  const tileQuiet = "bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--color-line)] text-ink";
 
   const actionBar = wide ? (
     <div role="group" aria-label={t.player.actions} className="flex items-center gap-2">
-      <button type="button" className="btn btn-primary !px-5" onClick={() => setShareOpen(true)} aria-label={t.player.share(idx + 1)}>
+      <button type="button" className="btn btn-primary px-5" onClick={() => setShareOpen(true)} aria-label={t.player.share(idx + 1)}>
         <Export size={20} aria-hidden="true" />
         <span>{t.player.shareShort}</span>
       </button>
@@ -342,10 +362,10 @@ export default function Player(props: PlayerProps) {
       </button>
     </div>
   ) : (
-    <div role="group" aria-label={t.player.actions} className="w-full grid grid-cols-4 gap-1.5">
+    <div role="group" aria-label={t.player.actions} className="w-full max-w-[480px] grid grid-cols-4 gap-1.5">
       <button
         type="button"
-        className="flex flex-col items-center justify-center gap-1 min-h-[60px] rounded-ui-m bg-accent text-white font-display font-bold text-[13px] cursor-pointer active:scale-[0.97] transition-transform"
+        className={`${tile} bg-accent text-white`}
         onClick={() => setShareOpen(true)}
         aria-label={t.player.share(idx + 1)}
       >
@@ -356,7 +376,7 @@ export default function Player(props: PlayerProps) {
         <button
           key={a.id}
           type="button"
-          className="flex flex-col items-center justify-center gap-1 min-h-[60px] rounded-ui-m bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--color-line)] text-ink font-display font-bold text-[13px] cursor-pointer active:scale-[0.97] transition-transform"
+          className={`${tile} ${tileQuiet}`}
           onClick={a.onClick}
         >
           <a.icon size={22} aria-hidden="true" />
@@ -366,7 +386,7 @@ export default function Player(props: PlayerProps) {
       <button
         type="button"
         ref={customizeBtnRef}
-        className="flex flex-col items-center justify-center gap-1 min-h-[60px] rounded-ui-m bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--color-line)] text-ink font-display font-bold text-[13px] cursor-pointer active:scale-[0.97] transition-transform"
+        className={`${tile} ${tileQuiet}`}
         aria-expanded={customizeOpen}
         aria-controls="customize-panel"
         onClick={() => (customizeOpen ? closeCustomize() : setCustomizeOpen(true))}
@@ -408,12 +428,12 @@ export default function Player(props: PlayerProps) {
           color: ambient,
           background: "radial-gradient(60% 55% at 50% 45%, currentColor, transparent 70%)",
           opacity: 0.13,
-          transition: "color 700ms ease",
+          transition: "color var(--dur-ambient) var(--ease-out)",
         }}
       />
 
       <header className="relative z-10 shrink-0 h-14 px-4 lg:px-6 flex items-center justify-between gap-3">
-        <button type="button" onClick={props.onHome} className="min-h-[44px] -ml-1 px-1 rounded-ui-s cursor-pointer" aria-label={t.brand.home}>
+        <button type="button" onClick={props.onHome} className="press min-h-[44px] -ml-1 px-1 rounded-ui-s" aria-label={t.brand.home}>
           <Wordmark size="sm" />
         </button>
         <div className="flex items-center gap-2">
@@ -422,7 +442,7 @@ export default function Player(props: PlayerProps) {
               {t.player.sample}
             </span>
           )}
-          <button type="button" className="btn btn-ghost btn-icon -mr-2" aria-label={t.player.more} onClick={() => setMoreOpen(true)}>
+          <button type="button" className="btn btn-ghost btn-icon -mr-2.5" aria-label={t.player.more} onClick={() => setMoreOpen(true)}>
             <DotsThree size={24} weight="bold" aria-hidden="true" />
           </button>
         </div>
@@ -432,7 +452,7 @@ export default function Player(props: PlayerProps) {
         <section
           aria-roledescription="carousel"
           aria-label={t.brand.name}
-          className={`${grouped ? "flex-none" : "flex-1"} min-w-0 min-h-0 flex flex-col items-center px-3 lg:px-6 pb-3`}
+          className={`relative ${grouped ? "flex-none" : "flex-1"} min-w-0 min-h-0 flex flex-col items-center px-3 lg:px-6 pb-3`}
           style={{
             paddingBottom: customizeOpen && !wide ? 0 : "calc(env(safe-area-inset-bottom) + 12px)",
             width: grouped ? Math.max(cardW, 360) + 200 : undefined,
@@ -461,7 +481,7 @@ export default function Player(props: PlayerProps) {
                             aria-current={on ? "step" : undefined}
                             aria-label={t.player.cardOf(i + 1, TOTAL, title)}
                             title={title}
-                            className={`group min-h-[36px] flex items-center gap-3 px-2 rounded-ui-s text-left cursor-pointer transition-colors ${
+                            className={`hit group min-h-[36px] flex items-center gap-3 px-2 rounded-ui-s text-left cursor-pointer transition-colors duration-(--dur-press) ease-out ${
                               on ? "text-ink" : "text-muted/70 hover:text-ink"
                             }`}
                           >
@@ -471,10 +491,9 @@ export default function Player(props: PlayerProps) {
                             {on && (
                               <motion.span
                                 key={title}
-                                initial={{ opacity: 0, x: -4 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ duration: 0.2, ease: EASE }}
-                                className="text-[14px] font-semibold max-w-[160px] leading-tight"
+                                initial={{ opacity: 0 }}
+                                animate={fadeUp.animate}
+                                className="text-[14px] font-semibold max-w-[160px] leading-tight text-balance"
                               >
                                 {title}
                               </motion.span>
@@ -519,31 +538,37 @@ export default function Player(props: PlayerProps) {
 
           {!(customizeOpen && !wide) && <div className="relative z-10 shrink-0 pt-3 w-full flex justify-center">{actionBar}</div>}
 
+          <AnimatePresence initial={false} mode="popLayout">
           {customizeOpen && !wide && (
             <motion.div
+              key="customize"
               id="customize-panel"
-              initial={{ y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
-              className="shrink-0 w-[calc(100%+24px)] -mx-3 mt-3 h-[46dvh] bg-raised rounded-t-ui-l shadow-[0_-1px_0_var(--color-line)]"
+              initial={panelUp.initial}
+              animate={panelUp.animate}
+              exit={panelUp.exit}
+              className="shrink-0 w-[calc(100%+24px)] -mx-3 mt-3 h-[46dvh] flex justify-center bg-raised rounded-t-ui-l shadow-[0_-1px_0_var(--color-line)]"
               style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
             >
-              {customize}
+              <div className="w-full max-w-[560px] min-h-0">{customize}</div>
             </motion.div>
           )}
+          </AnimatePresence>
         </section>
 
+        <AnimatePresence initial={false} mode="popLayout">
         {wide && customizeOpen && (
           <motion.aside
+            key="customize"
             id="customize-panel"
-            initial={{ x: 24, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
+            initial={panelSide.initial}
+            animate={panelSide.animate}
+            exit={panelSide.exit}
             className="shrink-0 w-[360px] self-start mt-[52px] max-h-[calc(100%-64px)] h-[620px] bg-raised rounded-ui-l shadow-[inset_0_0_0_1px_var(--color-line),0_30px_80px_rgba(0,0,0,0.5)]"
           >
             {customize}
           </motion.aside>
         )}
+        </AnimatePresence>
       </main>
 
       {renderer.stage}
@@ -580,9 +605,10 @@ export default function Player(props: PlayerProps) {
         }}
       />
       <Suspense fallback={null}>
-        {statsOpen && <StatsView open={statsOpen} onClose={() => setStatsOpen(false)} data={data} lang={lang} />}
-        {compareOpen && (
+        {statsSeen && <StatsView open={statsOpen} onClose={() => setStatsOpen(false)} data={data} lang={lang} />}
+        {compareSeen && (
           <CompareView
+            key={settings.userName}
             open={compareOpen}
             onClose={() => setCompareOpen(false)}
             data={data}

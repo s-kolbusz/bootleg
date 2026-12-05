@@ -19,6 +19,7 @@ import { SwitchRow } from "../components/shell/Switch";
 import { Wordmark } from "../components/shell/Wordmark";
 import { useOnline } from "../hooks/useOnline";
 import { dict, type Dict } from "../i18n";
+import { fadeUp, slideIn } from "../lib/motion";
 import { warmForOffline } from "../lib/offlineWarmup";
 import { waiting, wizardStep } from "../lib/persist";
 import {
@@ -33,7 +34,6 @@ import { PhoneHints, TrustFacts, TrustFootnotes, UploadDock, type OS } from "./p
 import { ErrorScreen, ProcessingScreen, RevealScreen, WarningScreen, type Stage } from "./screens";
 
 const TAKEOUT_URL = "https://takeout.google.com/settings/takeout/custom/youtube";
-const EASE = [0.23, 1, 0.32, 1] as const;
 /** Steps 1–5 are numbered; step 0 is the "before you start" page. */
 const LAST = 5;
 
@@ -306,7 +306,7 @@ export default function SetupFlow(props: Props) {
       />
     ) : (
       <StepBody ctx={ctx} title={t.wizard.titles[5]} body={t.wizard.count.body}>
-        <p className="mt-3 text-[14px] text-muted">{t.wizard.count.idle}</p>
+        <p className="mt-3 text-[14px] text-muted text-pretty">{t.wizard.count.idle}</p>
       </StepBody>
     );
 
@@ -331,7 +331,7 @@ export default function SetupFlow(props: Props) {
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
-      <header className="w-full max-w-[1200px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0">
+      <header className="w-full max-w-[1200px] mx-auto h-16 px-5 sm:px-8 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-1">
           {!busy && (
             <button type="button" className="btn btn-ghost btn-icon -ml-2.5" onClick={props.onBack} aria-label={t.common.back}>
@@ -366,11 +366,7 @@ export default function SetupFlow(props: Props) {
                     <StepBadge i={i} current={current} done={done} />
                     <div className={`min-w-0 ${current ? "pb-12" : "pb-4"}`}>
                       {current ? (
-                        <motion.div
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.22, ease: EASE }}
-                        >
+                        <motion.div key={`${i}-${phase}`} initial={fadeUp.initial} animate={fadeUp.animate}>
                           <p className="h-10 flex items-center text-[14px] font-semibold text-muted">
                             {i === 0 ? t.wizard.beforeStart : t.wizard.progress(i, LAST)}
                           </p>
@@ -381,10 +377,10 @@ export default function SetupFlow(props: Props) {
                           type="button"
                           onClick={() => setStep(i)}
                           disabled={locked}
-                          className="w-full min-h-[40px] flex items-center justify-between gap-4 text-left rounded-ui-s cursor-pointer disabled:cursor-default group"
+                          className="hit w-full min-h-[40px] flex items-center justify-between gap-4 text-left rounded-ui-s cursor-pointer disabled:cursor-default group"
                         >
                           <span
-                            className={`font-display font-bold text-[18px] transition-colors ${
+                            className={`font-display font-bold text-[18px] transition-colors duration-(--dur-press) ease-out ${
                               done ? "text-ink/85" : "text-muted"
                             } group-enabled:group-hover:text-ink`}
                           >
@@ -405,7 +401,7 @@ export default function SetupFlow(props: Props) {
           <aside className="sticky top-6 flex flex-col gap-6">
             <section
               aria-labelledby="dock-title"
-              className={`rounded-ui-l p-5 bg-raised transition-shadow duration-300 ${
+              className={`rounded-ui-l p-5 bg-raised transition-shadow duration-(--dur-state) ease-out ${
                 step === 4 && phase === "wizard"
                   ? "shadow-[inset_0_0_0_1.5px_rgba(245,244,240,0.6)]"
                   : "shadow-[inset_0_0_0_1px_var(--color-line)]"
@@ -417,7 +413,7 @@ export default function SetupFlow(props: Props) {
               {dock(false)}
             </section>
             <section aria-labelledby="trust-title" className="px-1">
-              <h2 id="trust-title" className="font-display font-bold text-[13px] uppercase tracking-[0.08em] text-muted mb-4">
+              <h2 id="trust-title" className="eyebrow mb-4">
                 {t.trust.title}
               </h2>
               <TrustFacts t={t} />
@@ -455,7 +451,7 @@ function StepBadge({ i, current, done }: { i: number; current: boolean; done: bo
   return (
     <span
       aria-hidden="true"
-      className={`relative z-[1] w-10 h-10 rounded-full grid place-items-center font-display font-bold text-[15px] tnum transition-colors ${
+      className={`relative z-[1] w-10 h-10 rounded-full grid place-items-center font-display font-bold text-[15px] tnum transition-colors duration-(--dur-state) ease-out ${
         current
           ? "bg-ink text-bg"
           : done
@@ -463,7 +459,7 @@ function StepBadge({ i, current, done }: { i: number; current: boolean; done: bo
             : "bg-bg text-muted shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
       }`}
     >
-      {done ? <Check size={17} weight="bold" /> : i === 0 ? <Question size={18} weight="bold" /> : i}
+      {done ? <Check size={18} weight="bold" /> : i === 0 ? <Question size={18} weight="bold" /> : i}
     </span>
   );
 }
@@ -475,11 +471,11 @@ function StepBody({ ctx, title, body, children }: { ctx: StepCtx; title: string;
       <Tag
         tabIndex={-1}
         data-step-focus
-        className={`font-display font-bold tracking-[-0.02em] leading-[1.1] outline-none ${ctx.wide ? "text-[32px]" : "text-[28px]"}`}
+        className={`font-display font-bold tracking-[-0.02em] leading-[1.1] text-balance ${ctx.wide ? "text-[32px]" : "text-[28px]"}`}
       >
         {title}
       </Tag>
-      {body && <p className="mt-3 text-[16px] leading-relaxed text-muted max-w-[600px]">{body}</p>}
+      {body && <p className={bodyText}>{body}</p>}
       {children}
     </div>
   );
@@ -494,16 +490,17 @@ function Mockup({ ctx, step }: { ctx: StepCtx; step: 0 | 1 | 2 | 3 }) {
   );
 }
 
-const linkBtn = "text-[15px] font-semibold link-quiet cursor-pointer min-h-[44px]";
+const bodyText = "mt-3 text-[16px] leading-relaxed text-muted max-w-[600px] text-pretty";
+const linkBtn = "inline-flex items-center min-h-[44px] text-[15px] font-semibold link-quiet";
 
 function NextRow({ ctx, label, showHaveFile = true }: { ctx: StepCtx; label?: string; showHaveFile?: boolean }) {
   if (!ctx.wide) return null;
   const { t } = ctx;
   return (
     <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-      <button type="button" className="btn btn-primary !min-h-[52px] !px-7 !text-[16px]" onClick={() => ctx.setStep(ctx.step + 1)}>
+      <button type="button" className="btn btn-lg btn-primary" onClick={() => ctx.setStep(ctx.step + 1)}>
         <span>{label ?? t.wizard.next}</span>
-        <ArrowRight size={18} aria-hidden="true" />
+        <ArrowRight size={20} aria-hidden="true" />
       </button>
       {showHaveFile && (
         <button type="button" className={linkBtn} onClick={() => ctx.setStep(4)}>
@@ -522,7 +519,7 @@ function TakeoutLink({ onOpen, className, children }: { onOpen?: () => void; cla
   );
 }
 
-const callout = "rounded-ui-m p-4 bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]";
+const callout = "callout p-4";
 
 /* ---------------- Steps ---------------- */
 
@@ -549,16 +546,16 @@ function StepOpen({ ctx }: { ctx: StepCtx }) {
     <StepBody ctx={ctx} title={t.wizard.titles[1]} body={t.wizard.open.body}>
       {ctx.wide && (
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <TakeoutLink onOpen={ctx.onOpenTakeout} className="btn btn-primary !min-h-[52px] !px-7 !text-[16px]">
+          <TakeoutLink onOpen={ctx.onOpenTakeout} className="btn btn-lg btn-primary">
             <span>{t.wizard.open.cta}</span>
-            <ArrowSquareOut size={19} aria-hidden="true" />
+            <ArrowSquareOut size={20} aria-hidden="true" />
           </TakeoutLink>
           <button type="button" className={linkBtn} onClick={() => ctx.setStep(4)}>
             {t.wizard.haveFile}
           </button>
         </div>
       )}
-      <p className="mt-4 text-[13px] text-muted">{t.wizard.open.signIn}</p>
+      <p className="mt-4 text-[14px] text-muted text-pretty">{t.wizard.open.signIn}</p>
       <Mockup ctx={ctx} step={0} />
     </StepBody>
   );
@@ -569,15 +566,15 @@ function StepKeep({ ctx }: { ctx: StepCtx }) {
   return (
     <StepBody ctx={ctx} title={t.wizard.titles[2]}>
       {ctx.openedTakeout && (
-        <div className="mt-4 max-w-[600px] flex flex-wrap items-center gap-x-3 gap-y-0 pl-4 pr-3 py-1 rounded-ui-m bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--color-line)]">
-          <span className="text-[15px] font-semibold">{t.wizard.keep.opened}</span>
+        <div className="callout mt-4 max-w-[600px] flex flex-wrap items-center justify-between gap-x-4 gap-y-0 px-4 pt-3 pb-1 sm:py-1">
+          <span className="text-[15px] font-semibold text-pretty">{t.wizard.keep.opened}</span>
           <TakeoutLink className="inline-flex items-center gap-1.5 min-h-[44px] text-[15px] font-semibold link-quiet">
             <span>{t.wizard.keep.openAgain}</span>
-            <ArrowUpRight size={15} aria-hidden="true" />
+            <ArrowUpRight size={16} aria-hidden="true" />
           </TakeoutLink>
         </div>
       )}
-      <p className="mt-3 text-[16px] leading-relaxed text-muted max-w-[600px]">{t.wizard.keep.body}</p>
+      <p className={bodyText}>{t.wizard.keep.body}</p>
       <Mockup ctx={ctx} step={1} />
       <div className="mt-6 grid sm:grid-cols-2 gap-3 max-w-[646px]">
         <div className={callout}>
@@ -585,14 +582,14 @@ function StepKeep({ ctx }: { ctx: StepCtx }) {
             <ListChecks size={18} aria-hidden="true" />
             {t.wizard.keep.inTitle}
           </p>
-          <p className="mt-1.5 text-[14px] leading-snug text-muted">{t.wizard.keep.inBody}</p>
+          <p className="mt-1.5 text-[14px] leading-snug text-muted text-pretty">{t.wizard.keep.inBody}</p>
         </div>
         <div className={callout}>
           <p className="flex items-center gap-2 font-display font-bold text-[15px]">
             <Prohibit size={18} aria-hidden="true" />
             {t.wizard.keep.outTitle}
           </p>
-          <p className="mt-1.5 text-[14px] leading-snug text-muted">{t.wizard.keep.outBody}</p>
+          <p className="mt-1.5 text-[14px] leading-snug text-muted text-pretty">{t.wizard.keep.outBody}</p>
         </div>
       </div>
       <NextRow ctx={ctx} />
@@ -643,7 +640,7 @@ function StepExport({ ctx }: { ctx: StepCtx }) {
           />
         </div>
         <button type="button" className="btn btn-quiet mt-3" onClick={sendLink}>
-          {copied ? <Check size={18} aria-hidden="true" /> : canShare ? <Export size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+          {copied ? <Check size={20} aria-hidden="true" /> : canShare ? <Export size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}
           <span>{copied ? t.common.copied : canShare ? t.setup.sendLink : t.setup.copyLink}</span>
         </button>
       </div>
@@ -657,28 +654,28 @@ function StepUpload({ ctx, dock }: { ctx: StepCtx; dock: ReactNode }) {
   const mins = ctx.waitingSince ? Math.round((Date.now() - ctx.waitingSince) / 60000) : null;
   return (
     <StepBody ctx={ctx} title={ctx.welcomeBack ? t.setup.titleBack : t.wizard.titles[4]}>
-      {mins !== null && <p className="mt-2 text-[15px] text-muted">{t.setup.returnLine(t.setup.elapsed(mins))}</p>}
-      <p className="mt-3 text-[16px] leading-relaxed text-muted max-w-[600px]">{t.wizard.upload.body}</p>
+      {mins !== null && <p className="mt-2 text-[15px] text-muted text-pretty tnum">{t.setup.returnLine(t.setup.elapsed(mins))}</p>}
+      <p className={bodyText}>{t.wizard.upload.body}</p>
       {ctx.wide ? (
         <p className="mt-5 inline-flex items-center gap-2 text-[16px] font-semibold">
           {t.wizard.upload.dockHint}
-          <ArrowRight size={18} aria-hidden="true" />
+          <ArrowRight size={20} aria-hidden="true" />
         </p>
       ) : (
         <div className="mt-5">{dock}</div>
       )}
 
       <div
-        className={`mt-6 max-w-[646px] flex gap-3.5 rounded-ui-m p-4 ${
+        className={`mt-6 max-w-[646px] flex gap-3 rounded-ui-m p-4 transition-[background-color,box-shadow] duration-(--dur-state) ease-out ${
           ctx.online
             ? "bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]"
             : "bg-white/[0.08] shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
         }`}
       >
-        <WifiSlash size={22} aria-hidden="true" className="shrink-0 mt-0.5" />
+        <WifiSlash size={20} aria-hidden="true" className="shrink-0 mt-px" />
         <div aria-live="polite">
           <p className="font-display font-bold text-[15px]">{t.wizard.upload.proofTitle}</p>
-          <p className="mt-1 text-[14px] leading-snug text-muted">
+          <p className="mt-1 text-[14px] leading-snug text-muted text-pretty">
             {ctx.online ? t.wizard.upload.proofBody : t.wizard.upload.proofOffline}
           </p>
         </div>
@@ -708,12 +705,15 @@ function MobileWizard({
   onStart: () => void;
 }) {
   const { t, step } = ctx;
-  const bigBtn = "!min-h-[52px] !text-[16px]";
-  const iconBtn = "btn btn-quiet btn-icon !w-[52px] !min-h-[52px] shrink-0";
+  /** One readable column, also on tablets. */
+  const column = "w-full max-w-[640px] mx-auto px-5";
+  const stepIn = slideIn("x", 12);
+  const bigBtn = "btn-lg min-w-0";
+  const iconBtn = "btn btn-quiet btn-icon w-[52px] min-h-[52px]";
   return (
     <>
-      <div className="px-4 pt-1 pb-3 flex items-center justify-between gap-3">
-        <p className="text-[14px] font-semibold text-muted">
+      <div className={`${column} pt-1 pb-3 flex items-center justify-between gap-3`}>
+        <p className="text-[14px] font-semibold text-muted tnum">
           {step === 0 ? t.wizard.beforeStart : t.wizard.progress(step, LAST)}
         </p>
         <ol className="flex items-center gap-1.5" aria-label={t.wizard.stepsLabel}>
@@ -728,7 +728,7 @@ function MobileWizard({
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`block h-1.5 rounded-full transition-all duration-300 ${
+                  className={`block h-1.5 rounded-full transition-all duration-(--dur-state) ease-out ${
                     current ? "w-6 bg-ink" : done ? "w-1.5 bg-ink/70" : "w-1.5 bg-white/20"
                   }`}
                 />
@@ -741,11 +741,10 @@ function MobileWizard({
       <AnimatePresence mode="wait" initial={false}>
         <motion.main
           key={`${step}-${phase}`}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -8 }}
-          transition={{ duration: 0.18, ease: EASE }}
-          className="flex-1 px-4 pt-3 pb-8"
+          initial={stepIn.initial}
+          animate={stepIn.animate}
+          exit={stepIn.exit}
+          className={`flex-1 ${column} pt-3 pb-8`}
         >
           {content}
         </motion.main>
@@ -753,10 +752,10 @@ function MobileWizard({
 
       {step !== 5 && (
         <div
-          className="sticky bottom-0 z-10 px-4 pt-3 bg-bg/95 backdrop-blur-md border-t border-line"
+          className="sticky bottom-0 z-10 pt-3 bg-bg/95 backdrop-blur-md border-t border-line"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)" }}
         >
-          <div className="flex items-center gap-2">
+          <div className={`${column} flex items-center gap-2 ${step < 3 ? "" : "pb-1"}`}>
             {step > 0 && (
               <button type="button" className={iconBtn} aria-label={t.wizard.back} onClick={() => ctx.setStep(step - 1)}>
                 <ArrowLeft size={20} aria-hidden="true" />
@@ -766,7 +765,7 @@ function MobileWizard({
               <>
                 <TakeoutLink onOpen={ctx.onOpenTakeout} className={`btn btn-primary flex-1 ${bigBtn}`}>
                   <span>{t.wizard.open.cta}</span>
-                  <ArrowSquareOut size={19} aria-hidden="true" />
+                  <ArrowSquareOut size={20} aria-hidden="true" />
                 </TakeoutLink>
                 <button type="button" className={iconBtn} aria-label={t.wizard.next} onClick={() => ctx.setStep(2)}>
                   <ArrowRight size={20} aria-hidden="true" />
@@ -779,18 +778,16 @@ function MobileWizard({
             ) : (
               <button type="button" className={`btn btn-primary flex-1 ${bigBtn}`} onClick={() => ctx.setStep(step + 1)}>
                 <span>{step === 0 ? t.wizard.intro.start : step === 3 ? t.wizard.haveFile : t.wizard.next}</span>
-                <ArrowRight size={18} aria-hidden="true" />
+                <ArrowRight size={20} aria-hidden="true" />
               </button>
             )}
           </div>
           {step < 3 && (
-            <button
-              type="button"
-              className="w-full min-h-[44px] text-[15px] font-semibold text-center link-quiet cursor-pointer"
-              onClick={() => ctx.setStep(4)}
-            >
-              {t.wizard.haveFile}
-            </button>
+            <div className={`${column} flex justify-center`}>
+              <button type="button" className={linkBtn} onClick={() => ctx.setStep(4)}>
+                {t.wizard.haveFile}
+              </button>
+            </div>
           )}
         </div>
       )}

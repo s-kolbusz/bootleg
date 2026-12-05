@@ -62,7 +62,7 @@ export const pl = {
       },
       {
         t: "Okładki z iTunes (opcjonalnie)",
-        d: "Aby pobrać okładki i lata wydań, wysyłamy do wyszukiwarki iTunes wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Plik historii zostaje w przeglądarce. Możesz wyłączyć tę opcję przed liczeniem.",
+        d: "Plik historii zostaje w Twojej przeglądarce. Aby znaleźć okładki, wysyłamy do wyszukiwarki iTunes dane 10 najczęściej słuchanych utworów (wykonawcę i tytuł) oraz 15 artystów, wraz z tytułem najczęściej słuchanego utworu każdego z nich. Możesz to wyłączyć.",
       },
       {
         t: "Porównanie ze znajomą osobą",
@@ -96,7 +96,7 @@ export const pl = {
     replace: "Zmień",
     removeFile: (name: string) => `Usuń ${name}`,
     covers: "Pobierz okładki z iTunes",
-    coversHelp: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.",
+    coversHelp: "Plik historii zostaje w Twojej przeglądarce. Aby znaleźć okładki, wysyłamy do wyszukiwarki iTunes dane 10 najczęściej słuchanych utworów (wykonawcę i tytuł) oraz 15 artystów, wraz z tytułem najczęściej słuchanego utworu każdego z nich. Możesz to wyłączyć.",
     start: "Policz mój rok",
     phoneHint: "Masz ZIP na telefonie? Wybierz go tutaj. Plik zostanie odczytany na tym urządzeniu.",
     iosHint: "iPhone: w Mail przytrzymaj załącznik, wybierz „Zachowaj w Plikach”, a potem wróć i wskaż plik.",
@@ -308,7 +308,7 @@ export const pl = {
       },
       {
         t: "Okładki są opcjonalne",
-        d: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów; okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.",
+        d: "Plik historii zostaje w Twojej przeglądarce. Aby znaleźć okładki, wysyłamy do wyszukiwarki iTunes dane 10 najczęściej słuchanych utworów (wykonawcę i tytuł) oraz 15 artystów, wraz z tytułem najczęściej słuchanego utworu każdego z nich. Możesz to wyłączyć.",
       },
     ],
     check: "Sprawdź: wyłącz internet przed wgraniem pliku.",
@@ -416,6 +416,81 @@ export const pl = {
     saved: "Kartę zapisano.",
     copyFailed: "Nie udało się skopiować. Zaznacz link i skopiuj go ręcznie.",
     failed: "Nie udało się przygotować karty. Spróbuj ponownie.",
+  },
+
+  privacy: {
+    title: "Prywatność i informacje",
+    linkLabel: "Prywatność i informacje",
+    more: "Więcej o prywatności",
+    close: "Zamknij stronę prywatności",
+    contents: "Na tej stronie",
+    intro: "Proste informacje o tym, co aplikacja robi z Twoimi danymi. W skrócie: plik historii jest odczytywany w Twojej przeglądarce i nie jest do nas przesyłany.",
+    who: {
+      t: "Kto prowadzi projekt",
+      body: `${BRAND.name} to projekt autorstwa ${BRAND.author}.`,
+      contact: "Pytania i prośby:",
+    },
+    file: {
+      t: "Odczyt pliku",
+      items: [
+        "Odczytywana jest tylko historia oglądania YouTube i YouTube Music. Z każdego wpisu odczytywane są: tytuł, kanał lub wykonawca, link, data i godzina oraz informacja, czy była to reklama. Pozostałe pliki w ZIP-ie nie są otwierane.",
+        "Odczyt i obliczenia odbywają się w Twojej przeglądarce, w wątku działającym w tle (Web Worker). Plik nie jest przesyłany na żaden nasz serwer. Aplikacja nie ma serwera, na który mogłaby go przesłać.",
+        "Odczytana historia pozostaje w pamięci, gdy ta karta jest otwarta, aby można było ponownie obliczyć wyniki. Znika po zamknięciu lub ponownym wczytaniu karty.",
+        "Możesz to sprawdzić: wyłącz internet przed dodaniem pliku. Obliczenia nadal będą działać.",
+      ],
+    },
+    covers: {
+      t: "Okładki z Apple (opcjonalnie)",
+      items: [
+        "Jeśli opcja pobierania okładek jest włączona, podczas obliczania roku Twoja przeglądarka wysyła bezpośrednio do wyszukiwarki iTunes firmy Apple maksymalnie 25 zapytań. Dziesięć z nich zawiera wykonawcę i tytuł jednego z 10 najczęściej słuchanych przez Ciebie utworów. Maksymalnie 15 zawiera nazwę jednego z 15 najczęściej słuchanych przez Ciebie artystów oraz tytuł najczęściej słuchanego przez Ciebie utworu danego artysty.",
+        "Apple zwraca adres okładki, rok wydania i gatunek. Następnie Twoja przeglądarka pobiera okładki z serwerów Apple. Jak przy każdym żądaniu internetowym, Apple widzi Twój adres IP i adres tej strony.",
+        "Żadne inne dane z historii nie są wysyłane. Okładki są zapisywane z Twoim wynikiem w tej przeglądarce, więc nie są pobierane ponownie po ponownym otwarciu wyniku.",
+        "Te same zapytania są wysyłane ponownie po włączeniu lub wyłączeniu opcji „Muzyka ze zwykłego YouTube”, ponieważ powoduje to ponowne obliczenie roku.",
+        "Aby wyłączyć tę opcję, wyłącz tutaj lub na etapie dodawania pliku opcję „Pobierz okładki z iTunes”. Zrób to przed obliczeniem roku. Karty działają bez okładek.",
+      ],
+      switchHelp: "Zmiana zadziała przy następnym obliczaniu roku. Okładki zapisane z wynikiem pozostaną do czasu jego usunięcia.",
+    },
+    stored: {
+      t: "Dane w tej przeglądarce",
+      items: [
+        "Twój wynik: obliczone podsumowanie, na podstawie którego powstają karty i statystyki (sumy, rankingi, wykresy i ewentualne okładki). Jest przechowywane w IndexedDB tej przeglądarki, aby strona mogła je ponownie otworzyć. Sam plik historii nie jest zapisywany.",
+        "Twoje ustawienia w localStorage: język, ton, paleta, wpisana nazwa, automatyczne przechodzenie dalej, format obrazu oraz opcje okładek i muzyki ze zwykłego YouTube.",
+        "Miejsce w konfiguracji w localStorage: aktualny krok oraz czas poproszenia aplikacji o zapamiętanie, że czekasz na e-mail od Google.",
+        "Te dane nie są nigdzie wysyłane.",
+      ],
+      deleteBody: "Opcja „Usuń moje dane z tej przeglądarki” jest dostępna tutaj lub w menu ••• i wymaga jednego kliknięcia. Usuwa Twój wynik, nazwę i miejsce w konfiguracji. Ustawienia, takie jak język i paleta, pozostają. Usunięcie danych tej strony w ustawieniach przeglądarki usuwa wszystko.",
+      nothingSaved: "W tej przeglądarce nie ma teraz zapisanego wyniku.",
+    },
+    link: {
+      t: "Link do porównania",
+      items: [
+        "Wysyłany link zawiera wpisaną przez Ciebie nazwę, 25 najpopularniejszych artystów i 10 najpopularniejszych utworów wraz z liczbą odtworzeń, liczbę minut, kilka podsumowań (odtworzenia, średnią dzienną, wskaźnik ukończenia, wiek muzyczny i wskaźnik pomijania) oraz Twój archetyp słuchacza.",
+        "Podsumowanie jest zapisane w samym linku, po znaku #. Po otwarciu linku przeglądarka nie wysyła tej części na serwer, więc nie trafia ona do nas ani do dostawcy hostingu.",
+        "Link nie jest szyfrowany. Każda osoba, która go ma, może odczytać podsumowanie. Może je też odczytać aplikacja, przez którą wysyłasz link. Udostępniaj go tylko osobom, którym chcesz pokazać te dane.",
+        "Po otwarciu linku znajomej osoby jej podsumowanie jest odczytywane w Twojej przeglądarce, aby utworzyć porównanie. Nie jest zapisywane.",
+      ],
+    },
+    none: {
+      t: "Bez konta, śledzenia i reklam",
+      items: [
+        "Nie musisz się rejestrować. Aplikacja nie prosi o Twój adres e-mail.",
+        "Aplikacja nie zapisuje plików cookie ani nie wczytuje skryptów analitycznych, reklamowych ani śledzących.",
+        "Czcionki i ikony są dostarczane razem z aplikacją, a nie z zewnętrznego serwera.",
+        "Aplikacja wysyła do innych firm tylko opcjonalne zapytania o okładki opisane powyżej. Linki do Google Takeout i stron autora prowadzą do tych stron dopiero po ich kliknięciu.",
+      ],
+    },
+    host: {
+      t: "Logi serwera",
+      body: "Aplikacja składa się z plików statycznych. Firma hostingowa, jak w przypadku każdej strony, może przechowywać standardowe logi techniczne żądań: adres IP, czas i nazwę żądanego pliku. Logi te nie mogą zawierać pliku historii ani wyniku, ponieważ żadne z nich nie jest wysyłane.",
+    },
+    estimates: {
+      t: "Wyniki szacunkowe",
+      body: "Liczba minut i kilka innych wartości to szacunki, ponieważ Takeout zapisuje moment rozpoczęcia odtwarzania, a nie jego długość. Niektóre dane są liczone dokładnie, a inne wyliczane.",
+    },
+    independent: {
+      t: "Niezależny projekt",
+      body: `${BRAND.name} to niezależny projekt. Nie jest powiązany z Google, YouTube, Apple ani Spotify, nie jest przez te firmy popierany ani sponsorowany. YouTube, YouTube Music, Google Takeout, iTunes, Apple i Spotify są znakami towarowymi ich właścicieli.`,
+    },
   },
 
   loading: "Wczytywanie…",
