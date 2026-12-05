@@ -4,6 +4,7 @@ import { LandingView } from "./components/LandingView";
 import { Toast } from "./components/shell/Toast";
 import { BRAND } from "./config/brand";
 import { dict } from "./i18n";
+import { refreshArchetypeCopy } from "./lib/takeout/archetype";
 import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveResult, saveSettings, type ShellSettings } from "./lib/persist";
 import type { TakeoutSession } from "./lib/takeoutClient";
 import { withViewTransition } from "./lib/viewTransition";
@@ -86,7 +87,7 @@ export function App() {
       if (!alive) return;
       if (saved) {
         setHasSaved(true);
-        setResult({ dataset: saved.dataset, isDemo: false, regularYtPlays: saved.regularYtPlays, session: null });
+        setResult({ dataset: refreshArchetypeCopy(saved.dataset), isDemo: false, regularYtPlays: saved.regularYtPlays, session: null });
         setSettings((st) => ({ ...st, includeRegularYt: saved.includeRegularYt ?? true }));
       }
       if (!comingBack) setView(saved ? "player" : "landing");
@@ -103,7 +104,7 @@ export function App() {
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       })
-      .then((json: WrappedDataset) => setDemo(json))
+      .then((json: WrappedDataset) => setDemo(refreshArchetypeCopy(json)))
       .catch(() => setDemoError(true));
   }, []);
 

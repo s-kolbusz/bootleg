@@ -6,6 +6,7 @@
  *
  * URL: #gallery?ds=a-light&lang=pl&tone=roast&cw=wrapped-mix&fmt=stories&quiz=0
  */
+import { refreshArchetypeCopy } from "../lib/takeout/archetype";
 import { useEffect, useMemo, useState } from "react";
 import { renderSlideContent } from "../cards/slideRegistry";
 import { StoryCanvas } from "../components/StoryCanvas";
@@ -71,7 +72,7 @@ export default function Gallery() {
     setData(null);
     fetch(entry.src || `/gallery/${entry.id}.json`)
       .then((r) => r.json())
-      .then((json: WrappedDataset) => setData(json))
+      .then((json: WrappedDataset) => setData(refreshArchetypeCopy(json)))
       .catch((e) => setError(String(e)));
   }, [index, params.ds]);
 
