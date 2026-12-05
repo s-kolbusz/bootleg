@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { X } from "@phosphor-icons/react";
+import { PanelHeader } from "./PanelHeader";
 
 interface SheetProps {
   open: boolean;
@@ -66,21 +66,8 @@ export function Sheet({ open, onClose, title, closeLabel, width = 520, locked, c
       onClose={onClose}
     >
       <div className="flex flex-col max-h-[88dvh]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div aria-hidden="true" className="sm:hidden mx-auto mt-2 h-1 w-9 rounded-full bg-white/20 shrink-0" />
-        <header className="shrink-0 flex items-center justify-between gap-3 pl-5 pr-2.5 pt-2 sm:pt-3 pb-1">
-          <h2 id={`${id}-title`} className="font-display text-[19px] font-bold tracking-[-0.01em]">
-            {title}
-          </h2>
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon"
-            onClick={() => ref.current?.close()}
-            disabled={locked}
-            aria-label={closeLabel}
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
-        </header>
+        <div aria-hidden="true" className="sm:hidden mx-auto mt-2 -mb-1 h-1 w-9 rounded-full bg-white/20 shrink-0" />
+        <PanelHeader id={`${id}-title`} title={title} closeLabel={closeLabel} onClose={() => ref.current?.close()} closeDisabled={locked} />
         <div className="min-h-0 flex-1 overflow-y-auto studio-scroll px-5 pb-5">{children}</div>
         {footer && <div className="shrink-0 px-5 pb-5 pt-3 border-t border-line">{footer}</div>}
       </div>

@@ -33,19 +33,19 @@ export function FullView({ id, open, onClose, title, eyebrow, closeLabel, childr
           className="sticky top-0 z-20 bg-bg/90 backdrop-blur-md border-b border-line"
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
-          <div className="max-w-[1120px] mx-auto h-16 px-4 sm:px-8 flex items-center justify-between gap-3">
+          <div className="max-w-[1120px] mx-auto h-16 px-5 sm:px-8 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              {eyebrow && <p className="text-[12px] font-semibold text-muted leading-none mb-1">{eyebrow}</p>}
-              <h2 id={`${id}-title`} className="font-display font-bold text-[19px] sm:text-[21px] leading-tight tracking-[-0.01em] truncate">
+              {eyebrow && <p className="text-[12px] font-semibold text-muted leading-none mb-1 tnum">{eyebrow}</p>}
+              <h2 id={`${id}-title`} className="font-display font-bold text-[19px] leading-tight tracking-[-0.01em] truncate">
                 {title}
               </h2>
             </div>
-            <button type="button" className="btn btn-quiet btn-icon shrink-0" onClick={() => ref.current?.close()} aria-label={closeLabel}>
+            <button type="button" className="btn btn-quiet btn-icon -mr-1" onClick={() => ref.current?.close()} aria-label={closeLabel}>
               <X size={20} aria-hidden="true" />
             </button>
           </div>
         </header>
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-16">{children}</div>
+        <div className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-16">{children}</div>
       </div>
     </dialog>
   );
