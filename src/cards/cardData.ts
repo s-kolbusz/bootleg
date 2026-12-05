@@ -56,7 +56,7 @@ export function activeDayShareLabel(data: WrappedDataset, lang: Lang): string {
   const { pct, since, until } = activeDayShare(data);
   if (since) {
     return lang === "pl"
-      ? /* TODO-PL */ `${pct}% of days since ${fmtDateShort(since, lang)}`
+      ? `${pct}% dni od ${fmtDateShort(since, lang)}`
       : `${pct}% of days since ${fmtDateShort(since, lang)}`;
   }
   if (lang === "pl") return `${pct}% dni w roku`;

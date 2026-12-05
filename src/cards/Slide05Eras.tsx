@@ -43,7 +43,7 @@ export function Slide05Eras({
               className="px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase tabular-nums shrink-0"
             >
               {lang === "pl"
-                ? `WIEK MUZYCZNY · ${competitive.listening_age} ${plPlural(competitive.listening_age, "ROK", "LATA", "LAT")}`
+                ? `WIEK MUZYCZNY · ${competitive.listening_age} ${plPlural(competitive.listening_age, "ROK", "LATA", "LAT")}`
                 : `LISTENING AGE · ${competitive.listening_age}`}
             </span>
           )}
@@ -64,10 +64,10 @@ export function Slide05Eras({
               : "Three eras, zero chill"
             : eras.length === 2
             ? lang === "pl"
-              ? /* TODO-PL */ "Two eras, zero chill"
+              ? "Dwie fazy, żadnej nudy"
               : "Two eras, zero chill"
             : lang === "pl"
-            ? /* TODO-PL */ "One era, zero chill"
+            ? "Jedna faza, pełne skupienie"
             : "One era, zero chill"}
         </h2>
         {basis && <p className="font-sans text-[23px] font-semibold opacity-80 mt-2 truncate">{basis}</p>}

@@ -31,14 +31,14 @@ export function Slide01Intro({
   const lightListener = overview.avg_hours_per_active_day < 1;
   const chartTitle = !hasYoy
     ? lang === "pl"
-      ? /* TODO-PL */ "Your first year on record"
+      ? "Pierwszy rok w historii"
       : "Your first year on record"
     : overview.yoy_hours_growth_pct < 0
       ? lang === "pl"
-        ? /* TODO-PL */ "You turned the volume down a notch"
+        ? "W tym roku ciszej niż poprzednio"
         : "You turned the volume down a notch"
       : lang === "pl"
-        ? "Od niewinnego słuchania do pełnego etatu"
+        ? "Więcej muzyki niż rok temu"
         : "From casual listening to a full-time job";
 
   return (
@@ -51,7 +51,7 @@ export function Slide01Intro({
         >
           {lang === "pl" ? `PODSUMOWANIE ${year}` : `${year} IN REVIEW`}
           {" · "}
-          {hasYoy ? yoyLabel : lang === "pl" ? /* TODO-PL */ "FIRST YEAR ON RECORD" : "FIRST YEAR ON RECORD"}
+          {hasYoy ? yoyLabel : lang === "pl" ? "PIERWSZY ROK" : "FIRST YEAR ON RECORD"}
         </div>
 
         <div className="font-display font-black text-[164px] leading-[0.86] tracking-[-0.05em] mt-4 tabular-nums">
@@ -63,7 +63,7 @@ export function Slide01Intro({
             ? getIntroRoast(data, lang)
             : lightListener
             ? lang === "pl"
-              ? /* TODO-PL */ "Quality over quantity. Your headphones got plenty of rest."
+              ? "Mniej odsłuchów, więcej ciszy. Słuchawki odpoczęły."
               : "Quality over quantity. Your headphones got plenty of rest."
             : lang === "pl"
             ? "Twoje słuchawki zasłużyły na urlop. Nie dostały."
@@ -76,9 +76,9 @@ export function Slide01Intro({
         >
           {/* The regular-YouTube part only when there is any. */}
           {lang === "pl"
-            ? `Przez ${days} ${plPlural(days, "dzień", "dni", "dni")} nakręciłeś ${fmtNum(ytmPlays, lang)} ${plPlural(ytmPlays, "odsłuch", "odsłuchy", "odsłuchów")} w YouTube Music` +
+            ? `Przez ${days} ${plPlural(days, "dzień", "dni", "dni")} zanotowano ${fmtNum(ytmPlays, lang)} ${plPlural(ytmPlays, "odsłuch", "odsłuchy", "odsłuchów")} w YouTube Music` +
               (ytPlays > 0
-                ? ` i dorzuciłeś ${fmtNum(ytPlays, lang)} ${plPlural(ytPlays, "klip", "klipy", "klipów")} oraz setów ze zwykłego YouTube.`
+                ? ` oraz ${fmtNum(ytPlays, lang)} ${plPlural(ytPlays, "muzyczny klip", "muzyczne klipy", "muzycznych klipów")} z YouTube.`
                 : ".")
             : `Across ${days} ${enPlural(days, "day", "days")} you racked up ${fmtNum(ytmPlays, lang)} YouTube Music ${enPlural(ytmPlays, "play", "plays")}` +
               (ytPlays > 0 ? ` plus ${fmtNum(ytPlays, lang)} music ${enPlural(ytPlays, "video", "videos")} from regular YouTube.` : ".")}
@@ -108,7 +108,7 @@ export function Slide01Intro({
               darkTile: false,
             },
             {
-              val: lang === "pl" ? `${days} ${plPlural(days, "dzień", "dni", "dni")}` : `${days} ${enPlural(days, "day", "days")}`,
+              val: lang === "pl" ? `${days} ${plPlural(days, "dzień", "dni", "dni")}` : `${days} ${enPlural(days, "day", "days")}`,
               label: activeDayShareLabel(data, lang),
               bg: theme.surfaceStrong,
               darkTile: true,
@@ -167,7 +167,7 @@ export function Slide01Intro({
                     style={{ color: isCurrent ? theme.secondary : theme.textMuted }}
                     className="font-display text-[28px] font-extrabold tabular-nums shrink-0"
                   >
-                    {Math.round(yr.hours)} h
+                    {Math.round(yr.hours)}{lang === "pl" ? " godz." : " h"}
                   </span>
                   <div className="w-full flex-1 min-h-0 flex items-end">
                     <div

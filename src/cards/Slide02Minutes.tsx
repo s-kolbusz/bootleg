@@ -74,7 +74,7 @@ export function Slide02Minutes({
             ? getMinutesRoastBadge(data, lang)
             : avg < 1
             ? lang === "pl"
-              ? /* TODO-PL */ `AVG ${fmtDec(avg, lang)}H / DAY · BATTERY STILL AT 100%`
+              ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · BATERIA PEŁNA`
               : `AVG ${avg}H / DAY · BATTERY STILL AT 100%`
             : lang === "pl"
             ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · SĄSIEDZI POZDRAWIAJĄ`
@@ -93,10 +93,10 @@ export function Slide02Minutes({
           {/* Regular-YouTube minutes only when there are any; under one day, say hours. */}
           {lang === "pl"
             ? `${fmtNum(ytmMin, lang)} min w YouTube Music` +
-              (ytMin > 0 ? ` + ${fmtNum(ytMin, lang)} min setów i klipów na YouTube.` : ".") +
+              (ytMin > 0 ? ` + ${fmtNum(ytMin, lang)} min setów i klipów na YouTube.` : ".") +
               (overview.nonstop_days >= 1
-                ? ` Łącznie ${roundedDays} ${plPlural(roundedDays, "doba", "doby", "dób")} bez wyjmowania słuchawek.`
-                : /* TODO-PL */ ` That is ${hoursTotal} ${enPlural(hoursTotal, "hour", "hours")} of sound in total.`)
+                ? ` Łącznie ${roundedDays} ${plPlural(roundedDays, "doba", "doby", "dób")} bez wyjmowania słuchawek.`
+                : ` Łącznie ${hoursTotal} ${plPlural(hoursTotal, "godzina", "godziny", "godzin")} muzyki.`)
             : `${fmtNum(ytmMin, lang)} min on YouTube Music` +
               (ytMin > 0 ? ` + ${fmtNum(ytMin, lang)} min of YouTube sets & clips.` : ".") +
               (overview.nonstop_days >= 1
@@ -118,7 +118,7 @@ export function Slide02Minutes({
               </div>
               <div className="font-display font-extrabold text-[28px] leading-[1.2] text-right opacity-95">
                 {lang === "pl"
-                  ? `${plPlural(flights, "lot", "loty", "lotów")} z Warszawy do Londynu`
+                  ? `${plPlural(flights, "lot", "loty", "lotów")} na trasie o długości 2,5 godz.`
                   : `${enPlural(flights, "flight", "flights")} Warsaw - London`}
               </div>
             </div>
@@ -150,10 +150,10 @@ export function Slide02Minutes({
             <div className="font-sans text-[25px] font-bold leading-snug opacity-90">
               {workMonths >= 1
                 ? lang === "pl"
-                  ? "miesiąca na pełnym etacie"
+                  ? `${fmtDec(workMonths, lang)} mies. pracy na pełen etat`
                   : `${enPlural(workMonths, "month", "months")} of full-time work`
                 : lang === "pl"
-                  ? /* TODO-PL */ `full-time ${enPlural(workDays, "workday", "workdays")}`
+                  ? `${workDays} ${plPlural(workDays, "dzień roboczy", "dni robocze", "dni roboczych")} pracy na pełen etat`
                   : `full-time ${enPlural(workDays, "workday", "workdays")}`}
             </div>
           </div>

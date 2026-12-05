@@ -1,5 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
-import { fmtDec, fmtNum } from "../lib/i18n";
+import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getPersonalityRoast } from "../lib/roastCopy";
 
 export function Slide10Personality({
@@ -26,7 +26,7 @@ export function Slide10Personality({
             style={{ color: theme.secondary }}
             className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
           >
-            {lang === "pl" ? "TWÓJ ARCHETYP MUZYCZNY" : "YOUR MUSIC ARCHETYPE"}
+            {lang === "pl" ? "PROFIL SŁUCHANIA" : "YOUR MUSIC ARCHETYPE"}
           </div>
           <span
             style={{ backgroundColor: theme.secondary, color: "#111216" }}
@@ -50,13 +50,13 @@ export function Slide10Personality({
           className="rounded-[28px] p-6 flex flex-col justify-between gap-2"
         >
           <div className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase opacity-85">
-            {lang === "pl" ? "CIERPLIWOŚĆ DO BITU" : "PATIENCE FOR THE BEAT"}
+            {lang === "pl" ? "PONAD 30 SEKUND" : "PATIENCE FOR THE BEAT"}
           </div>
           <div className="font-display font-black text-[68px] leading-[0.92] tracking-[-0.03em] tabular-nums">
             {fmtDec(overview.completion_rate_pct, lang)}%
           </div>
           <div className="font-sans text-[23px] font-semibold opacity-90">
-            {lang === "pl" ? "Odsłuchane ponad 30 s" : "Played past 30s, zero panic"}
+            {lang === "pl" ? "Grały dłużej niż 30 s" : "Played past 30s, zero panic"}
           </div>
         </div>
 
@@ -68,14 +68,14 @@ export function Slide10Personality({
             style={{ color: theme.secondary }}
             className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
           >
-            {lang === "pl" ? "NA JEDNĄ RANDKĘ" : "ARTIST GHOSTING"}
+            {lang === "pl" ? "JEDEN ODSŁUCH" : "ARTIST GHOSTING"}
           </div>
           <div className="font-display font-black text-[68px] leading-[0.92] tracking-[-0.03em] tabular-nums">
             {competitive.ghosting_pct}%
           </div>
           <div className="font-sans text-[23px] font-semibold text-white/80">
             {lang === "pl"
-              ? `${fmtNum(overview.one_play_artists, lang)} wykonawców puszczonych raz`
+              ? `${fmtNum(overview.one_play_artists, lang)} ${plPlural(overview.one_play_artists, "wykonawca po jednym odsłuchu", "wykonawców po jednym odsłuchu", "wykonawców po jednym odsłuchu")}`
               : `${fmtNum(overview.one_play_artists, lang)} on one date only`}
           </div>
         </div>

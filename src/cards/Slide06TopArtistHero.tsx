@@ -45,12 +45,12 @@ export function Slide06TopArtistHero({
             style={{ backgroundColor: theme.secondary, color: "#111216" }}
             className="inline-block px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
           >
-            {lang === "pl" ? "TEST NA PAMIĘĆ" : "HONESTY CHECK"}
+          {lang === "pl" ? "TEST PAMIĘCI" : "HONESTY CHECK"}
           </span>
 
           <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-4">
             {lang === "pl"
-              ? "Zgadnij, kto zamieszkał w Twoich słuchawkach"
+              ? "Zgadnij, która nazwa wracała najczęściej."
               : "Guess who lived rent-free in your ears"}
           </h2>
 
@@ -59,7 +59,7 @@ export function Slide06TopArtistHero({
             className="font-sans text-[25px] leading-[1.34] font-semibold mt-3"
           >
             {lang === "pl"
-              ? "Jedna z tych trzech osób była z Tobą częściej niż większość znajomych."
+              ? "Jedno z tych nazwisk pojawiało się częściej niż większość znajomych."
               : "One of these three saw you more often than your actual friends."}
           </p>
         </div>
@@ -94,7 +94,7 @@ export function Slide06TopArtistHero({
           style={{ color: theme.textMuted }}
           className="shrink-0 text-center font-sans text-[22px] font-bold"
         >
-          {lang === "pl" ? "Kliknij artystę, aby odsłonić wynik" : "Tap an artist to reveal the winner"}
+          {lang === "pl" ? "Wybierz wykonawcę, aby poznać wynik" : "Tap an artist to reveal the winner"}
         </div>
       </div>
     );
@@ -110,13 +110,13 @@ export function Slide06TopArtistHero({
           {quizPicked
             ? guessedRight
               ? lang === "pl"
-                ? "Trafione! Dobrze wiesz, komu oddałeś głośnik."
+                ? "Trafione! Numer jeden nie był zaskoczeniem."
                 : "Nailed it! You knew who owned your speaker."
               : lang === "pl"
-              ? `Pudło (${quizPicked}) - numer jeden był oczywisty`
+              ? `Pudło (${quizPicked}) — numer jeden był oczywisty`
               : `Nope (${quizPicked}) - the king was obvious`
             : lang === "pl"
-            ? `Bez niespodzianek - Twój numer 1 w ${year}`
+            ? `Bez niespodzianek — numer 1 w ${year}`
             : `No surprises - your #1 of ${year}`}
         </span>
         <span
@@ -168,7 +168,7 @@ export function Slide06TopArtistHero({
             {tone === "roast"
               ? getTopArtistRoastCaption(artist, lang, data.overview.valid_plays)
               : lang === "pl"
-              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtDec(artist.hours, lang)} godz. słuchania - to już podchodzi pod stały związek).`
+              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtDec(artist.hours, lang)} godz.). To już stała pozycja w kolejce.`
               : `${fmtNum(artist.plays, lang)} ${enPlural(artist.plays, "play", "plays")} across ${artist.active_days} active ${enPlural(artist.active_days, "day", "days")} (${artist.hours} hours logged - basically a committed relationship).`}
           </p>
         </div>

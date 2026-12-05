@@ -39,7 +39,7 @@ export function Slide11Discoveries({
         >
           {firstYear
             ? lang === "pl"
-              ? /* TODO-PL */ `ARCHIVE ${year} · FIRST YEAR ON RECORD`
+              ? `ARCHIWUM ${year} · PIERWSZY ROK`
               : `ARCHIVE ${year} · FIRST YEAR ON RECORD`
             : lang === "pl"
             ? `ARCHIWUM ${range}`
@@ -49,7 +49,7 @@ export function Slide11Discoveries({
           {roastDisc
             ? roastDisc.headline
             : lang === "pl"
-            ? "Nowe obsesje kontra stała ekipa"
+            ? "Nowe odkrycia i stałe powroty"
             : veterans.length
             ? `New flames vs ${vetYears}-year OGs`
             : "New flames vs the regulars"}
@@ -67,7 +67,7 @@ export function Slide11Discoveries({
             {roastDisc
               ? roastDisc.breakthroughsKicker
               : lang === "pl"
-              ? `ZADEBIUTOWALI W ${year} · OD ZERA DO OBSESJI`
+              ? `NOWE ODKRYCIA ${year} · SZYBKI START`
               : `${year} BREAKTHROUGHS · ZERO TO OBSESSED`}
           </div>
           <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">
@@ -109,12 +109,12 @@ export function Slide11Discoveries({
           >
             {regulars.length
               ? lang === "pl"
-                ? /* TODO-PL */ "REGULARS · PLAYED ON THE MOST DAYS"
+                ? "NAJCZĘSTSZE POWROTY"
                 : "REGULARS · PLAYED ON THE MOST DAYS"
               : roastDisc
               ? roastDisc.veteransKicker
               : lang === "pl"
-              ? `WETERANI · ${vetYears}+ ${plPlural(vetYears, "ROK", "LATA", "LAT")} BEZ ROZWODU (${range})`
+              ? `DŁUGI STAŻ · ${vetYears}+ ${plPlural(vetYears, "ROK", "LATA", "LAT")} (${range})`
               : `VETERANS · ${vetYears}+ YEARS, ZERO BREAKUPS (${range})`}
           </div>
           <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">
@@ -160,7 +160,7 @@ export function Slide11Discoveries({
                       {a.name}
                     </div>
                     <div style={{ color: theme.textMuted }} className="font-sans text-[24px] font-semibold mt-0.5 truncate">
-                      {a.years_count}{" "}
+                      {a.years_count}{lang === "pl" ? " " : " "}
                       {lang === "pl" ? plPlural(a.years_count || 1, "rok", "lata", "lat") : enPlural(a.years_count || 1, "year", "years")} ·{" "}
                       {fmtNum(a.plays, lang)}x {lang === "pl" ? `w ${year}` : `in ${year}`}
                     </div>

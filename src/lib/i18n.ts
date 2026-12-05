@@ -41,16 +41,16 @@ export const formatMicrogenreLabel = (raw: string) => {
 };
 
 export const SLIDE_TITLES: { id: string; pl: string; en: string }[] = [
-  { id: "intro", pl: "2026 bez cenzury", en: "2026 Unfiltered" },
-  { id: "minutes", pl: "Minuty w przeliczeniu", en: "48k Min & Time Trade" },
-  { id: "microgenres", pl: "Mikrogatunki i zwroty akcji", en: "Microgenres & Whiplash" },
-  { id: "cities", pl: "Miasta i nocna zmiana", en: "Sound Cities & 3 AM" },
-  { id: "eras", pl: "Wiek muzyczny i fazy roku", en: "New Music & Eras" },
-  { id: "top-artist", pl: "Quiz i artysta #1", en: "Quiz & #1 Artist" },
-  { id: "top-artists", pl: "Pierwsza piątka roku", en: "The Inner Circle" },
-  { id: "top-tracks", pl: "Pięć numerów na pętli", en: "Top 5 Anthems" },
-  { id: "obsessions", pl: "Maratony i rekordy roku", en: "Marathons & Peak Day" },
-  { id: "personality", pl: "Archetyp i czerwone flagi", en: "Red Flag & Habits" },
-  { id: "discoveries", pl: "Odkrycia i stała ekipa", en: "Rent-Free vs 5-Yr OGs" },
-  { id: "summary", pl: "Karta podsumowania", en: "Player Card (IG)" },
+  { id: "intro", pl: "Rok w skrócie", en: "2026 Unfiltered" },
+  { id: "minutes", pl: "Czas z muzyką", en: "48k Min & Time Trade" },
+  { id: "microgenres", pl: "Gatunki i zwroty", en: "Microgenres & Whiplash" },
+  { id: "cities", pl: "Muzyczna mapa", en: "Sound Cities & 3 AM" },
+  { id: "eras", pl: "Muzyczne fazy", en: "New Music & Eras" },
+  { id: "top-artist", pl: "Numer jeden", en: "Quiz & #1 Artist" },
+  { id: "top-artists", pl: "Najczęstsze powroty", en: "The Inner Circle" },
+  { id: "top-tracks", pl: "Utwory roku", en: "Top 5 Anthems" },
+  { id: "obsessions", pl: "Sesje i rekordy", en: "Marathons & Peak Day" },
+  { id: "personality", pl: "Muzyczny profil", en: "Red Flag & Habits" },
+  { id: "discoveries", pl: "Nowe i znajome", en: "Rent-Free vs 5-Yr OGs" },
+  { id: "summary", pl: "Rok na karcie", en: "Player Card (IG)" },
 ];

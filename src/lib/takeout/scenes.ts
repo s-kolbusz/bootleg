@@ -23,13 +23,13 @@ export interface CityMeta {
 
 export const CITY_META: Record<string, CityMeta> = {
   warsaw: { pl: "Warszawa", en: "Warsaw", subPl: "Rap, pop i alternatywa", subEn: "Rap, Pop & Alt" },
-  berlin: { pl: "Berlin", en: "Berlin", subPl: "Techno i deutschrap", subEn: "Techno & Deutschrap" },
+  berlin: { pl: "Berlin", en: "Berlin", subPl: "Techno i niemiecki rap", subEn: "Techno & Deutschrap" },
   london: { pl: "Londyn", en: "London", subPl: "UK garage, drill i house", subEn: "UK Garage, Drill & House" },
-  atlanta: { pl: "Atlanta", en: "Atlanta", subPl: "Trap i hip-hop", subEn: "Trap & Hip-Hop" },
+  atlanta: { pl: "Atlanta", en: "Atlanta", subPl: "Trap i hip-hop z USA", subEn: "Trap & Hip-Hop" },
   los_angeles: { pl: "Los Angeles", en: "Los Angeles", subPl: "Pop i R&B", subEn: "Pop & R&B" },
-  paris: { pl: "Paryż", en: "Paris", subPl: "Francuski rap i pop", subEn: "French Rap & Pop" },
+  paris: { pl: "Paryż", en: "Paris", subPl: "Rap i pop z Francji", subEn: "French Rap & Pop" },
   seoul: { pl: "Seul", en: "Seoul", subPl: "K-pop", subEn: "K-Pop" },
-  san_juan: { pl: "San Juan", en: "San Juan", subPl: "Reggaeton i latin", subEn: "Reggaeton & Latin" },
+  san_juan: { pl: "San Juan", en: "San Juan", subPl: "Reggaeton i muzyka latynoska", subEn: "Reggaeton & Latin" },
   lagos: { pl: "Lagos", en: "Lagos", subPl: "Afrobeats", subEn: "Afrobeats" },
 };
 
@@ -52,7 +52,7 @@ const SCENE_DEFS: { scene: Scene; artists: string[] }[] = [
     ],
   },
   {
-    scene: { id: "de-rap-techno", city: "berlin", pl: "Berlińskie techno i deutschrap", en: "Berlin Techno & Deutschrap" },
+    scene: { id: "de-rap-techno", city: "berlin", pl: "Berlińskie techno i niemiecki rap", en: "Berlin Techno & Deutschrap" },
     artists: [
       "Kitschkrieg", "Kraftklub", "Bonez MC", "RAF Camora", "Ufo361", "RIN", "Bausa", "Apache 207", "Ski Aggu",
       "Klangkuenstler", "Kobosil", "Ben Klock", "Marcel Dettmann", "Paul Kalkbrenner", "Boys Noize",
@@ -68,7 +68,7 @@ const SCENE_DEFS: { scene: Scene; artists: string[] }[] = [
     ],
   },
   {
-    scene: { id: "us-trap", city: "atlanta", pl: "Amerykański trap i hip-hop", en: "US Trap & Hip-Hop" },
+    scene: { id: "us-trap", city: "atlanta", pl: "Trap i hip-hop z USA", en: "US Trap & Hip-Hop" },
     artists: [
       "Travis Scott", "Playboi Carti", "Future", "Metro Boomin", "Lil Baby", "Gunna", "Drake", "Kendrick Lamar",
       "Kanye West", "Ye", "21 Savage", "Don Toliver", "Young Thug", "Lil Uzi Vert", "Yeat", "Ken Carson",
@@ -85,7 +85,7 @@ const SCENE_DEFS: { scene: Scene; artists: string[] }[] = [
     ],
   },
   {
-    scene: { id: "fr-rap", city: "paris", pl: "Francuski rap i pop", en: "French Rap & Pop" },
+    scene: { id: "fr-rap", city: "paris", pl: "Rap i pop z Francji", en: "French Rap & Pop" },
     artists: [
       "PNL", "Jul", "Ninho", "Aya Nakamura", "Gazo", "SDM", "Tiakola", "Booba", "Damso", "Nekfeu", "Orelsan",
       "Stromae", "Angèle", "Werenoi", "Niska", "SCH",
@@ -99,7 +99,7 @@ const SCENE_DEFS: { scene: Scene; artists: string[] }[] = [
     ],
   },
   {
-    scene: { id: "latin", city: "san_juan", pl: "Reggaeton i latin", en: "Reggaeton & Latin" },
+    scene: { id: "latin", city: "san_juan", pl: "Reggaeton i muzyka latynoska", en: "Reggaeton & Latin" },
     artists: [
       "Bad Bunny", "KAROL G", "Peso Pluma", "Feid", "J Balvin", "ROSALÍA", "Shakira", "Rauw Alejandro",
       "Myke Towers", "Daddy Yankee", "Ozuna", "Anuel AA", "Bizarrap", "Quevedo", "Young Miko",

@@ -5,11 +5,11 @@ import { getTopArtistsRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 
 const ROLE_TITLES_PL = [
-  "Kierownik Twojego głośnika",
-  "Stały pasażer z przodu",
-  "Król nocnych powrotów",
+  "Głośnik na wyłączność",
+  "Stały punkt playlisty",
+  "Powroty po zmroku",
   "Zawsze w kolejce",
-  "Honorowy domownik",
+  "Częsty powrót",
 ];
 
 const ROLE_TITLES_EN = [
@@ -51,14 +51,14 @@ export function Slide07TopArtistsList({
             ? roastCopy.eyebrow
             : top5.length < 5
             ? lang === "pl"
-              ? /* TODO-PL */ "THE ONES RUNNING YOUR QUEUE"
+              ? "NAJCZĘSTSZE POWROTY"
               : "THE ONES RUNNING YOUR QUEUE"
             : lang === "pl"
-            ? "PIĄTKA, KTÓREJ NIE PRZEWIJASZ"
+            ? "PIĄTKA NAJCZĘSTSZYCH POWROTÓW"
             : "THE FIVE RUNNING YOUR QUEUE"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastCopy ? roastCopy.headline : lang === "pl" ? `Ekipa, która zdominowała ${year}` : `Your ${year} Heavyweights`}
+          {roastCopy ? roastCopy.headline : lang === "pl" ? `Najczęstsze wybory ${year}` : `Your ${year} Heavyweights`}
         </h2>
       </div>
 
@@ -114,7 +114,7 @@ export function Slide07TopArtistsList({
                       }}
                       className="px-3 py-0.5 rounded-full font-display text-[18px] font-black shrink-0 tabular-nums"
                     >
-                      {a.active_days}{" "}
+                      {a.active_days}{lang === "pl" ? " " : " "}
                       {lang === "pl" ? plPlural(a.active_days, "dzień", "dni", "dni") : "d"}
                     </span>
                   </div>
@@ -126,7 +126,7 @@ export function Slide07TopArtistsList({
                   {fmtNum(a.plays, lang)}x
                 </div>
                 <div className="font-sans text-[23px] font-semibold opacity-80 tabular-nums mt-0.5">
-                  {fmtDec(a.hours, lang)} h
+                  {fmtDec(a.hours, lang)}{lang === "pl" ? " godz." : " h"}
                 </div>
               </div>
             </button>
@@ -142,10 +142,10 @@ export function Slide07TopArtistsList({
         <span className="font-sans text-[23px] font-semibold opacity-95 truncate">
           {uniqueArtists <= 10
             ? lang === "pl"
-              ? /* TODO-PL */ `Just ${uniqueArtists} ${enPlural(uniqueArtists, "artist", "artists")} made up your whole year`
+              ? `Cały rok: ${fmtNum(uniqueArtists, lang)} ${plPlural(uniqueArtists, "wykonawca", "wykonawców", "wykonawców")} w rotacji`
               : `Just ${uniqueArtists} ${enPlural(uniqueArtists, "artist", "artists")} made up your whole year`
             : lang === "pl"
-            ? `Top 10 artystów zjadło ${fmtDec(top10Share, lang)}% Twojego roku`
+            ? `Pierwsza dziesiątka odpowiada za ${fmtDec(top10Share, lang)}% odsłuchów`
             : `Top 10 artists ate ${top10Share}% of your year`}
         </span>
         <span

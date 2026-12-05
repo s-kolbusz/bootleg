@@ -31,7 +31,7 @@ export function Slide12MasterSummary({
   // Stat matrix: unknown listening age / no previous year swap in other real numbers.
   const stats = [
     {
-      kicker: lang === "pl" ? "ŚR. DZIENNIE" : "AVG / DAY",
+      kicker: lang === "pl" ? "ŚREDNIO DZIENNIE" : "AVG / DAY",
       val: `${fmtDec(overview.avg_hours_per_active_day, lang)} h`,
       highlight: false,
     },
@@ -45,12 +45,12 @@ export function Slide12MasterSummary({
           highlight: false,
         }
       : {
-          kicker: lang === "pl" ? /* TODO-PL */ "ACTIVE DAYS" : "ACTIVE DAYS",
+          kicker: lang === "pl" ? "AKTYWNE DNI" : "ACTIVE DAYS",
           val: fmtNum(overview.active_days, lang),
           highlight: false,
         },
     {
-      kicker: lang === "pl" ? "DOKOŃCZONE" : "NO-SKIP RATE",
+      kicker: lang === "pl" ? "PONAD 30 SEKUND" : "NO-SKIP RATE",
       val: `${fmtDec(overview.completion_rate_pct, lang)}%`,
       highlight: false,
     },
@@ -61,7 +61,7 @@ export function Slide12MasterSummary({
           highlight: true,
         }
       : {
-          kicker: lang === "pl" ? /* TODO-PL */ "ARTISTS" : "ARTISTS",
+          kicker: lang === "pl" ? "WYKONAWCY" : "ARTISTS",
           val: fmtNum(overview.unique_artists, lang),
           highlight: true,
         },
@@ -116,7 +116,7 @@ export function Slide12MasterSummary({
                     ? `TRYB NA OSTRO · ${year}`
                     : `ROAST MODE · ${year}`
                   : lang === "pl"
-                  ? `KARTA SŁUCHACZA ${year}`
+                  ? `PODSUMOWANIE MUZYCZNE ${year}`
                   : `${year} LISTENER CARD`}
               </div>
               <span
@@ -247,7 +247,7 @@ export function Slide12MasterSummary({
             {fmtNum(overview.listened_minutes, lang)}
           </div>
           <div className="font-sans text-[22px] font-bold opacity-85 mt-1.5 tabular-nums">
-            {fmtNum(Math.round(overview.listened_hours), lang)} {lang === "pl" ? "godz." : enPlural(Math.round(overview.listened_hours), "hr", "hrs")}
+            {fmtNum(Math.round(overview.listened_hours), lang)}{lang === "pl" ? " godz." : ` ${enPlural(Math.round(overview.listened_hours), "hr", "hrs")}`}
             {overview.total_microgenres > 0 && (
               <>
                 {" · "}
@@ -268,7 +268,7 @@ export function Slide12MasterSummary({
                 ? "BRZMIENIE ROKU"
                 : "SOUND OF THE YEAR"
               : lang === "pl"
-              ? /* TODO-PL */ "SONG OF THE YEAR"
+              ? "UTWÓR ROKU"
               : "SONG OF THE YEAR"}
           </div>
           <div className="font-display font-black text-[36px] leading-[1.1] mt-1 line-clamp-2">

@@ -36,14 +36,14 @@ export function Slide09Obsessions({
       {/* Zone A */}
       <div className="shrink-0">
         <div className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase opacity-80">
-          {roastObs ? roastObs.eyebrow : lang === "pl" ? "GDY PAUZA PRZESTAJE ISTNIEĆ" : "WHEN PAUSE STOPS EXISTING"}
+          {roastObs ? roastObs.eyebrow : lang === "pl" ? "PAUZA WYSZŁA Z GRY" : "WHEN PAUSE STOPS EXISTING"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
           {roastObs
             ? roastObs.headline
             : topSession && shortSession
             ? lang === "pl"
-              ? /* TODO-PL */ `${targetDateLabel}: your longest stretch`
+              ? `${targetDateLabel}: najdłuższa sesja`
               : `${targetDateLabel}: your longest stretch`
             : topSession
             ? lang === "pl"
@@ -65,7 +65,7 @@ export function Slide09Obsessions({
           <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-80">
             {topSession
               ? lang === "pl"
-                ? `NAJDŁUŻSZA CIĄGŁA SESJA · ${fmtDateShort(topSession.date, lang)} (${topSession.start_time} - ${topSession.end_time})`
+                ? `NAJDŁUŻSZA SESJA · ${fmtDateShort(topSession.date, lang)} (${topSession.start_time}–${topSession.end_time})`
                 : `LONGEST CONTINUOUS SESSION · ${fmtDateShort(topSession.date, lang)} (${topSession.start_time} - ${topSession.end_time})`
               : lang === "pl"
               ? "NAJINTENSYWNIEJSZA DOBA ROKU"
@@ -75,17 +75,17 @@ export function Slide09Obsessions({
           <div className="flex items-end justify-between gap-4 my-2">
             <div>
               <div className="font-display font-black text-[144px] leading-[0.84] tracking-[-0.05em] tabular-nums whitespace-nowrap">
-                {fmtDec(sessionHours, lang)} h
+                {fmtDec(sessionHours, lang)}{lang === "pl" ? " godz." : " h"}
               </div>
               <div className="font-display font-black text-[38px] leading-[1.1] mt-2">
                 {roastObs
                   ? roastObs.marathonSub
                   : shortSession
                   ? lang === "pl"
-                    ? /* TODO-PL */ "without a single break"
+                    ? "bez ani jednej przerwy"
                     : "without a single break"
                   : lang === "pl"
-                  ? "ciągłego grania bez litości dla baterii"
+                  ? "muzyka grała, bateria liczyła minuty"
                   : "nonstop until the battery begged"}
               </div>
             </div>
@@ -105,10 +105,10 @@ export function Slide09Obsessions({
           <p className="font-sans text-[25px] font-semibold leading-[1.32] opacity-90 truncate min-w-0">
             {runnerSessions.length > 0
               ? lang === "pl"
-                ? `Kolejne sesje: ${runnerSessions.map((s) => `${fmtDateShort(s.date, lang)} (${fmtDec(s.hours, lang)} h · ${s.tracks} utw.)`).join(" · ")}`
+                ? `Kolejne sesje: ${runnerSessions.map((s) => `${fmtDateShort(s.date, lang)} (${fmtDec(s.hours, lang)} godz. · ${s.tracks} utw.)`).join(" · ")}`
                 : `Next marathons: ${runnerSessions.map((s) => `${fmtDateShort(s.date, lang)} (${s.hours}h · ${s.tracks} tr.)`).join(" · ")}`
               : lang === "pl"
-              ? `Łącznie w dniu ${fmtDateShort(peak_day.date, lang)}: ${fmtNum(peak_day.plays, lang)} utworów.`
+              ? `Łącznie ${fmtNum(peak_day.plays, lang)} ${plPlural(peak_day.plays, "utwór", "utwory", "utworów")} w dniu ${fmtDateShort(peak_day.date, lang)}.`
               : `Total on ${fmtDateShort(peak_day.date, lang)}: ${fmtNum(peak_day.plays, lang)} tracks.`}
           </p>
         </div>
@@ -124,7 +124,7 @@ export function Slide09Obsessions({
               className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase"
             >
               {lang === "pl"
-                ? `JEDEN ARTYSTA, JEDNA DOBA · ${fmtDateShort(topMarathon.date, lang)}`
+                ? `JEDEN WYKONAWCA · ${fmtDateShort(topMarathon.date, lang)}`
                 : `ONE ARTIST, ONE DAY · ${fmtDateShort(topMarathon.date, lang)}`}
             </div>
 
@@ -140,7 +140,7 @@ export function Slide09Obsessions({
                   {topMarathon.plays}x
                 </div>
                 <div className="font-sans text-[23px] font-semibold opacity-80">
-                  {lang === "pl" ? "w 24h" : "in 24h"}
+                  {lang === "pl" ? "w 24 godz." : "in 24h"}
                 </div>
               </div>
             </div>
@@ -183,13 +183,13 @@ export function Slide09Obsessions({
             {detected ? (
               <div className="font-sans text-[21px] font-semibold text-white/75 mt-1 truncate">
                 {lang === "pl"
-                  ? `Wykryta pętla (z odstępu czasu): ${detected.artist} - ${detected.title} (~${detected.estimated_plays}x)`
+                  ? `Pętla wykryta po odstępach: ${detected.artist} — „${detected.title}” (ok. ${detected.estimated_plays}×)`
                   : `Detected repeat loop (gap match): ${detected.artist} - ${detected.title} (~${detected.estimated_plays}x)`}
               </div>
             ) : loop && loop.consecutive_plays >= 3 ? (
               <div className="font-sans text-[21px] font-semibold text-white/75 mt-1 truncate">
                 {lang === "pl"
-                  ? /* TODO-PL */ `Longest loop: ${loop.artist} - ${loop.title}, ${loop.consecutive_plays}x in a row (${fmtDateShort(loop.date, lang)})`
+                  ? `Najdłuższa pętla: ${loop.artist} — „${loop.title}”, ${loop.consecutive_plays}× z rzędu (${fmtDateShort(loop.date, lang)})`
                   : `Longest loop: ${loop.artist} - ${loop.title}, ${loop.consecutive_plays}x in a row (${fmtDateShort(loop.date, lang)})`}
               </div>
             ) : null}

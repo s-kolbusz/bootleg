@@ -40,7 +40,7 @@ export function Slide03Microgenres({
     if (offPlays > 0 && offArtists > 0) {
       rows.push({
         id: "off-the-map",
-        label: lang === "pl" ? /* TODO-PL */ "Off the map" : "Off the map",
+        label: lang === "pl" ? "Poza mapą" : "Off the map",
         artistCount: offArtists,
         names: data.top_artists.filter((a) => !a.primary_genre_en).slice(0, 3).map((a) => a.name),
         plays: offPlays,
@@ -60,7 +60,7 @@ export function Slide03Microgenres({
           className="inline-block px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase tabular-nums"
         >
           {lang === "pl"
-            ? `JEDNORAZOWE ZNAJOMOŚCI · ${competitive.ghosting_pct}% NA RAZ`
+            ? `JEDEN ODSŁUCH · ${competitive.ghosting_pct}% NA RAZ`
             : `ARTIST GHOSTING · ${competitive.ghosting_pct}% ONE-PLAY ONLY`}
         </span>
 
@@ -71,7 +71,7 @@ export function Slide03Microgenres({
           <h2 className="font-display font-black text-[40px] leading-[1.02] tracking-[-0.02em]">
             {noScenes
               ? lang === "pl"
-                ? /* TODO-PL */ `${enPlural(heroNumber, "artist", "artists")} and not one fits a label`
+                ? `${fmtNum(heroNumber, lang)} ${plPlural(heroNumber, "wykonawca", "wykonawców", "wykonawców")} bez przypisanej sceny`
                 : `${enPlural(heroNumber, "artist", "artists")} and not one fits a label`
               : lang === "pl"
               ? plPlural(overview.total_microgenres, "mikrogatunek", "mikrogatunki", "mikrogatunków")
@@ -86,7 +86,7 @@ export function Slide03Microgenres({
           {tone === "roast"
             ? getMicrogenresRoastSub(data, lang)
             : lang === "pl"
-            ? "Algorytm dalej próbuje zgadnąć, jaki masz gust. I dalej nie ma pojęcia."
+            ? "Gust nie mieści się w jednej szufladzie. Algorytm może próbować dalej."
             : "The algorithm still has no clue what your actual genre is."}
         </p>
       </div>
@@ -143,7 +143,7 @@ export function Slide03Microgenres({
               className="rounded-[24px] px-7 flex items-center font-sans text-[25px] leading-[1.34] font-semibold"
             >
               {lang === "pl"
-                ? /* TODO-PL */ "Scenes come from a built-in list of well-known artists. Whoever is not on it lands off the map, which says more about the list than about your taste."
+                ? "Sceny przypisujemy na podstawie listy rozpoznanych wykonawców. Jeśli kogoś na niej nie ma, nie trafia na mapę — to ograniczenie listy, nie gustu."
                 : "Scenes come from a built-in list of well-known artists. Whoever is not on it lands off the map, which says more about the list than about your taste."}
             </div>
           )}
@@ -174,7 +174,7 @@ export function Slide03Microgenres({
                 style={{ backgroundColor: theme.secondary, color: "#111216" }}
                 className="px-5 py-2 rounded-full font-display font-black text-[21px] shrink-0 whitespace-nowrap"
               >
-                {lang === "pl" ? `${whiplash.gap_min} min później` : `${whiplash.gap_min}m later`}
+                {lang === "pl" ? `${whiplash.gap_min} min później` : `${whiplash.gap_min}m later`}
               </span>
 
               <div className="flex-1 min-w-0 text-right">
