@@ -54,7 +54,7 @@ export const pl = {
     sub: "Wrzuć plik z Google Takeout i dostań 12 kart ze swojego roku: minuty, obsesje, pętle, archetyp. Wszystko liczy się w Twojej przeglądarce.",
     cta: "Zrób swoje podsumowanie",
     example: "Zobacz przykład",
-    privacy: "Historia nie opuszcza Twojej przeglądarki.",
+    privacy: "Plik z historią nie opuszcza Twojej przeglądarki.",
     how: "Jak to działa",
     howItems: [
       {

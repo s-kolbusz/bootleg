@@ -69,10 +69,16 @@ async function queryItunes(term: string, entity: "song" | "musicArtist" = "song"
   return data?.results?.[0] || null;
 }
 
-async function runPool<T>(items: T[], worker: (item: T, idx: number) => Promise<void>, concurrency = 4) {
+async function runPool<T>(
+  items: T[],
+  worker: (item: T, idx: number) => Promise<void>,
+  concurrency = 4,
+  signal?: AbortSignal
+) {
   let cursor = 0;
   const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
     while (cursor < items.length) {
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       const idx = cursor++;
       await worker(items[idx], idx);
     }
@@ -82,7 +88,8 @@ async function runPool<T>(items: T[], worker: (item: T, idx: number) => Promise<
 
 export async function enrichDatasetInBrowser(
   dataset: WrappedDataset,
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  signal?: AbortSignal
 ): Promise<WrappedDataset> {
   const clone: WrappedDataset = JSON.parse(JSON.stringify(dataset));
   const topTracks = clone.top_tracks.slice(0, 10);
@@ -132,7 +139,7 @@ export async function enrichDatasetInBrowser(
       }
     }
     bump();
-  });
+  }, 4, signal);
 
   await runPool(topArtists, async (art) => {
     if (art.image) artistImageMap.set(art.name, art.image);
@@ -155,7 +162,7 @@ export async function enrichDatasetInBrowser(
       }
     }
     bump();
-  });
+  }, 4, signal);
 
   // Genre fallback: artists our scene dictionary does not know get the iTunes genre.
   const fillGenre = (a: ArtistRecord | null | undefined) => {

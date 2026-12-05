@@ -72,16 +72,33 @@ export default function SetupFlow(props: Props) {
     window.scrollTo({ top: 0 });
   }, [screen]);
 
+  // The latest parsed session (owns a Worker). Disposed unless handed to the player.
+  const sessionRef = useRef<TakeoutSession | null>(null);
+  const releaseSession = () => {
+    sessionRef.current?.dispose();
+    sessionRef.current = null;
+    setResult(null);
+  };
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      sessionRef.current?.dispose();
+    },
+    []
+  );
+
   const start = async () => {
     if (!files.length) return;
+    releaseSession();
     const ac = new AbortController();
     abortRef.current = ac;
     setScreen("processing");
     setStage(files.some((f) => f.name.toLowerCase().endsWith(".zip")) ? "unzip" : "read");
     setPct(0.02);
     setEvents(null);
+    let session: TakeoutSession | null = null;
     try {
-      const session = await parseTakeout(files, {
+      session = await parseTakeout(files, {
         signal: ac.signal,
         onProgress: (p) => {
           setStage(p.stage === "done" ? "compute" : p.stage);
@@ -94,38 +111,50 @@ export default function SetupFlow(props: Props) {
         setStage("covers");
         const { enrichDatasetInBrowser } = await import("../lib/enrichDatasetBrowser");
         try {
-          dataset = await enrichDatasetInBrowser(dataset, (d, total) => setPct(0.85 + 0.15 * (d / Math.max(1, total))));
+          dataset = await enrichDatasetInBrowser(
+            dataset,
+            (d, total) => setPct(0.85 + 0.15 * (d / Math.max(1, total))),
+            ac.signal
+          );
         } catch {
-          /* covers are optional; carry on without them */
+          /* covers are optional; carry on without them (abort is checked below) */
         }
       }
       if (ac.signal.aborted) throw new TakeoutError("aborted");
       setStage("done");
       setPct(1);
       waiting.clear();
-      const r = { session, dataset };
-      setResult(r);
+      sessionRef.current = session;
+      setResult({ session, dataset });
       const months = session.info.coverage?.monthsInYear;
       setScreen(months !== undefined && months < 10 ? "warning" : "reveal");
     } catch (e) {
+      if (session && sessionRef.current !== session) session.dispose();
       const code = e instanceof TakeoutError ? e.code : "read-failed";
       if (code === "aborted") {
-        setScreen("upload");
+        if (abortRef.current === ac) setScreen("upload");
         return;
       }
       setErrorCode(code);
       setScreen("error");
     } finally {
-      abortRef.current = null;
+      if (abortRef.current === ac) abortRef.current = null;
     }
   };
 
   const cancel = () => {
     abortRef.current?.abort();
+    abortRef.current = null;
     setScreen("upload");
   };
 
+  const handOver = (r: SetupResult) => {
+    sessionRef.current = null; // the player owns it now
+    props.onDone(r);
+  };
+
   const back = () => {
+    if (screen === "warning") releaseSession();
     if (screen === "guide" || screen === "error" || screen === "warning") setScreen("upload");
     else props.onBack();
   };
@@ -195,11 +224,14 @@ export default function SetupFlow(props: Props) {
                 months={result.session.info.coverage?.monthsInYear ?? 0}
                 year={result.dataset.meta.year}
                 onContinue={() => setScreen("reveal")}
-                onAdd={() => setScreen("upload")}
+                onAdd={() => {
+                  releaseSession();
+                  setScreen("upload");
+                }}
               />
             )}
             {screen === "reveal" && result && (
-              <RevealScreen t={t} dataset={result.dataset} onDone={() => props.onDone(result)} />
+              <RevealScreen t={t} dataset={result.dataset} onDone={() => handOver(result)} />
             )}
           </motion.main>
         </AnimatePresence>

@@ -50,6 +50,8 @@ export function App() {
   const [blendPending, setBlendPending] = useState(() => readBlendCode() !== null);
   const [toast, setToast] = useState("");
   const pendingDemoOpen = useRef(false);
+  const sessionRef = useRef<TakeoutSession | null>(null);
+  sessionRef.current = result?.session ?? null;
 
   const { lang } = settings;
   const t = dict(lang);
@@ -85,6 +87,7 @@ export function App() {
       if (saved) {
         setHasSaved(true);
         setResult({ dataset: saved.dataset, isDemo: false, regularYtPlays: saved.regularYtPlays, session: null });
+        setSettings((st) => ({ ...st, includeRegularYt: saved.includeRegularYt ?? true }));
       }
       if (!comingBack) setView(saved ? "player" : "landing");
     });
@@ -131,15 +134,18 @@ export function App() {
     go("setup");
   };
 
-  const persist = (dataset: WrappedDataset, regularYtPlays: number) => {
-    saveResult({ dataset, regularYtPlays, savedAt: Date.now() });
+  const persist = (dataset: WrappedDataset, regularYtPlays: number, includeRegularYt: boolean) => {
+    saveResult({ dataset, regularYtPlays, includeRegularYt, savedAt: Date.now() });
     setHasSaved(true);
   };
 
+  const recomputeId = useRef(0);
   const toggleRegularYt = async (on: boolean) => {
     const current = result;
     const session = current?.session;
-    if (!current || !session || recomputing) return;
+    if (!current || !session) return;
+    const id = ++recomputeId.current;
+    const isCurrent = () => recomputeId.current === id && sessionRef.current === session;
     patchSettings({ includeRegularYt: on });
     setRecomputing(true);
     try {
@@ -148,12 +154,13 @@ export function App() {
         const { enrichDatasetInBrowser } = await import("./lib/enrichDatasetBrowser");
         ds = await enrichDatasetInBrowser(ds).catch(() => ds);
       }
-      setResult((r) => (r ? { ...r, dataset: ds } : r));
-      persist(ds, current.regularYtPlays);
+      if (!isCurrent()) return;
+      setResult((r) => (r && r.session === session ? { ...r, dataset: ds } : r));
+      persist(ds, current.regularYtPlays, on);
     } catch {
-      patchSettings({ includeRegularYt: !on });
+      if (isCurrent()) patchSettings({ includeRegularYt: !on });
     } finally {
-      setRecomputing(false);
+      if (recomputeId.current === id) setRecomputing(false);
     }
   };
 
@@ -197,7 +204,7 @@ export function App() {
           result?.session?.dispose();
           patchSettings({ includeRegularYt: true });
           setResult({ dataset, isDemo: false, regularYtPlays: session.info.regularYtPlays, session });
-          persist(dataset, session.info.regularYtPlays);
+          persist(dataset, session.info.regularYtPlays, true);
           go("player");
         }}
       />
@@ -211,7 +218,7 @@ export function App() {
         settings={settings}
         onSettings={patchSettings}
         regularYt={
-          result.isDemo
+          result.isDemo || !result.session
             ? null
             : {
                 plays: result.regularYtPlays,

@@ -22,6 +22,8 @@ export interface ShellSettings {
 export interface SavedResult {
   dataset: WrappedDataset;
   regularYtPlays: number;
+  /** Whether `dataset` includes music from regular YouTube (needed after a reload, when there is no session). */
+  includeRegularYt?: boolean;
   savedAt: number;
 }
 

@@ -42,7 +42,7 @@ export const en: Dict = {
     sub: "Drop in your Google Takeout file and get 12 cards about your year: minutes, obsessions, songs on repeat, your listener archetype. It all runs in your browser.",
     cta: "Make yours",
     example: "See an example",
-    privacy: "Your history never leaves your browser.",
+    privacy: "Your history file never leaves your browser.",
     how: "How it works",
     howItems: [
       {

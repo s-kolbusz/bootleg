@@ -206,7 +206,7 @@ export default function Player(props: PlayerProps) {
       else prev();
       return;
     }
-    if (dt < 260 && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+    if (dt < 200 && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       const r = e.currentTarget.getBoundingClientRect();
       if (e.clientX - r.left < r.width * 0.3) prev();
       else next();
@@ -219,6 +219,8 @@ export default function Player(props: PlayerProps) {
   };
 
   const cardW = 1080 * scale;
+  /** Desktop with Customize open: card and panel sit together in the middle. */
+  const grouped = wide && customizeOpen;
   const progressBar = (
     <div className="flex items-center gap-2" style={{ width: Math.max(cardW, 240) }}>
       <div
@@ -266,7 +268,7 @@ export default function Player(props: PlayerProps) {
       onPointerLeave={(e) => pointer.current && endPointer(e, true)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <CardFrame scale={scale} radius={wide ? 22 : 16} className="shadow-[0_30px_80px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.06)]">
+      <CardFrame scale={scale} radius={wide ? 22 : 16} className="shadow-[0_20px_50px_rgba(0,0,0,0.45),0_0_0_1px_rgba(255,255,255,0.06)]">
         <ErrorBoundary
           resetKey={`${idx}-${colorwayId}-${lang}-${tone}`}
           fallback={(reset) => (
@@ -378,12 +380,15 @@ export default function Player(props: PlayerProps) {
         )}
       </header>
 
-      <main className="relative z-10 flex-1 min-h-0 flex">
+      <main className={`relative z-10 flex-1 min-h-0 flex ${grouped ? "justify-center gap-2" : ""}`}>
         <section
           aria-roledescription="carousel"
           aria-label={t.brand.name}
-          className="flex-1 min-w-0 min-h-0 flex flex-col items-center px-3 lg:px-6 pb-3"
-          style={{ paddingBottom: customizeOpen && !wide ? 0 : "calc(env(safe-area-inset-bottom) + 12px)" }}
+          className={`${grouped ? "flex-none" : "flex-1"} min-w-0 min-h-0 flex flex-col items-center px-3 lg:px-6 pb-3`}
+          style={{
+            paddingBottom: customizeOpen && !wide ? 0 : "calc(env(safe-area-inset-bottom) + 12px)",
+            width: grouped ? Math.max(cardW, 360) + 200 : undefined,
+          }}
         >
           <div className="shrink-0 pt-1 pb-3">{progressBar}</div>
 
@@ -464,7 +469,7 @@ export default function Player(props: PlayerProps) {
             </div>
           </div>
 
-          {!(customizeOpen && !wide) && <div className="shrink-0 pt-3 w-full flex justify-center">{actionBar}</div>}
+          {!(customizeOpen && !wide) && <div className="relative z-10 shrink-0 pt-3 w-full flex justify-center">{actionBar}</div>}
 
           {customizeOpen && !wide && (
             <motion.div
@@ -486,7 +491,7 @@ export default function Player(props: PlayerProps) {
             initial={{ x: 24, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
-            className="shrink-0 w-[360px] mr-6 mb-6 bg-raised rounded-ui-l shadow-[inset_0_0_0_1px_var(--color-line),0_30px_80px_rgba(0,0,0,0.5)]"
+            className="shrink-0 w-[360px] self-start mt-[52px] max-h-[calc(100%-64px)] h-[620px] bg-raised rounded-ui-l shadow-[inset_0_0_0_1px_var(--color-line),0_30px_80px_rgba(0,0,0,0.5)]"
           >
             {customize}
           </motion.aside>
