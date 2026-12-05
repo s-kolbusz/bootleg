@@ -6,7 +6,7 @@ export function getIntroRoast(data: WrappedDataset, lang: Lang): string {
   const avgH = fmtDec(data.overview.avg_hours_per_active_day, lang);
   if (lang === "pl") {
     return days >= 250
-      ? `${days}\u00a0dni w roku i ${avgH}\u00a0godz. dziennie. Słuchawki błagały o litość, Ty dałeś głośniej.`
+      ? `${days}\u00a0dni w roku i ${avgH}\u00a0godz. dziennie. Słuchawki błagały o litość, a głośność i tak szła w górę.`
       : `${days}\u00a0dni i ${avgH}\u00a0godz. dziennie ze słuchawkami. Ktoś tu wyraźnie unika własnych myśli.`;
   }
   return days >= 250
@@ -30,15 +30,17 @@ export function getMicrogenresRoastSub(data: WrappedDataset, lang: Lang): string
   return `${ghost}% one-play artists. Even your algorithm gave up predicting you.`;
 }
 
+/** `year` is optional so existing callers keep compiling; without it the copy has no year. */
 export function getCitiesRoast(
   topCities: SoundCityRecord[],
-  lang: Lang
+  lang: Lang,
+  year?: number
 ): { headline: string; nightKicker: string } {
   if (lang === "pl") {
     const headline =
       topCities.length >= 2
         ? `Rano ${topCities[0].name_pl}, w nocy ucieczka do ${topCities[1].name_pl === "Berlin" ? "Berlina" : topCities[1].name_pl}`
-        : "Twoja mapa ucieczek 2026";
+        : `Twoja mapa ucieczek${year ? ` ${year}` : ""}`;
     return {
       headline,
       nightKicker: "NOCNA ZMIANA (23:00 - 05:00) · SEN JEST DLA SŁABYCH",
@@ -47,7 +49,9 @@ export function getCitiesRoast(
   const headline =
     topCities.length >= 2
       ? `Day job in ${topCities[0].name_en}, midnight escape to ${topCities[1].name_en}`
-      : "Your 2026 sound escapes";
+      : year
+        ? `Your ${year} sound escapes`
+        : "Your sound escapes";
   return {
     headline,
     nightKicker: "NIGHT SHIFT (11 PM - 5 AM) · SLEEP IS CANCELLED",
@@ -78,10 +82,10 @@ export function getTopArtistsRoast(lang: Lang): {
       eyebrow: "LUDZIE, KTÓRZY ZJEDLI TWÓJ CZAS",
       headline: "Piątka z zakazem opuszczania kolejki",
       roles: [
-        "Wziął głośnik w dzierżawę",
-        "Stały pasażer bez biletu",
-        "Nocny współlokator w słuchawkach",
-        "Zawsze wpycha się do kolejki",
+        "Głośnik w dzierżawie na stałe",
+        "Jazda na gapę bez końca",
+        "Nocna zmiana w słuchawkach",
+        "Zawsze poza kolejką",
         "Na doczepkę, ale zostaje",
       ],
     };
@@ -101,7 +105,7 @@ export function getTopArtistsRoast(lang: Lang): {
 
 export function getTopTracksRoastHeadline(lang: Lang): string {
   return lang === "pl"
-    ? "Pięć numerów, którymi torturowałeś głośnik"
+    ? "Pięć numerów, które zajechały głośnik"
     : "Five tracks you refused to let rest";
 }
 
@@ -147,7 +151,8 @@ export function getPersonalityRoast(
   };
 }
 
-export function getDiscoveriesRoast(lang: Lang): {
+/** `year` is optional so existing callers keep compiling; without it the copy has no year. */
+export function getDiscoveriesRoast(lang: Lang, year?: number): {
   headline: string;
   breakthroughsKicker: string;
   veteransKicker: string;
@@ -155,13 +160,13 @@ export function getDiscoveriesRoast(lang: Lang): {
   if (lang === "pl") {
     return {
       headline: "Świeże zauroczenia kontra stare nawyki",
-      breakthroughsKicker: "NOWI W 2026 · MIŁOŚĆ OD PIERWSZEGO KLIKU",
-      veteransKicker: "WETERANI · ZERO ROZWODU OD 5 LAT (2022 - 2026)",
+      breakthroughsKicker: `${year ? `NOWI W ${year}` : "NOWI W TYM ROKU"} · MIŁOŚĆ OD PIERWSZEGO KLIKU`,
+      veteransKicker: "WETERANI · CO NAJMNIEJ 3 LATA BEZ ROZWODU",
     };
   }
   return {
     headline: "New obsessions vs old habits",
-    breakthroughsKicker: "NEW IN 2026 · INSTANT OBSESSION",
-    veteransKicker: "5-YEAR VETERANS · ZERO BREAKUPS (2022 - 2026)",
+    breakthroughsKicker: `${year ? `NEW IN ${year}` : "NEW THIS YEAR"} · INSTANT OBSESSION`,
+    veteransKicker: "VETERANS · 3+ YEARS, ZERO BREAKUPS",
   };
 }

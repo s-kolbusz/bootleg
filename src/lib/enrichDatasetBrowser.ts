@@ -1,4 +1,4 @@
-import type { WrappedDataset } from "../types/wrapped";
+import type { ArtistRecord, MicrogenreRecord, WrappedDataset } from "../types/wrapped";
 
 interface ItunesResult {
   trackName?: string;
@@ -24,9 +24,13 @@ const GENRE_PL_MAP: Record<string, string> = {
   "latin": "Muzyka latynoska",
 };
 
+function genrePl(en: string): string {
+  return GENRE_PL_MAP[en.toLowerCase()] || en;
+}
+
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 2600): Promise<T | null> {
   const ac = new AbortController();
-  const timer = window.setTimeout(() => ac.abort(), timeoutMs);
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: ac.signal });
     if (!res.ok) return null;
@@ -34,13 +38,13 @@ async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 2600): Promise<T
   } catch {
     return null;
   } finally {
-    window.clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
 async function toSafeDataUrl(url: string, timeoutMs = 2600): Promise<string | null> {
   const ac = new AbortController();
-  const timer = window.setTimeout(() => ac.abort(), timeoutMs);
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: ac.signal, mode: "cors" });
     if (!res.ok) return null;
@@ -54,7 +58,7 @@ async function toSafeDataUrl(url: string, timeoutMs = 2600): Promise<string | nu
   } catch {
     return null;
   } finally {
-    window.clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
@@ -95,6 +99,8 @@ export async function enrichDatasetInBrowser(
   const artistImageMap = new Map<string, string>();
   const trackCoverMap = new Map<string, string>();
   const trackYearList: { year: number; plays: number; trackIdx: number }[] = [];
+  // iTunes genre per artist, used only where our offline scene list knows nothing
+  const artistGenreMap = new Map<string, string>();
 
   await runPool(topTracks, async (tr, idx) => {
     if (!tr.cover || !tr.year) {
@@ -108,9 +114,9 @@ export async function enrichDatasetInBrowser(
           }
         }
         if (hit.primaryGenreName) {
-          const gLow = hit.primaryGenreName.toLowerCase();
           tr.primary_genre_en = hit.primaryGenreName;
-          tr.primary_genre_pl = GENRE_PL_MAP[gLow] || hit.primaryGenreName;
+          tr.primary_genre_pl = genrePl(hit.primaryGenreName);
+          if (!artistGenreMap.has(tr.artist)) artistGenreMap.set(tr.artist, hit.primaryGenreName);
         }
         if (hit.artworkUrl100 && !tr.cover) {
           const hiRes = hit.artworkUrl100.replace(/100x100bb/, "400x400bb");
@@ -129,20 +135,18 @@ export async function enrichDatasetInBrowser(
   });
 
   await runPool(topArtists, async (art) => {
-    if (art.image) {
-      artistImageMap.set(art.name, art.image);
-      bump();
-      return;
-    }
-    const existing = artistImageMap.get(art.name);
-    if (existing) {
-      art.image = existing;
+    if (art.image) artistImageMap.set(art.name, art.image);
+    const existing = art.image || artistImageMap.get(art.name) || null;
+    if (existing) art.image = existing;
+    const needsGenre = !art.primary_genre_en && !artistGenreMap.has(art.name);
+    if (existing && !needsGenre) {
       bump();
       return;
     }
     const qTitle = art.top_track_title ? `${art.name} ${art.top_track_title}` : art.name;
     const hit = await queryItunes(qTitle, "song");
-    if (hit?.artworkUrl100) {
+    if (hit?.primaryGenreName && !artistGenreMap.has(art.name)) artistGenreMap.set(art.name, hit.primaryGenreName);
+    if (!existing && hit?.artworkUrl100) {
       const hiRes = hit.artworkUrl100.replace(/100x100bb/, "400x400bb");
       const dataUrl = await toSafeDataUrl(hiRes);
       if (dataUrl) {
@@ -152,6 +156,34 @@ export async function enrichDatasetInBrowser(
     }
     bump();
   });
+
+  // Genre fallback: artists our scene dictionary does not know get the iTunes genre.
+  const fillGenre = (a: ArtistRecord | null | undefined) => {
+    if (!a || a.primary_genre_en) return;
+    const g = artistGenreMap.get(a.name);
+    if (!g) return;
+    a.primary_genre_en = g;
+    a.primary_genre_pl = genrePl(g);
+    if (a.microgenres.length === 0) a.microgenres = [g];
+  };
+  for (const a of clone.top_artists) fillGenre(a);
+  for (const a of clone.breakthrough_artists) fillGenre(a);
+  for (const a of clone.veteran_artists) fillGenre(a);
+  for (const a of clone.obsessions.most_consistent) fillGenre(a);
+  for (const era of clone.eras) {
+    fillGenre(era.top_artist);
+    fillGenre(era.breakout_artist);
+  }
+  for (const slot of [clone.chronobiology.morning, clone.chronobiology.afternoon, clone.chronobiology.late_night]) {
+    fillGenre(slot.top_artist);
+  }
+  for (const t of clone.top_tracks) {
+    if (!t.primary_genre_en && artistGenreMap.has(t.artist)) {
+      t.primary_genre_en = artistGenreMap.get(t.artist)!;
+      t.primary_genre_pl = genrePl(t.primary_genre_en);
+    }
+  }
+  addGenreBuckets(clone, artistGenreMap);
 
   // Propagate fetched artwork across derived cards so all posters look rich
   for (const a of clone.top_artists) {
@@ -194,7 +226,7 @@ export async function enrichDatasetInBrowser(
     const weightedSum = trackYearList.reduce((s, x) => s + x.year * x.plays, 0);
     const totalW = trackYearList.reduce((s, x) => s + x.plays, 0) || 1;
     const meanYear = weightedSum / totalW;
-    const baseYear = clone.meta.year || 2026;
+    const baseYear = clone.meta.year;
     const age = Math.max(18, Math.min(68, Math.round(20 + Math.max(0, (baseYear - meanYear) * 1.5))));
     const freshDrops = trackYearList.filter((x) => x.year >= baseYear - 1).reduce((s, x) => s + x.plays, 0);
     const freshPct = Math.round((100 * freshDrops) / totalW);
@@ -204,12 +236,65 @@ export async function enrichDatasetInBrowser(
     clone.competitive.listening_age_basis_pl = `Śr. rok wydania Twoich hitów: ${Math.round(meanYear)} · ${freshPct}% premier ${baseYear - 1}-${String(baseYear).slice(-2)}`;
     clone.competitive.listening_age_basis_en = `Avg release year: ${Math.round(meanYear)} · ${freshPct}% ${baseYear - 1}-${String(baseYear).slice(-2)} drops`;
     clone.overview.fresh_2025_2026_pct = freshPct;
+    clone.overview.dated_tracks_count = trackYearList.length;
+    const byYear = [...trackYearList].sort((a, b) => a.year - b.year);
+    let acc = 0;
+    for (const x of byYear) {
+      acc += x.plays;
+      if (acc >= totalW / 2) {
+        clone.overview.median_release_year = x.year;
+        break;
+      }
+    }
 
-    const throwbacks = clone.top_tracks.filter((t) => t.year && t.year <= 2012);
+    const throwbacks = clone.top_tracks.filter((t) => t.year && t.year <= baseYear - 14);
     if (throwbacks.length > 0 && !clone.competitive.oldest_throwback) {
       clone.competitive.oldest_throwback = throwbacks[0];
     }
   }
 
   return clone;
+}
+
+/**
+ * Add one microgenre bucket per iTunes genre, built from top artists the scene
+ * dictionary could not place. Plays are the artists' plays this year.
+ */
+function addGenreBuckets(ds: WrappedDataset, artistGenre: Map<string, string>) {
+  const buckets = new Map<string, { plays: number; artists: ArtistRecord[] }>();
+  for (const a of ds.top_artists) {
+    const g = artistGenre.get(a.name);
+    if (!g || a.microgenres[0] !== g) continue; // only artists that got their genre from iTunes
+    const b = buckets.get(g) || { plays: 0, artists: [] };
+    b.plays += a.plays;
+    b.artists.push(a);
+    buckets.set(g, b);
+  }
+  if (buckets.size === 0) return;
+  const valid = Math.max(1, ds.overview.valid_plays);
+  const added: MicrogenreRecord[] = [...buckets.entries()].map(([g, b]) => ({
+    id: `genre-${g.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    label_pl: genrePl(g),
+    label_en: g,
+    desc_pl: b.artists.slice(0, 3).map((a) => a.name).join(", "),
+    desc_en: b.artists.slice(0, 3).map((a) => a.name).join(", "),
+    family: "itunes-genre",
+    plays: b.plays,
+    artist_count: b.artists.length,
+    share_pct: Math.round((1000 * b.plays) / valid) / 10,
+    tracks: 0,
+    top_artists: b.artists.slice(0, 4).map((a) => ({ name: a.name, image: a.image })),
+  }));
+  ds.microgenres = [...ds.microgenres, ...added].sort((a, b) => b.plays - a.plays);
+  ds.headline_scenes = ds.microgenres.slice(0, 5).map((m) => ({
+    id: m.id,
+    label_pl: m.label_pl,
+    label_en: m.label_en,
+    plays: m.plays,
+    share_pct: m.share_pct,
+  }));
+  ds.overview.total_microgenres = ds.microgenres.length;
+  ds.overview.multi_artist_scenes_count = ds.microgenres.filter((m) => (m.artist_count || 0) > 1).length;
+  const tagged = ds.microgenres.reduce((s, m) => s + m.plays, 0);
+  ds.overview.tagged_plays_pct = Math.min(100, Math.round((1000 * tagged) / valid) / 10);
 }
