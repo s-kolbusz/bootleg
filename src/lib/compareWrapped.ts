@@ -80,7 +80,7 @@ export function decodeWrappedBlendCode(rawInput: string): BlendProfile | null {
     let code = rawInput.trim();
     if (!code) return null;
     if (code.includes("blend=")) {
-      const m = code.match(/[?&]blend=([A-Za-z0-9\-_]+)/);
+      const m = code.match(/[?&#]blend=([A-Za-z0-9\-_]+)/);
       if (m) code = m[1];
     }
     const parsed = JSON.parse(fromBase64Url(code)) as BlendProfile;
@@ -208,10 +208,18 @@ export function computeBlendComparison(me: BlendProfile, friend: BlendProfile, l
       {
         labelPl: "Wiek muzyczny",
         labelEn: "Listening Age",
-        me: lang === "pl" ? `${me.listeningAge} lat` : `${me.listeningAge} yrs`,
-        friend: lang === "pl" ? `${friend.listeningAge} lat` : `${friend.listeningAge} yrs`,
+        me: me.listeningAge > 0 ? (lang === "pl" ? `${me.listeningAge} ${plYears(me.listeningAge)}` : `${me.listeningAge} yrs`) : "—",
+        friend: friend.listeningAge > 0 ? (lang === "pl" ? `${friend.listeningAge} ${plYears(friend.listeningAge)}` : `${friend.listeningAge} yrs`) : "—",
         winner: "tie",
       },
     ],
   };
+}
+
+/** "rok" / "lata" / "lat" (age 0 is shown as a dash by the caller). */
+function plYears(n: number): string {
+  if (n === 1) return "rok";
+  const m10 = n % 10;
+  const m100 = n % 100;
+  return m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14) ? "lata" : "lat";
 }

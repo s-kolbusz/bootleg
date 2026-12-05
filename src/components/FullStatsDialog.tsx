@@ -131,7 +131,8 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
       closedby="any"
       aria-labelledby="full-stats-title"
       onClose={onClose}
-      className="mt-auto mb-0 mx-auto w-full max-w-[780px] sm:m-auto sm:w-[min(94vw,780px)] max-h-[88dvh] rounded-t-[28px] sm:rounded-[28px] studio-surface text-[#f8f7f3] border border-white/15 p-0 overflow-hidden"
+      className="sheet"
+      style={{ ["--sheet-w" as string]: "780px" }}
     >
       <div
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -144,9 +145,9 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
         <div className="shrink-0 flex items-start justify-between gap-3 px-4 pt-3 pb-3.5 sm:px-6 sm:py-5 border-b border-white/[0.08]">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 id="full-stats-title" className="font-display text-lg sm:text-xl font-black tracking-tight">
-                {lang === "pl" ? "Pełne archiwum 2026" : "Full 2026 Breakdown"}
-              </h1>
+              <h2 id="full-stats-title" className="font-display text-lg sm:text-xl font-extrabold tracking-tight">
+                {lang === "pl" ? `Pełne statystyki ${data.meta.year}` : `Full stats for ${data.meta.year}`}
+              </h2>
               <button
                 type="button"
                 aria-expanded={infoOpen}
@@ -154,14 +155,14 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
                   infoOpen
                     ? "bg-white/15 border-white/25 text-white"
-                    : "bg-white/[0.05] border-white/10 text-[#b5b4c2] hover:text-white"
+                    : "bg-white/[0.05] border-white/10 text-muted hover:text-white"
                 }`}
               >
                 <Info size={13} weight="bold" aria-hidden="true" />
                 <span>{lang === "pl" ? "Jak liczymy?" : "Methodology"}</span>
               </button>
             </div>
-            <p className="text-xs text-[#b5b4c2] font-semibold mt-1 tabular-nums">
+            <p className="text-xs text-muted font-semibold mt-1 tabular-nums">
               {fmtNum(data.overview.valid_plays, lang)}{" "}
               {lang === "pl" ? plPlural(data.overview.valid_plays, "odsłuch", "odsłuchy", "odsłuchów") : "valid plays"} ·{" "}
               {fmtNum(data.overview.listened_minutes, lang)}&nbsp;min · {data.overview.total_microgenres}{" "}
@@ -190,7 +191,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
               transition={{ duration: 0.2, ease: EASE_OUT }}
               className="shrink-0 overflow-hidden border-b border-white/[0.08] bg-white/[0.03]"
             >
-              <p className="px-4 py-3 sm:px-6 text-xs text-[#c7c5d4] leading-relaxed">
+              <p className="px-4 py-3 sm:px-6 text-xs text-muted leading-relaxed">
                 {lang === "pl"
                   ? `Połączono YouTube Music (${fmtNum(data.overview.ytm_plays ?? data.overview.valid_plays, lang)} odsłuchów) oraz odfiltrowaną muzykę ze zwykłego YouTube (${fmtNum(data.overview.yt_music_plays ?? 0, lang)} teledysków, setów i kanałów Topic). Pominięto przewinięcia poniżej 10\u00a0s. Ponieważ Takeout nie zapisuje czasu trwania sesji i nadpisuje wpis przy cofnięciu utworu, ukryte pętle wykrywamy tam, gdzie odstęp do kolejnego odtworzenia jest wielokrotnością długości numeru.`
                   : `Combined YouTube Music (${fmtNum(data.overview.ytm_plays ?? data.overview.valid_plays, lang)} plays) plus verified music from regular YouTube (${fmtNum(data.overview.yt_music_plays ?? 0, lang)}). Skips <10s are excluded. Because Takeout omits session duration and overwrites single entries on rewinds, repeat loops are inferred where gaps match clean multiples of track length.`}
@@ -202,7 +203,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
         {/* Sliding Pill Tabs + Live Search */}
         <div className="shrink-0 px-4 py-3 sm:px-6 border-b border-white/[0.08] space-y-2.5">
           <div
-            className="flex items-center gap-1 p-1 rounded-2xl bg-black/40 border border-white/[0.08] overflow-x-auto studio-scroll"
+            className="flex items-center gap-1 p-1 rounded-ui-m bg-black/40 border border-white/[0.08] overflow-x-auto studio-scroll"
             role="tablist"
           >
             {tabs.map((item) => {
@@ -215,15 +216,15 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTab(item.id)}
-                  className={`relative flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
-                    active ? "text-white" : "text-[#9b9aad] hover:text-white"
+                  className={`relative flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-ui-s text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+                    active ? "text-white" : "text-muted hover:text-white"
                   }`}
                 >
                   {active && open && (
                     <motion.span
                       layoutId="stats-tab-indicator"
                       transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                      className="absolute inset-0 rounded-xl bg-[#ff1e42] shadow-[0_4px_16px_rgba(255,30,66,0.35)]"
+                      className="absolute inset-0 rounded-ui-s bg-white/[0.12]"
                     />
                   )}
                   <Icon size={14} weight={active ? "fill" : "bold"} className="relative z-10" aria-hidden="true" />
@@ -238,7 +239,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
               <MagnifyingGlass
                 size={15}
                 weight="bold"
-                className="absolute left-3.5 text-[#8d8c9e] pointer-events-none"
+                className="absolute left-3.5 text-muted pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -258,10 +259,10 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                     ? "Szukaj mikrogatunku lub artysty..."
                     : "Filter microgenres..."
                 }
-                className="w-full pl-9 pr-20 py-2 rounded-xl bg-black/45 border border-white/10 focus:border-[#ff1e42] focus:outline-none text-xs font-semibold text-white placeholder:text-[#7c7b8e] transition-colors"
+                className="w-full pl-9 pr-20 py-2 rounded-ui-s bg-black/45 border border-white/10 focus:border-accent focus:outline-none text-xs font-semibold text-white placeholder:text-[#7b7a86] transition-colors"
               />
               <div className="absolute right-2.5 flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[#7c7b8e] tabular-nums">{activeResultCount}</span>
+                <span className="text-[11px] font-bold text-muted tabular-nums">{activeResultCount}</span>
                 {query && (
                   <button
                     type="button"
@@ -282,7 +283,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
           {tab === "artists" && (
             <>
               {filteredArtists.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#8d8c9e]">
+                <div className="py-12 text-center text-xs text-muted">
                   {lang === "pl" ? "Brak wyników dla tego zapytania." : "No matching artists found."}
                 </div>
               ) : (
@@ -292,13 +293,13 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                   return (
                     <div
                       key={a.name}
-                      className="relative overflow-hidden rounded-2xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.07] px-3.5 py-2.5 transition-colors"
+                      className="relative overflow-hidden rounded-ui-m bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.07] px-3.5 py-2.5 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className={`font-display font-black text-xs w-6 text-right shrink-0 tabular-nums ${
-                              rankNum > 0 && rankNum <= 3 ? "text-[#ff4775]" : "text-[#8d8c9e]"
+                            className={`font-display font-extrabold text-xs w-6 text-right shrink-0 tabular-nums ${
+                              rankNum > 0 && rankNum <= 3 ? "text-ink" : "text-muted"
                             }`}
                           >
                             {a.rank}
@@ -311,27 +312,27 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                               className="w-10 h-10 rounded-full object-cover bg-white/10 shrink-0 ring-1 ring-white/15"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center font-display font-black text-xs text-white/70 shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center font-display font-extrabold text-xs text-white/70 shrink-0">
                               {a.name.slice(0, 2).toUpperCase()}
                             </div>
                           )}
                           <div className="min-w-0">
                             <div className="font-bold text-sm truncate text-white">{a.name}</div>
-                            <div className="text-xs text-[#9b9aad] truncate">
+                            <div className="text-xs text-muted truncate">
                               {lang === "pl" ? a.primary_genre_pl : a.primary_genre_en}
                             </div>
                           </div>
                         </div>
                         <div className="text-right text-xs shrink-0 tabular-nums">
                           <div className="font-extrabold text-white">{fmtNum(a.plays, lang)}x</div>
-                          <div className="text-[#9b9aad]">{a.hours}&nbsp;h</div>
+                          <div className="text-muted">{a.hours}&nbsp;h</div>
                         </div>
                       </div>
                       <div className="mt-2 h-1 w-full rounded-full bg-white/[0.05] overflow-hidden">
                         <div
                           style={{ width: `${pct}%` }}
                           className={`h-full rounded-full ${
-                            rankNum > 0 && rankNum <= 3 ? "bg-[#ff1e42]" : "bg-white/25"
+                            rankNum > 0 && rankNum <= 3 ? "bg-ink/80" : "bg-white/25"
                           }`}
                         />
                       </div>
@@ -345,9 +346,9 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
           {tab === "tracks" && (
             <>
               {(data.obsessions.detected_loops?.length ?? 0) > 0 && !normalizedQuery && (
-                <div className="mb-3 p-4 rounded-2xl bg-[#ff1e42]/10 border border-[#ff1e42]/30">
+                <div className="mb-3 p-4 rounded-ui-m bg-white/[0.04] border border-white/30">
                   <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-                    <span className="inline-flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#ff6b81]">
+                    <span className="inline-flex items-center gap-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-ink">
                       <Repeat size={14} weight="bold" aria-hidden="true" />
                       <span>{lang === "pl" ? "Wykryte sesje na zapętleniu" : "Detected Repeat-1 Sessions"}</span>
                     </span>
@@ -366,7 +367,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                         <span className="truncate font-semibold text-white">
                           {lp.artist} · {lp.title}
                         </span>
-                        <span className="shrink-0 text-[#b5b4c2] tabular-nums">
+                        <span className="shrink-0 text-muted tabular-nums">
                           <strong className="text-white">~{lp.estimated_plays}x</strong> ({lp.gap_sec}&nbsp;s /{" "}
                           {lp.duration_sec}&nbsp;s)
                         </span>
@@ -377,7 +378,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
               )}
 
               {filteredTracks.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#8d8c9e]">
+                <div className="py-12 text-center text-xs text-muted">
                   {lang === "pl" ? "Brak utworów pasujących do wyszukiwania." : "No matching tracks found."}
                 </div>
               ) : (
@@ -387,13 +388,13 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                   return (
                     <div
                       key={`${t.artist}-${t.title}`}
-                      className="rounded-2xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.07] px-3.5 py-2.5 transition-colors"
+                      className="rounded-ui-m bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.07] px-3.5 py-2.5 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className={`font-display font-black text-xs w-6 text-right shrink-0 tabular-nums ${
-                              rankNum > 0 && rankNum <= 3 ? "text-[#ff4775]" : "text-[#8d8c9e]"
+                            className={`font-display font-extrabold text-xs w-6 text-right shrink-0 tabular-nums ${
+                              rankNum > 0 && rankNum <= 3 ? "text-ink" : "text-muted"
                             }`}
                           >
                             {t.rank}
@@ -412,19 +413,19 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                           )}
                           <div className="min-w-0">
                             <div className="font-bold text-sm truncate text-white">{t.title}</div>
-                            <div className="text-xs text-[#9b9aad] truncate">{t.artist}</div>
+                            <div className="text-xs text-muted truncate">{t.artist}</div>
                           </div>
                         </div>
                         <div className="text-right text-xs shrink-0 tabular-nums">
                           <div className="font-extrabold text-white">{fmtNum(t.plays, lang)}x</div>
-                          <div className="text-[#9b9aad]">{fmtNum(t.minutes, lang)}&nbsp;min</div>
+                          <div className="text-muted">{fmtNum(t.minutes, lang)}&nbsp;min</div>
                         </div>
                       </div>
                       <div className="mt-2 h-1 w-full rounded-full bg-white/[0.05] overflow-hidden">
                         <div
                           style={{ width: `${pct}%` }}
                           className={`h-full rounded-full ${
-                            rankNum > 0 && rankNum <= 3 ? "bg-[#ff1e42]" : "bg-white/25"
+                            rankNum > 0 && rankNum <= 3 ? "bg-ink/80" : "bg-white/25"
                           }`}
                         />
                       </div>
@@ -438,7 +439,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
           {tab === "genres" && (
             <>
               {filteredGenres.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#8d8c9e]">
+                <div className="py-12 text-center text-xs text-muted">
                   {lang === "pl" ? "Brak mikrogatunków pasujących do hasła." : "No matching microgenres found."}
                 </div>
               ) : (
@@ -447,21 +448,21 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                   return (
                     <div
                       key={m.id}
-                      className="rounded-2xl bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.07] px-4 py-3 transition-colors"
+                      className="rounded-ui-m bg-white/[0.04] hover:bg-white/[0.06] border border-white/[0.07] px-4 py-3 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="font-bold text-sm truncate text-white">
-                            <span className="font-display text-xs text-[#ff6b81] mr-2 tabular-nums">#{i + 1}</span>
+                            <span className="font-display text-xs text-ink mr-2 tabular-nums">#{i + 1}</span>
                             {formatMicrogenreLabel(lang === "pl" ? m.label_pl : m.label_en)}
                           </div>
-                          <div className="text-xs text-[#9b9aad] mt-0.5 truncate">
+                          <div className="text-xs text-muted mt-0.5 truncate">
                             {m.top_artists.map((x) => x.name).join(", ")}
                           </div>
                         </div>
                         <div className="text-right text-xs shrink-0 tabular-nums">
                           <div className="font-extrabold text-white">{fmtNum(m.plays, lang)}x</div>
-                          <div className="text-[#9b9aad]">
+                          <div className="text-muted">
                             {m.tracks} {lang === "pl" ? "utw." : "tr."}
                           </div>
                         </div>
@@ -469,7 +470,7 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                       <div className="mt-2 h-1 w-full rounded-full bg-white/[0.05] overflow-hidden">
                         <div
                           style={{ width: `${pct}%` }}
-                          className={`h-full rounded-full ${i < 3 ? "bg-[#2ef2c9]" : "bg-white/25"}`}
+                          className={`h-full rounded-full ${i < 3 ? "bg-ink" : "bg-white/25"}`}
                         />
                       </div>
                     </div>
@@ -483,13 +484,13 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
             <div className="space-y-3">
               {/* Visual 12-month bar chart */}
               {data.monthly.length > 0 && (
-                <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-4">
+                <div className="rounded-ui-m bg-white/[0.04] border border-white/[0.08] p-4">
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="font-display text-xs font-extrabold uppercase tracking-wider text-[#b5b4c2]">
+                    <span className="font-display text-xs font-extrabold uppercase tracking-wider text-muted">
                       {lang === "pl" ? "Rytm roku (minuty miesięcznie)" : "Monthly listening minutes"}
                     </span>
                     {peakMonth && (
-                      <span className="text-[11px] font-bold text-[#ff6b81] tabular-nums">
+                      <span className="text-[11px] font-bold text-ink tabular-nums">
                         {lang === "pl" ? "Szczyt:" : "Peak:"} {peakMonth.month} ({fmtNum(peakMonth.minutes, lang)}&nbsp;min)
                       </span>
                     )}
@@ -506,13 +507,13 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                               title={`${m.month}: ${fmtNum(m.minutes, lang)} min`}
                               style={{ height: `${heightPct}%` }}
                               className={`w-full rounded-t-md transition-all ${
-                                isPeak ? "bg-[#ff1e42] shadow-[0_0_16px_rgba(255,30,66,0.45)]" : "bg-white/20 hover:bg-white/35"
+                                isPeak ? "bg-ink" : "bg-white/20 hover:bg-white/35"
                               }`}
                             />
                           </div>
                           <span
                             className={`font-display text-[10px] font-bold tabular-nums ${
-                              isPeak ? "text-[#ff6b81]" : "text-[#8d8c9e]"
+                              isPeak ? "text-ink" : "text-muted"
                             }`}
                           >
                             {shortMonth}
@@ -529,31 +530,31 @@ export function FullStatsDialog({ open, onClose, data, lang }: FullStatsDialogPr
                 return (
                   <div
                     key={m.month}
-                    className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border transition-colors ${
+                    className={`flex items-center justify-between gap-3 px-4 py-3 rounded-ui-m border transition-colors ${
                       isPeak
-                        ? "bg-[#ff1e42]/10 border-[#ff1e42]/35"
+                        ? "bg-white/[0.07] border-white/20"
                         : "bg-white/[0.04] border-white/[0.07]"
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-display text-xs text-[#ff6b81] font-extrabold tabular-nums">
+                        <span className="font-display text-xs text-ink font-extrabold tabular-nums">
                           {m.month}
                         </span>
                         {isPeak && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#ff1e42] text-white font-display text-[10px] font-black uppercase">
+                          <span className="px-2 py-0.5 rounded-full bg-ink text-bg font-display text-[10px] font-extrabold uppercase">
                             {lang === "pl" ? "Szczyt" : "Peak"}
                           </span>
                         )}
                       </div>
                       <div className="font-bold text-sm truncate mt-0.5 text-white">{m.top_artist}</div>
-                      <div className="text-xs text-[#9b9aad] truncate capitalize">
+                      <div className="text-xs text-muted truncate capitalize">
                         {lang === "pl" ? m.top_genre_pl : m.top_genre_en}
                       </div>
                     </div>
                     <div className="text-right text-xs shrink-0 tabular-nums">
                       <div className="font-extrabold text-white">{fmtNum(m.plays, lang)}x</div>
-                      <div className="text-[#9b9aad]">{fmtNum(m.minutes, lang)}&nbsp;min</div>
+                      <div className="text-muted">{fmtNum(m.minutes, lang)}&nbsp;min</div>
                     </div>
                   </div>
                 );

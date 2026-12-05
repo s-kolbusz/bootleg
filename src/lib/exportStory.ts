@@ -1,5 +1,4 @@
 import { getFontEmbedCSS, toPng } from "html-to-image";
-import JSZip from "jszip";
 
 let fontCssCache: string | null = null;
 
@@ -74,7 +73,8 @@ export async function exportSelectedSlidesToFiles(
   captureSlideByIndex: (idx: number) => Promise<string>,
   lang: string,
   onProgress?: (current: number, total: number) => void,
-  formatSuffix = "9x16"
+  formatSuffix = "9x16",
+  prefix = "cards"
 ): Promise<File[]> {
   const files: File[] = [];
   for (let pos = 0; pos < indices.length; pos++) {
@@ -84,7 +84,7 @@ export async function exportSelectedSlidesToFiles(
     const blob = await dataUrlToBlob(dataUrl);
     const num = String(idx + 1).padStart(2, "0");
     files.push(
-      new File([blob], `ytm-wrapped-2026-${num}-${slideIds[idx]}-${lang}-${formatSuffix}.png`, {
+      new File([blob], `${prefix}-${num}-${slideIds[idx]}-${lang}-${formatSuffix}.png`, {
         type: "image/png",
       })
     );
@@ -98,10 +98,12 @@ export async function exportSelectedSlidesToZip(
   captureSlideByIndex: (idx: number) => Promise<string>,
   lang: string,
   onProgress?: (current: number, total: number) => void,
-  formatSuffix = "9x16"
+  formatSuffix = "9x16",
+  prefix = "cards"
 ) {
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
-  const folder = zip.folder(`yt-music-wrapped-2026-${lang}-${formatSuffix}`);
+  const folder = zip.folder(`${prefix}-${lang}-${formatSuffix}`);
   if (!folder) throw new Error("Failed to create zip folder");
 
   for (let pos = 0; pos < indices.length; pos++) {
@@ -117,24 +119,9 @@ export async function exportSelectedSlidesToZip(
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `yt-music-wrapped-2026-${lang}-${formatSuffix}.zip`;
+  link.download = `${prefix}-${lang}-${formatSuffix}.zip`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
-
-export async function exportSlidesToZip(
-  slideIds: string[],
-  captureSlideByIndex: (idx: number) => Promise<string>,
-  lang: string,
-  onProgress?: (current: number, total: number) => void
-) {
-  return exportSelectedSlidesToZip(
-    slideIds.map((_, i) => i),
-    slideIds,
-    captureSlideByIndex,
-    lang,
-    onProgress
-  );
 }

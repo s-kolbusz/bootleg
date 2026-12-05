@@ -1,344 +1,230 @@
-import {
-  ArrowRight,
-  Compass,
-  GithubLogo,
-  Globe,
-  InstagramLogo,
-  Play,
-  Users,
-} from "@phosphor-icons/react";
-import { motion } from "motion/react";
-import type { Lang } from "../types/wrapped";
-import { YtMusicDisc } from "./StoryCanvas";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, CaretDown, Compass, GithubLogo, Globe, InstagramLogo } from "@phosphor-icons/react";
+import { useReducedMotion } from "motion/react";
+import { renderSlideContent } from "../cards/slideRegistry";
+import { dict } from "../i18n";
+import { resolveSlidePalette } from "../theme/colorways";
+import type { Lang, WrappedDataset } from "../types/wrapped";
+import { StoryCanvas } from "./StoryCanvas";
+import { CardFrame } from "./shell/CardFrame";
+import { LangSwitch } from "./shell/LangSwitch";
+import { Wordmark } from "./shell/Wordmark";
 
 export const AUTHOR_LINKS = [
-  {
-    id: "kolbusz",
-    label: "kolbusz.xyz",
-    href: "https://kolbusz.xyz",
-    icon: Globe,
-  },
-  {
-    id: "podhale",
-    label: "stronypodhale.pl",
-    href: "https://stronypodhale.pl",
-    icon: Compass,
-  },
-  {
-    id: "github",
-    label: "GitHub",
-    href: "https://github.com/s-kolbusz",
-    icon: GithubLogo,
-  },
-  {
-    id: "instagram",
-    label: "Instagram",
-    href: "https://instagram.com/hunterofhope",
-    icon: InstagramLogo,
-  },
+  { id: "kolbusz", label: "kolbusz.xyz", href: "https://kolbusz.xyz", icon: Globe },
+  { id: "podhale", label: "stronypodhale.pl", href: "https://stronypodhale.pl", icon: Compass },
+  { id: "github", label: "GitHub", href: "https://github.com/s-kolbusz", icon: GithubLogo },
+  { id: "instagram", label: "Instagram", href: "https://instagram.com/hunterofhope", icon: InstagramLogo },
 ] as const;
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+/** Cards shown in the live demo: minutes, #1 artist (quiz already revealed), summary. */
+const DEMO_SLIDES = [1, 5, 11];
+const CYCLE_MS = 4200;
 
 interface LandingViewProps {
   lang: Lang;
   onChangeLang: (l: Lang) => void;
+  demo: WrappedDataset | null;
+  hasSaved: boolean;
   hasBlendInvite: boolean;
+  onResume: () => void;
   onStartSetup: () => void;
-  onOpenDemo: () => void;
+  onOpenDemo: (slide?: number) => void;
 }
 
-export function LandingView({
-  lang,
-  onChangeLang,
-  hasBlendInvite,
-  onStartSetup,
-  onOpenDemo,
-}: LandingViewProps) {
-  const pillars = [
-    {
-      index: "01",
-      titlePl: "Zero wysyłania",
-      titleEn: "100% browser-only",
-      descPl: "Parsowanie pliku .ZIP działa wyłącznie w pamięci przeglądarki.",
-      descEn: "Takeout history stays strictly inside your browser session.",
-    },
-    {
-      index: "02",
-      titlePl: "YT Music + YouTube",
-      titleEn: "YT Music + YouTube",
-      descPl: "Łączy streamy audio z teledyskami, setami DJ-skimi i ukrytymi pętlami.",
-      descEn: "Combines audio plays with music videos, DJ sets, and loops.",
-    },
-    {
-      index: "03",
-      titlePl: "9:16, 4:5 i Blend",
-      titleEn: "9:16, 4:5 & Blend",
-      descPl: "Eksport pod Instagram Stories i karuzelę oraz porównanie ze znajomymi.",
-      descEn: "Ready for IG Stories or feed carousels plus friend comparisons.",
-    },
-  ];
+function useCardScale() {
+  const pick = () => (window.innerWidth >= 1024 ? 0.3 : window.innerWidth >= 640 ? 0.27 : 0.24);
+  const [s, setS] = useState(pick);
+  useEffect(() => {
+    const on = () => setS(pick());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return s;
+}
+
+function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | null; onOpen: (slide: number) => void }) {
+  const t = dict(lang);
+  const reduced = useReducedMotion();
+  const scale = useCardScale();
+  const [active, setActive] = useState(0);
+  const [hold, setHold] = useState(false);
+  const [userPicked, setUserPicked] = useState(false);
+
+  useEffect(() => {
+    if (reduced || hold || userPicked || !demo) return;
+    const h = window.setInterval(() => {
+      if (!document.hidden) setActive((a) => (a + 1) % DEMO_SLIDES.length);
+    }, CYCLE_MS);
+    return () => window.clearInterval(h);
+  }, [reduced, hold, userPicked, demo]);
+
+  const cards = useMemo(() => {
+    if (!demo) return null;
+    return DEMO_SLIDES.map((idx) => {
+      const theme = resolveSlidePalette("wrapped-mix", idx);
+      const s = renderSlideContent(idx, demo, theme, lang, { isExport: true, tone: "roast" });
+      return { idx, theme, s };
+    });
+  }, [demo, lang]);
+
+  const w = 1080 * scale;
+  return (
+    <figure
+      className="flex flex-col items-center gap-4"
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={() => setHold(false)}
+    >
+      <button
+        type="button"
+        onClick={() => onOpen(DEMO_SLIDES[active])}
+        aria-label={t.landing.example}
+        className="relative block text-left rounded-[18px] cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-1"
+        style={{ width: w, height: 1920 * scale }}
+      >
+        {cards ? (
+          cards.map(({ idx, theme, s }, i) => (
+            <div
+              key={idx}
+              aria-hidden={i !== active}
+              className="absolute inset-0 transition-opacity duration-500 ease-out"
+              style={{ opacity: i === active ? 1 : 0 }}
+            >
+              <CardFrame scale={scale} radius={18} className="shadow-[0_40px_90px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.06)]">
+                <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={12} backdrop={s.backdrop}>
+                  {s.content}
+                </StoryCanvas>
+              </CardFrame>
+            </div>
+          ))
+        ) : (
+          <div className="absolute inset-0 rounded-[18px] bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]" />
+        )}
+      </button>
+      <figcaption className="flex items-center gap-3 text-[13px] text-muted">
+        <span>{t.landing.demoCaption}</span>
+        <span className="flex items-center" role="group" aria-label={t.player.cards}>
+          {DEMO_SLIDES.map((idx, i) => (
+            <button
+              key={idx}
+              type="button"
+              aria-label={t.landing.demoPick(idx + 1, t.slideTitles[idx])}
+              aria-pressed={i === active}
+              onClick={() => {
+                setActive(i);
+                setUserPicked(true);
+              }}
+              className="w-7 h-7 grid place-items-center cursor-pointer rounded-full"
+            >
+              <span className={`block h-1.5 rounded-full transition-all duration-300 ${i === active ? "w-4 bg-ink" : "w-1.5 bg-white/30"}`} />
+            </button>
+          ))}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function LandingView(p: LandingViewProps) {
+  const { lang } = p;
+  const t = dict(lang);
+  const [howOpen, setHowOpen] = useState(false);
 
   return (
     <div
-      style={{
-        paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
-      className="min-h-[100dvh] w-full bg-[#09090d] text-[#f8f7f3] flex flex-col overflow-x-clip relative"
+      className="min-h-[100dvh] w-full bg-bg text-ink flex flex-col overflow-x-clip"
+      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {/* Header */}
-      <motion.header
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32, ease: EASE_OUT }}
-        className="relative z-10 w-full max-w-[1200px] mx-auto px-4 sm:px-8 py-4 sm:py-6 flex items-center justify-between gap-3"
-      >
-        <div className="flex items-center gap-2.5">
-          <YtMusicDisc fill="#FF1E42" size={32} />
-          <span className="font-display font-black text-base sm:text-lg tracking-tight">
-            YouTube Music Wrapped 2026
-          </span>
-        </div>
+      <header className="w-full max-w-[1160px] mx-auto h-16 sm:h-20 px-5 sm:px-8 flex items-center justify-between">
+        <Wordmark />
+        <LangSwitch lang={lang} onChange={p.onChangeLang} />
+      </header>
 
-        <div
-          role="group"
-          aria-label={lang === "pl" ? "Język" : "Language"}
-          className="flex items-center rounded-full bg-white/[0.06] p-0.5 border border-white/10"
-        >
-          {(["pl", "en"] as const).map((code) => (
-            <button
-              key={code}
-              type="button"
-              aria-pressed={lang === code}
-              onClick={() => onChangeLang(code)}
-              className={`px-3 py-1 rounded-full font-display text-xs font-extrabold uppercase transition-colors active:scale-95 cursor-pointer ${
-                lang === code ? "bg-white text-[#09090d]" : "text-[#b5b4c2] hover:text-white"
-              }`}
-            >
-              {code}
-            </button>
-          ))}
-        </div>
-      </motion.header>
-
-      {/* Main Hero */}
-      <main className="relative z-10 flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-8 py-4 sm:py-10 flex flex-col lg:grid lg:grid-cols-12 items-center gap-10 lg:gap-12">
-        <div className="lg:col-span-7 flex flex-col items-start">
-          {hasBlendInvite && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.34, ease: EASE_OUT }}
-              className="mb-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#ff1e42]/15 border border-[#ff1e42]/40 text-xs font-bold text-[#ff9aa8]"
-            >
-              <Users size={15} weight="bold" aria-hidden="true" />
-              <span>
-                {lang === "pl"
-                  ? "Znajomy wysłał Ci porównanie gustów! Wgraj swoje dane lub wejdź do podsumowania."
-                  : "A friend sent you a Taste Blend invite! Upload your Takeout or open demo."}
-              </span>
-            </motion.div>
+      <main className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-6 sm:pt-10 lg:pt-6 pb-16 grid lg:grid-cols-[minmax(0,1fr)_auto] gap-14 lg:gap-20 items-center">
+        <div className="max-w-[660px]">
+          {p.hasBlendInvite && (
+            <p className="mb-6 text-[15px] leading-snug text-ink border-l-2 border-ink/60 pl-3">{t.landing.blendInvite}</p>
           )}
 
-          {/* Minimal editorial eyebrow */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.34, delay: 0.04, ease: EASE_OUT }}
-            className="inline-flex items-center gap-2.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.14em] text-[#b5b4c2]"
-          >
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ff1e42] opacity-70" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ff1e42]" />
-            </span>
-            <span>{lang === "pl" ? "WYDANIE 2026 · YT MUSIC + YOUTUBE" : "2026 EDITION · YT MUSIC + YOUTUBE"}</span>
-          </motion.div>
+          <h1 className="font-display font-black text-[42px] sm:text-[60px] lg:text-[64px] leading-[1] tracking-[-0.035em]">
+            <span className="block">{t.landing.titleA}</span>
+            <span className="block text-muted">{t.landing.titleB}</span>
+          </h1>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.09, ease: EASE_OUT }}
-            className="font-display font-black text-4xl sm:text-6xl leading-[0.95] tracking-[-0.035em] mt-4"
-          >
-            {lang === "pl"
-              ? "Oficjalne podsumowanie YT Music znów zawiodło?"
-              : "Official YT Music Recap felt half-baked?"}
-          </motion.h1>
+          <p className="mt-6 text-[17px] sm:text-[19px] leading-relaxed text-ink/85 max-w-[540px]">{t.landing.sub}</p>
 
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.14, ease: EASE_OUT }}
-            className="font-sans text-base sm:text-xl font-medium text-[#b5b4c2] leading-relaxed mt-4 max-w-[590px]"
-          >
-            {lang === "pl"
-              ? "Zrób własne Wrapped z pliku Google Takeout: prawdziwe minuty z YT Music i YouTube, ukryte pętle, wiek muzyczny, archetyp i szybki eksport prosto na Instagram."
-              : "Build your real Wrapped from Google Takeout: combined YT Music & YouTube plays, repeat loops, listening age, music archetype, and 1-tap Instagram export."}
-          </motion.p>
+          <div className="mt-9 flex flex-col sm:flex-row gap-2.5">
+            <button type="button" className="btn btn-primary !min-h-[52px] !px-6 !text-[16px]" onClick={p.onStartSetup}>
+              <span>{t.landing.cta}</span>
+              <ArrowRight size={20} aria-hidden="true" />
+            </button>
+            <button type="button" className="btn btn-quiet !min-h-[52px] !px-6 !text-[16px]" onClick={() => p.onOpenDemo()}>
+              {t.landing.example}
+            </button>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.19, ease: EASE_OUT }}
-            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto mt-7"
-          >
-            <motion.button
+          {p.hasSaved && (
+            <p className="mt-5 text-[15px] text-muted">
+              {t.landing.resume}{" "}
+              <button type="button" onClick={p.onResume} className="link-quiet font-semibold cursor-pointer">
+                {t.landing.resumeCta}
+              </button>
+            </p>
+          )}
+
+          <div className="mt-7 text-[15px]">
+            <span className="text-muted">{t.landing.privacy} </span>
+            <button
               type="button"
-              onClick={onStartSetup}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center justify-center gap-2.5 px-7 min-h-[52px] rounded-full bg-[#ff1e42] hover:bg-[#e5193a] text-white font-display font-extrabold text-base transition-colors shadow-[0_12px_36px_rgba(255,30,66,0.35)] cursor-pointer"
+              aria-expanded={howOpen}
+              aria-controls="how-it-works"
+              onClick={() => setHowOpen((v) => !v)}
+              className="inline-flex items-center gap-1 font-semibold link-quiet cursor-pointer min-h-[44px]"
             >
-              <span>{lang === "pl" ? "Zrób własne Wrapped" : "Build Your Wrapped"}</span>
-              <ArrowRight size={19} weight="bold" aria-hidden="true" />
-            </motion.button>
-
-            <motion.button
-              type="button"
-              onClick={onOpenDemo}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center justify-center gap-2 px-6 min-h-[52px] rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/12 text-white font-display font-bold text-base transition-colors cursor-pointer"
+              {t.landing.how}
+              <CaretDown size={14} aria-hidden="true" className={`transition-transform duration-200 ${howOpen ? "rotate-180" : ""}`} />
+            </button>
+            <div
+              id="how-it-works"
+              hidden={!howOpen}
+              className="mt-3 grid sm:grid-cols-2 gap-x-8 gap-y-5 max-w-[600px] pt-4 border-t border-line"
             >
-              <Play size={16} weight="fill" aria-hidden="true" />
-              <span>{lang === "pl" ? "Zobacz gotowy przykład" : "Preview Demo"}</span>
-            </motion.button>
-          </motion.div>
-
-          {/* Hairline-divided editorial ledger instead of 3 boxed cards */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.42, delay: 0.25, ease: EASE_OUT }}
-            className="w-full mt-9 rounded-2xl bg-white/[0.025] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/10"
-          >
-            {pillars.map((item) => (
-              <div key={item.index} className="p-4 sm:px-5 sm:py-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display font-black text-sm text-white">
-                    {lang === "pl" ? item.titlePl : item.titleEn}
-                  </span>
-                  <span className="font-display text-[11px] font-black text-[#ff4775] tabular-nums">
-                    {item.index}
-                  </span>
+              {t.landing.howItems.map((it) => (
+                <div key={it.t}>
+                  <h2 className="font-display font-bold text-[15px]">{it.t}</h2>
+                  <p className="mt-1 text-[14px] leading-relaxed text-muted">{it.d}</p>
                 </div>
-                <p className="text-xs text-[#9b9aad] mt-1.5 leading-relaxed">
-                  {lang === "pl" ? item.descPl : item.descEn}
-                </p>
-              </div>
-            ))}
-          </motion.div>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Visual Showcase Stack with focused studio spotlight */}
-        <div className="lg:col-span-5 w-full flex items-center justify-center py-2 relative">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute w-[340px] h-[340px] rounded-full bg-[#ff1e42]/16 blur-[110px]"
-          />
-
-          <div className="relative w-[300px] sm:w-[340px] h-[440px] sm:h-[490px]">
-            {/* Back Card Left */}
-            <motion.div
-              initial={{ opacity: 0, y: 24, rotate: -10, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, rotate: -6, scale: 1 }}
-              whileHover={{ y: -6, rotate: -7 }}
-              transition={{ duration: 0.48, delay: 0.18, ease: EASE_OUT }}
-              className="absolute left-0 top-8 w-[210px] sm:w-[230px] h-[360px] sm:h-[400px] rounded-[28px] bg-[#161524] border border-white/15 p-5 shadow-2xl flex flex-col justify-between"
-            >
-              <div>
-                <span className="inline-block px-3 py-1 rounded-full bg-[#2ef2c9] text-[#111216] font-display text-[10px] font-black uppercase tracking-wider">
-                  {lang === "pl" ? "WIEK MUZYCZNY" : "LISTENING AGE"}
-                </span>
-                <div className="font-display font-black text-5xl mt-4 tabular-nums">24</div>
-                <div className="font-sans text-xs font-bold text-[#b5b4c2] mt-1">
-                  {lang === "pl" ? "lata (57% premier 2025-26)" : "years (57% 2025-26 drops)"}
-                </div>
-              </div>
-              <div className="rounded-2xl bg-white/[0.06] p-3 text-xs font-semibold text-white/85">
-                {lang === "pl" ? "260 wykrytych mikrogatunków" : "260 detected microgenres"}
-              </div>
-            </motion.div>
-
-            {/* Front Hero Preview Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 26, rotate: 7, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, rotate: 3, scale: 1 }}
-              whileHover={{ y: -6, rotate: 2 }}
-              transition={{ duration: 0.5, delay: 0.24, ease: EASE_OUT }}
-              className="absolute right-0 top-0 w-[235px] sm:w-[260px] h-[400px] sm:h-[445px] rounded-[30px] bg-gradient-to-br from-[#ff1e42] via-[#d91235] to-[#790922] text-white p-6 shadow-[0_28px_70px_rgba(255,30,66,0.35)] border border-white/25 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-[11px] font-black uppercase tracking-widest opacity-90">
-                    2026 WRAPPED
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-black/25 font-display text-[10px] font-black">
-                    ENLM
-                  </span>
-                </div>
-                <div className="font-display font-black text-6xl tracking-tight mt-4 tabular-nums">
-                  53&nbsp;243
-                </div>
-                <div className="text-xs font-bold uppercase tracking-wider opacity-90">
-                  {lang === "pl" ? "minut z muzyką" : "minutes listened"}
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                <div className="rounded-2xl bg-black/25 backdrop-blur-sm p-3.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-white/75">
-                    {lang === "pl" ? "ARCHETYP" : "ARCHETYPE"}
-                  </div>
-                  <div className="font-display font-black text-lg leading-tight mt-1">
-                    {lang === "pl" ? "Koneser Jednej Randki" : "Serial Artist Ghoster"}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-white text-[#111216] px-4 py-2.5 font-display font-extrabold text-xs text-center">
-                  {lang === "pl" ? "Gotowe na Instagram 9:16" : "9:16 Instagram Ready"}
-                </div>
-              </div>
-            </motion.div>
-          </div>
+        <div className="justify-self-center">
+          <LiveDemo lang={lang} demo={p.demo} onOpen={(s) => p.onOpenDemo(s)} />
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 w-full max-w-[1200px] mx-auto px-4 sm:px-8 py-6 mt-4 border-t border-white/10">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <div className="font-display font-extrabold text-sm text-white">
-              Sebastian Kolbusz · 2026
-            </div>
-            <p className="text-xs text-[#9b9aad]">
-              {lang === "pl"
-                ? "Niezależny generator podsumowania YouTube Music & YouTube. Działa lokalnie w przeglądarce."
-                : "Independent YouTube Music & YouTube Wrapped generator. Runs locally in your browser."}
-            </p>
-          </div>
-
-          <nav
-            aria-label={lang === "pl" ? "Linki autora" : "Author links"}
-            className="flex flex-wrap items-center gap-2"
-          >
-            {AUTHOR_LINKS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/10 text-xs font-bold text-[#e6e4f0] hover:text-white transition-all active:scale-[0.97]"
-                >
-                  <Icon size={15} weight="bold" className="text-[#ff4775]" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </a>
-              );
-            })}
-          </nav>
+      <footer className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 py-8 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="text-[13px] leading-relaxed text-muted">
+          <p className="text-ink font-semibold">{t.landing.footerAuthor}</p>
+          <p>{t.brand.disclaimer}</p>
         </div>
+        <nav aria-label={t.landing.footerLinks} className="flex flex-wrap gap-x-5 gap-y-1">
+          {AUTHOR_LINKS.map(({ id, label, href, icon: I }) => (
+            <a
+              key={id}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-[14px] font-semibold text-muted hover:text-ink transition-colors"
+            >
+              <I size={18} aria-hidden="true" />
+              {label}
+            </a>
+          ))}
+        </nav>
       </footer>
     </div>
   );

@@ -1,40 +1,61 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 @theme {
   --font-display: "Outfit", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-}
 
-:root {
-  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Shell tokens. The cards bring their own palette; the shell stays neutral. */
+  --color-bg: #08080b;
+  --color-raised: #111116;
+  --color-raised-2: #18181f;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-line-strong: rgba(255, 255, 255, 0.16);
+  --color-ink: #f5f4f0;
+  --color-muted: #a3a2ae; /* 7.6:1 on bg, 7.1:1 on raised */
+  --color-accent: #ff1e42; /* primary button, focus ring, progress. Nothing else. */
+  --color-accent-press: #e0102f;
+
+  --radius-ui-s: 10px;
+  --radius-ui-m: 16px;
+  --radius-ui-l: 24px;
+
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 html {
   margin: 0;
   padding: 0;
-  background-color: #09090d;
-  color: #f8f7f3;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   overflow-x: clip;
-  scrollbar-gutter: stable;
   overflow-wrap: break-word;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: #09090d;
-  color: #f8f7f3;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   overflow-x: clip;
-  overflow-wrap: break-word;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
+::selection {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+/* Card stage on touch devices: no callout, no text selection, horizontal swipes are ours. */
 .touch-story {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -42,106 +63,270 @@ body {
   touch-action: pan-y;
 }
 
-/* Studio surface: refined charcoal glass with hairline specular top highlight */
-.studio-surface {
-  background: rgba(16, 16, 22, 0.92);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 80px rgba(0, 0, 0, 0.72);
+/* ---------- Shell primitives ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 9999px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    transform 120ms var(--ease-out-expo),
+    opacity 140ms ease;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+.btn-primary:disabled {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.08);
+  color: #7b7a86;
+}
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-press);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-ink);
+  }
+}
+.btn-quiet {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-muted);
+}
+.btn-icon {
+  width: 44px;
+  padding: 0;
 }
 
-/* Thin subtle dark scrollbars for modals and lists */
+.link-quiet {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.28);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 140ms ease;
+}
+.link-quiet:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Segmented control */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.seg > button {
+  min-height: 38px;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.seg > button[aria-pressed="true"],
+.seg > button[aria-checked="true"] {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
+.seg > button:not([aria-pressed="true"]):not([aria-checked="true"]):hover {
+  color: var(--color-ink);
+}
+
+/* Switch */
+.switch-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 180ms ease;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #fff;
+  transition: transform 220ms var(--ease-drawer);
+}
+[aria-checked="true"] > .switch-track {
+  background: var(--color-ink);
+}
+[aria-checked="true"] > .switch-track::after {
+  transform: translateX(18px);
+  background: var(--color-bg);
+}
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-ui-s);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: box-shadow 140ms ease;
+}
+.field::placeholder {
+  color: #7b7a86;
+}
+.field:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin scrollbars for sheets and lists */
 .studio-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
-.studio-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.studio-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.studio-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 9999px;
-}
-.studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
 
-/* Native HTMLDialogElement open/close motion with @starting-style */
-dialog:modal {
+/* ---------- Sheets (native <dialog>: focus trap, Escape and inert come for free) ---------- */
+
+dialog.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-ui-l) var(--radius-ui-l) 0 0;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 -1px 0 var(--color-line);
   overscroll-behavior: contain;
-  opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(100%);
   transition:
-    opacity 220ms var(--ease-drawer),
     transform 260ms var(--ease-drawer),
     overlay 260ms allow-discrete,
     display 260ms allow-discrete;
 }
-
-dialog[open]:modal {
-  opacity: 1;
+dialog.sheet[open] {
   transform: translateY(0);
 }
-
 @starting-style {
-  dialog[open]:modal {
-    opacity: 0;
-    transform: translateY(24px);
+  dialog.sheet[open] {
+    transform: translateY(100%);
   }
 }
-
 @media (min-width: 640px) {
-  dialog:modal {
-    transform: scale(0.96) translateY(8px);
+  dialog.sheet {
+    margin: auto;
+    width: min(92vw, var(--sheet-w, 560px));
+    max-width: none;
+    border-radius: var(--radius-ui-l);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 30px 80px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+    transition:
+      opacity 200ms var(--ease-drawer),
+      transform 260ms var(--ease-drawer),
+      overlay 260ms allow-discrete,
+      display 260ms allow-discrete;
   }
-  dialog[open]:modal {
-    transform: scale(1) translateY(0);
+  dialog.sheet[open] {
+    opacity: 1;
+    transform: none;
   }
   @starting-style {
-    dialog[open]:modal {
+    dialog.sheet[open] {
       opacity: 0;
-      transform: scale(0.96) translateY(8px);
+      transform: translateY(12px) scale(0.98);
     }
   }
 }
 
 dialog::backdrop {
-  background: rgba(5, 5, 9, 0.76);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  overflow: hidden;
-  overscroll-behavior: contain;
+  background: rgba(4, 4, 6, 0.6);
   opacity: 0;
   transition:
     opacity 220ms var(--ease-drawer),
     overlay 220ms allow-discrete,
     display 220ms allow-discrete;
 }
-
 dialog[open]::backdrop {
   opacity: 1;
 }
-
 @starting-style {
   dialog[open]::backdrop {
     opacity: 0;
   }
 }
 
-:where(button, a, [tabindex]):focus-visible {
-  outline: 2px solid #ff1e42;
+:where(button, a, input, [tabindex], summary, label):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+:where(input.sr-only:focus-visible + *) {
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
+/* Card grain (used inside StoryCanvas; keep as is) */
 .story-noise {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
   background-repeat: repeat;
+}
+
+/* Screen changes: cross-fade via View Transitions where supported */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,5 +336,21 @@ dialog[open]::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Fallback screen cross-fade where View Transitions are not available */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+.screen-in {
+  animation: screen-in 180ms ease both;
 }

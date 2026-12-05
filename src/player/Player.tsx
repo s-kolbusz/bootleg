@@ -1,0 +1,554 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CaretLeft, CaretRight, DotsThree, Export, Pause, Play, SlidersHorizontal } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { renderSlideContent } from "../cards/slideRegistry";
+import { StoryCanvas } from "../components/StoryCanvas";
+import { CardFrame } from "../components/shell/CardFrame";
+import { Wordmark } from "../components/shell/Wordmark";
+import { BRAND } from "../config/brand";
+import { dict } from "../i18n";
+import { SLIDE_TITLES } from "../lib/i18n";
+import type { ShellSettings } from "../lib/persist";
+import { resolveSlidePalette } from "../theme/colorways";
+import type { WrappedDataset } from "../types/wrapped";
+import { CustomizePanel } from "./CustomizePanel";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { MoreSheet } from "./MoreSheet";
+import { ShareSheet } from "./ShareSheet";
+import { useCardRenderer } from "./useCardRenderer";
+
+const FullStatsDialog = lazy(() => import("../components/FullStatsDialog").then((m) => ({ default: m.FullStatsDialog })));
+const CompareDialog = lazy(() => import("../components/CompareDialog").then((m) => ({ default: m.CompareDialog })));
+
+const TOTAL = 12;
+const SLIDE_MS = 8500;
+const SLIDE_IDS = SLIDE_TITLES.map((s) => s.id);
+const EASE = [0.23, 1, 0.32, 1] as const;
+
+export interface PlayerProps {
+  dataset: WrappedDataset;
+  isDemo: boolean;
+  settings: ShellSettings;
+  onSettings: (patch: Partial<ShellSettings>) => void;
+  regularYt: { plays: number; available: boolean; busy: boolean; onChange: (v: boolean) => void } | null;
+  blendCode: string | null;
+  /** Open the comparison right away (someone sent a #blend= link). */
+  autoOpenCompare: boolean;
+  onCompareAutoOpened: () => void;
+  onHome: () => void;
+  onNewFile: () => void;
+  onClearData: () => void;
+  onToast: (m: string) => void;
+}
+
+function useMedia(q: string) {
+  const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const on = () => setM(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [q]);
+  return m;
+}
+
+export default function Player(props: PlayerProps) {
+  const { dataset: data, isDemo, settings, onSettings, onToast } = props;
+  const { lang, tone, colorwayId } = settings;
+  const t = dict(lang);
+  const wide = useMedia("(min-width: 1024px)");
+  const roomyNav = useMedia("(min-width: 1200px)");
+
+  const [idx, setIdx] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [progress, setProgress] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [quizPicked, setQuizPicked] = useState<string | null>(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(props.autoOpenCompare);
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(0.3);
+  const customizeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (props.autoOpenCompare) props.onCompareAutoOpened();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const theme = resolveSlidePalette(colorwayId, idx);
+  const filePrefix = `${BRAND.name.toLowerCase()}-${data.meta.year}`;
+  const renderer = useCardRenderer({ data, colorwayId, lang, tone, filePrefix, slideIds: SLIDE_IDS });
+
+  // Fit the 1080×1920 card into the stage box.
+  useEffect(() => {
+    if (!stageEl) return;
+    const update = () => {
+      const r = stageEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      setScale(Math.max(0.12, Math.min(0.62, r.width / 1080, r.height / 1920)));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(stageEl);
+    return () => ro.disconnect();
+  }, [stageEl]);
+
+  useEffect(() => {
+    const on = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+
+  const idxRef = useRef(idx);
+  idxRef.current = idx;
+  const go = useCallback((target: number) => {
+    if (target < 0 || target >= TOTAL) return;
+    setDir(target >= idxRef.current ? 1 : -1);
+    setProgress(0);
+    setIdx(target);
+  }, []);
+  const next = useCallback(() => {
+    if (idxRef.current + 1 < TOTAL) go(idxRef.current + 1);
+  }, [go]);
+  const prev = useCallback(() => {
+    if (idxRef.current > 0) go(idxRef.current - 1);
+    else setProgress(0);
+  }, [go]);
+
+  const modalOpen = shareOpen || moreOpen || statsOpen || compareOpen;
+  const stopped =
+    !settings.autoAdvance ||
+    paused ||
+    holding ||
+    hidden ||
+    modalOpen ||
+    customizeOpen ||
+    (idx === 5 && quizPicked === null) ||
+    (idx === TOTAL - 1 && progress >= 1);
+
+  useEffect(() => {
+    if (stopped) return;
+    const tick = 50;
+    const timer = window.setInterval(() => setProgress((p) => Math.min(1, p + tick / SLIDE_MS)), tick);
+    return () => window.clearInterval(timer);
+  }, [stopped]);
+
+  useEffect(() => {
+    if (progress >= 1 && idxRef.current < TOTAL - 1) next();
+  }, [progress, next]);
+
+  // Pre-render the current card for sharing, once the card has settled.
+  useEffect(() => {
+    if (hidden) return;
+    const h = window.setTimeout(() => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+      const go = () => renderer.render(idx, settings.exportFormat).catch(() => undefined);
+      if (ric) ric(go);
+      else go();
+    }, 900);
+    return () => window.clearTimeout(h);
+  }, [idx, settings.exportFormat, renderer.render, hidden]);
+
+  // Keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        next();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prev();
+      } else if (e.key === " " && !(el && el.tagName === "BUTTON")) {
+        e.preventDefault();
+        setPaused((p) => !p);
+      } else if (e.key === "Escape" && customizeOpen) {
+        setCustomizeOpen(false);
+        customizeBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, prev, customizeOpen]);
+
+  const slide = useMemo(
+    () => renderSlideContent(idx, data, theme, lang, { isExport: false, quizPicked, onPickQuiz: setQuizPicked, tone }),
+    [idx, data, theme, lang, quizPicked, tone]
+  );
+
+  // Tap zones (30/70), hold to pause, swipe.
+  const pointer = useRef<{ x: number; y: number; t: number; id: number; holdTimer: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button, a, input")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const holdTimer = window.setTimeout(() => setHolding(true), 220);
+    pointer.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, holdTimer };
+  };
+  const endPointer = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+    const s = pointer.current;
+    pointer.current = null;
+    setHolding(false);
+    if (!s) return;
+    window.clearTimeout(s.holdTimer);
+    if (cancelled) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    const dt = performance.now() - s.t;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) next();
+      else prev();
+      return;
+    }
+    if (dt < 260 && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      const r = e.currentTarget.getBoundingClientRect();
+      if (e.clientX - r.left < r.width * 0.3) prev();
+      else next();
+    }
+  };
+
+  const closeCustomize = () => {
+    setCustomizeOpen(false);
+    requestAnimationFrame(() => customizeBtnRef.current?.focus());
+  };
+
+  const cardW = 1080 * scale;
+  const progressBar = (
+    <div className="flex items-center gap-2" style={{ width: Math.max(cardW, 240) }}>
+      <div
+        className="flex-1 grid grid-cols-12 gap-1"
+        role="progressbar"
+        aria-label={t.player.progress}
+        aria-valuemin={1}
+        aria-valuemax={TOTAL}
+        aria-valuenow={idx + 1}
+        aria-valuetext={t.player.cardOf(idx + 1, TOTAL, t.slideTitles[idx])}
+      >
+        {Array.from({ length: TOTAL }, (_, i) => (
+          <div key={i} className="h-[3px] rounded-full bg-white/15 overflow-hidden">
+            <div
+              className={`h-full w-full origin-left ${i === idx ? "bg-accent" : "bg-ink/60"}`}
+              style={{ transform: `scaleX(${i < idx ? 1 : i === idx ? (settings.autoAdvance ? progress : 1) : 0})` }}
+            />
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="btn btn-ghost btn-icon !w-9 !min-h-9 -mr-2"
+        onClick={() => {
+          if (!settings.autoAdvance) {
+            onSettings({ autoAdvance: true });
+            setPaused(false);
+          } else setPaused((p) => !p);
+        }}
+        aria-label={!settings.autoAdvance || paused ? t.player.play : t.player.pause}
+        aria-pressed={!settings.autoAdvance || paused}
+      >
+        {!settings.autoAdvance || paused ? <Play size={18} weight="fill" aria-hidden="true" /> : <Pause size={18} weight="fill" aria-hidden="true" />}
+      </button>
+    </div>
+  );
+
+  const card = (
+    <div
+      className="touch-story relative cursor-pointer"
+      style={{ overscrollBehavior: "none" }}
+      onPointerDown={onPointerDown}
+      onPointerUp={(e) => endPointer(e)}
+      onPointerCancel={(e) => endPointer(e, true)}
+      onPointerLeave={(e) => pointer.current && endPointer(e, true)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <CardFrame scale={scale} radius={wide ? 22 : 16} className="shadow-[0_30px_80px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.06)]">
+        <ErrorBoundary
+          resetKey={`${idx}-${colorwayId}-${lang}-${tone}`}
+          fallback={(reset) => (
+            <div className="w-[1080px] h-[1920px] bg-raised flex flex-col items-center justify-center gap-10 p-24 text-center">
+              <p className="font-display font-bold text-[64px] leading-tight">{t.boundary.title}</p>
+              <p className="text-[40px] text-muted">{t.boundary.body}</p>
+              <div className="flex gap-6">
+                <button type="button" className="btn btn-primary !text-[36px] !min-h-[110px] !px-12" onClick={reset}>
+                  {t.boundary.retry}
+                </button>
+                <button type="button" className="btn btn-quiet !text-[36px] !min-h-[110px] !px-12" onClick={props.onNewFile}>
+                  {t.boundary.another}
+                </button>
+              </div>
+            </div>
+          )}
+        >
+          <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+            <motion.div
+              key={`${idx}-${colorwayId}-${lang}`}
+              custom={dir}
+              variants={{
+                enter: (d: number) => ({ opacity: 0, x: d * 40 }),
+                center: { opacity: 1, x: 0 },
+                exit: (d: number) => ({ opacity: 0, x: d * -24 }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.24, ease: EASE }}
+              className="w-[1080px] h-[1920px]"
+            >
+              <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={TOTAL} backdrop={slide.backdrop}>
+                {slide.content}
+              </StoryCanvas>
+            </motion.div>
+          </AnimatePresence>
+        </ErrorBoundary>
+      </CardFrame>
+    </div>
+  );
+
+  const actionBar = (
+    <div className="flex items-center gap-2" style={{ width: wide ? Math.max(cardW, 360) : "100%" }}>
+      <button type="button" className="btn btn-primary flex-1" onClick={() => setShareOpen(true)}>
+        <Export size={20} aria-hidden="true" />
+        <span>{t.player.share(idx + 1)}</span>
+      </button>
+      <button
+        type="button"
+        ref={customizeBtnRef}
+        className="btn btn-quiet"
+        aria-expanded={customizeOpen}
+        aria-controls="customize-panel"
+        onClick={() => (customizeOpen ? closeCustomize() : setCustomizeOpen(true))}
+      >
+        <SlidersHorizontal size={20} aria-hidden="true" />
+        <span>{t.player.customize}</span>
+      </button>
+      <button type="button" className="btn btn-quiet btn-icon" aria-label={t.player.more} onClick={() => setMoreOpen(true)}>
+        <DotsThree size={22} weight="bold" aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  const customize = (
+    <CustomizePanel
+      t={t}
+      onClose={closeCustomize}
+      tone={tone}
+      onTone={(v) => onSettings({ tone: v })}
+      name={settings.userName}
+      onName={(v) => onSettings({ userName: v })}
+      colorwayId={colorwayId}
+      onColorway={(v) => onSettings({ colorwayId: v })}
+      lang={lang}
+      onLang={(v) => onSettings({ lang: v })}
+      regularYt={isDemo || !props.regularYt ? null : { ...props.regularYt, on: settings.includeRegularYt }}
+    />
+  );
+
+  const ambient = theme.isLight ? theme.bg : theme.accent;
+
+  return (
+    <div
+      className="relative h-[100dvh] w-full overflow-hidden flex flex-col bg-bg text-ink"
+      style={{ paddingTop: "env(safe-area-inset-top)", overscrollBehavior: "none" }}
+    >
+      {/* Ambient colour from the current card */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          color: ambient,
+          background: "radial-gradient(60% 55% at 50% 45%, currentColor, transparent 70%)",
+          opacity: 0.13,
+          transition: "color 700ms ease",
+        }}
+      />
+
+      <header className="relative z-10 shrink-0 h-14 px-4 lg:px-6 flex items-center justify-between gap-3">
+        <button type="button" onClick={props.onHome} className="min-h-[44px] -ml-1 px-1 rounded-ui-s cursor-pointer" aria-label={t.brand.home}>
+          <Wordmark size="sm" />
+        </button>
+        {isDemo && (
+          <span className="px-2.5 py-1 rounded-full text-[12px] font-semibold text-muted shadow-[inset_0_0_0_1px_var(--color-line-strong)]">
+            {t.player.sample}
+          </span>
+        )}
+      </header>
+
+      <main className="relative z-10 flex-1 min-h-0 flex">
+        <section
+          aria-roledescription="carousel"
+          aria-label={t.brand.name}
+          className="flex-1 min-w-0 min-h-0 flex flex-col items-center px-3 lg:px-6 pb-3"
+          style={{ paddingBottom: customizeOpen && !wide ? 0 : "calc(env(safe-area-inset-bottom) + 12px)" }}
+        >
+          <div className="shrink-0 pt-1 pb-3">{progressBar}</div>
+
+          <div className="relative flex-1 min-h-0 w-full flex items-center justify-center">
+            <div ref={setStageEl} className="absolute inset-0" aria-hidden="true" />
+            <div className="relative" aria-live="off">
+              <p className="sr-only" aria-live="polite">
+                {t.player.cardOf(idx + 1, TOTAL, t.slideTitles[idx])}
+              </p>
+              {card}
+              {/* Desktop: number stack, sits just left of the card */}
+              {wide && roomyNav && !customizeOpen && (
+                <nav aria-label={t.player.cards} className="absolute right-full top-1/2 -translate-y-1/2 mr-[104px] w-[220px] flex">
+                  <ol className="flex flex-col gap-0.5">
+                    {t.slideTitles.map((title, i) => {
+                      const on = i === idx;
+                      return (
+                        <li key={i}>
+                          <button
+                            type="button"
+                            onClick={() => go(i)}
+                            aria-current={on ? "step" : undefined}
+                            aria-label={t.player.cardOf(i + 1, TOTAL, title)}
+                            title={title}
+                            className={`group min-h-[36px] flex items-center gap-3 px-2 rounded-ui-s text-left cursor-pointer transition-colors ${
+                              on ? "text-ink" : "text-muted/70 hover:text-ink"
+                            }`}
+                          >
+                            <span className={`font-display tnum text-[14px] ${on ? "font-bold" : "font-semibold"}`}>
+                              {String(i + 1).padStart(2, "0")}
+                            </span>
+                            {on && (
+                              <motion.span
+                                key={title}
+                                initial={{ opacity: 0, x: -4 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ duration: 0.2, ease: EASE }}
+                                className="text-[14px] font-semibold max-w-[160px] leading-tight"
+                              >
+                                {title}
+                              </motion.span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </nav>
+              )}
+
+              {/* Real buttons for keyboard and screen readers; visible beside the card on desktop. */}
+              <button
+                type="button"
+                onClick={prev}
+                disabled={idx === 0}
+                aria-label={t.player.prev}
+                className={
+                  wide
+                    ? "btn btn-quiet btn-icon absolute top-1/2 -translate-y-1/2 -left-16"
+                    : "sr-only focus:not-sr-only focus:!absolute focus:left-2 focus:top-1/2 btn btn-quiet btn-icon"
+                }
+              >
+                <CaretLeft size={20} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={next}
+                disabled={idx === TOTAL - 1}
+                aria-label={t.player.next}
+                className={
+                  wide
+                    ? "btn btn-quiet btn-icon absolute top-1/2 -translate-y-1/2 -right-16"
+                    : "sr-only focus:not-sr-only focus:!absolute focus:right-2 focus:top-1/2 btn btn-quiet btn-icon"
+                }
+              >
+                <CaretRight size={20} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {!(customizeOpen && !wide) && <div className="shrink-0 pt-3 w-full flex justify-center">{actionBar}</div>}
+
+          {customizeOpen && !wide && (
+            <motion.div
+              id="customize-panel"
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
+              className="shrink-0 w-[calc(100%+24px)] -mx-3 mt-3 h-[46dvh] bg-raised rounded-t-ui-l shadow-[0_-1px_0_var(--color-line)]"
+              style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+            >
+              {customize}
+            </motion.div>
+          )}
+        </section>
+
+        {wide && customizeOpen && (
+          <motion.aside
+            id="customize-panel"
+            initial={{ x: 24, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
+            className="shrink-0 w-[360px] mr-6 mb-6 bg-raised rounded-ui-l shadow-[inset_0_0_0_1px_var(--color-line),0_30px_80px_rgba(0,0,0,0.5)]"
+          >
+            {customize}
+          </motion.aside>
+        )}
+      </main>
+
+      {renderer.stage}
+
+      <ShareSheet
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        t={t}
+        slideIdx={idx}
+        format={settings.exportFormat}
+        onFormat={(f) => onSettings({ exportFormat: f })}
+        render={renderer.render}
+        peek={renderer.peek}
+        version={renderer.version}
+        slideIds={SLIDE_IDS}
+        filePrefix={filePrefix}
+        lang={lang}
+        onToast={onToast}
+      />
+      <MoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        t={t}
+        isDemo={isDemo}
+        autoAdvance={settings.autoAdvance}
+        onAutoAdvance={(v) => onSettings({ autoAdvance: v })}
+        onStats={() => {
+          setMoreOpen(false);
+          setStatsOpen(true);
+        }}
+        onCompare={() => {
+          setMoreOpen(false);
+          setCompareOpen(true);
+        }}
+        onNewFile={() => {
+          setMoreOpen(false);
+          props.onNewFile();
+        }}
+        onClear={() => {
+          setMoreOpen(false);
+          props.onClearData();
+        }}
+      />
+      <Suspense fallback={null}>
+        {statsOpen && <FullStatsDialog open={statsOpen} onClose={() => setStatsOpen(false)} data={data} lang={lang} />}
+        {compareOpen && (
+          <CompareDialog
+            open={compareOpen}
+            onClose={() => setCompareOpen(false)}
+            data={data}
+            theme={theme}
+            lang={lang}
+            initialName={settings.userName}
+            initialBlendParam={props.blendCode}
+            onStatusMessage={onToast}
+          />
+        )}
+      </Suspense>
+    </div>
+  );
+}

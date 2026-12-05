@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, DownloadSimple, InstagramLogo, Sparkle, Users, X } from "@phosphor-icons/react";
+import { Check, Copy, DownloadSimple, Export, X } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import {
   buildSampleFriendProfile,
@@ -105,7 +105,7 @@ export function CompareDialog({
 
   const shareUrl = useMemo(() => {
     if (typeof window === "undefined") return "";
-    return `${window.location.origin}${window.location.pathname}?blend=${myCode}`;
+    return `${window.location.origin}${window.location.pathname}#blend=${myCode}`;
   }, [myCode]);
 
   const comparison = useMemo(() => {
@@ -285,7 +285,8 @@ export function CompareDialog({
       closedby="any"
       aria-labelledby="compare-dialog-title"
       onClose={onClose}
-      className="mt-auto mb-0 mx-auto w-full max-w-[620px] sm:m-auto sm:w-[min(94vw,620px)] max-h-[88dvh] rounded-t-[28px] sm:rounded-[28px] studio-surface text-[#f8f7f3] border border-white/15 p-0 overflow-hidden"
+      className="sheet"
+      style={{ ["--sheet-w" as string]: "620px" }}
     >
       <div
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -295,17 +296,14 @@ export function CompareDialog({
 
         <div className="shrink-0 flex items-center justify-between gap-3 px-4 pt-3 pb-3.5 sm:px-6 sm:py-5 border-b border-white/[0.08]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-[#ff1e42]/18 border border-[#ff1e42]/35 flex items-center justify-center text-[#ff4775] shrink-0">
-              <Users size={19} weight="bold" aria-hidden="true" />
-            </div>
             <div className="min-w-0">
-              <h2 id="compare-dialog-title" className="font-display text-lg sm:text-xl font-black tracking-tight truncate">
-                {lang === "pl" ? "Porównaj gust ze znajomym" : "Taste Blend Studio"}
+              <h2 id="compare-dialog-title" className="font-display text-lg sm:text-xl font-extrabold tracking-tight truncate">
+                {lang === "pl" ? "Porównaj ze znajomym" : "Compare with a friend"}
               </h2>
-              <p className="text-xs text-[#b5b4c2] font-semibold truncate">
+              <p className="text-xs text-muted font-semibold truncate">
                 {lang === "pl"
                   ? "Wyślij swój link lub wklej kod znajomego i wyeksportuj wspólną kartę."
-                  : "Share your link or paste a friend's code to generate a blend card."}
+                  : "Send your link, or paste a friend's, and get a card comparing your years."}
               </p>
             </div>
           </div>
@@ -321,9 +319,9 @@ export function CompareDialog({
 
         <div className="min-h-0 overflow-y-auto studio-scroll px-4 py-4 sm:px-6 sm:py-5 space-y-4">
           {/* Step 1: Share your own link */}
-          <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-4 space-y-3">
+          <div className="rounded-ui-m bg-white/[0.04] border border-white/[0.08] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-[#9b9aad]">
+              <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-muted">
                 {lang === "pl" ? "1. Twój profil do wysłania" : "1. Your profile to share"}
               </span>
               <input
@@ -333,7 +331,7 @@ export function CompareDialog({
                 maxLength={24}
                 aria-label={lang === "pl" ? "Twoje imię lub pseudonim" : "Your name"}
                 placeholder={lang === "pl" ? "Twoje imię" : "Your name"}
-                className="w-36 px-3 py-1 rounded-full bg-black/45 border border-white/15 focus:border-[#ff1e42] focus:outline-none text-xs font-bold text-white transition-colors"
+                className="w-36 px-3 py-1 rounded-full bg-black/45 border border-white/15 focus:border-accent focus:outline-none text-xs font-bold text-white transition-colors"
               />
             </div>
 
@@ -341,7 +339,7 @@ export function CompareDialog({
               <button
                 type="button"
                 onClick={() => handleCopy("link")}
-                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-[#ff1e42] hover:bg-[#e5193a] text-white font-display font-extrabold text-xs transition-all active:scale-[0.98] cursor-pointer"
+                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-accent hover:bg-accent-press text-white font-display font-extrabold text-xs transition-all active:scale-[0.98] cursor-pointer"
               >
                 {copiedType === "link" ? <Check size={15} weight="bold" /> : <Copy size={15} weight="bold" />}
                 <span>
@@ -375,9 +373,9 @@ export function CompareDialog({
           </div>
 
           {/* Step 2: Paste friend's code */}
-          <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-4 space-y-2.5">
+          <div className="rounded-ui-m bg-white/[0.04] border border-white/[0.08] p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-[#9b9aad]">
+              <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-muted">
                 {lang === "pl" ? "2. Wklej link lub kod znajomego" : "2. Paste friend's link or code"}
               </span>
               <button
@@ -386,10 +384,9 @@ export function CompareDialog({
                   setParseError(null);
                   setFriendProfile(buildSampleFriendProfile(lang));
                 }}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#ff6b81] hover:text-[#ff8da0] cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-ink hover:text-muted cursor-pointer"
               >
-                <Sparkle size={14} weight="fill" aria-hidden="true" />
-                <span>{lang === "pl" ? "Przykładowy znajomy" : "Load demo friend"}</span>
+                                <span>{lang === "pl" ? "Przykładowy znajomy" : "Load demo friend"}</span>
               </button>
             </div>
 
@@ -398,9 +395,9 @@ export function CompareDialog({
               value={friendInput}
               onChange={(e) => handleParseFriend(e.target.value)}
               placeholder={
-                lang === "pl" ? "Wklej tutaj link ?blend=... albo sam kod" : "Paste ?blend=... link or raw code"
+                lang === "pl" ? "Wklej link albo sam kod znajomego" : "Paste your friend's link or code"
               }
-              className="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15 focus:border-[#ff1e42] focus:outline-none text-xs text-white placeholder:text-white/40 transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-ui-s bg-black/45 border border-white/15 focus:border-accent focus:outline-none text-xs text-white placeholder:text-white/40 transition-colors"
             />
             {parseError && <p className="text-xs font-semibold text-[#ff7a9c]">{parseError}</p>}
           </div>
@@ -411,7 +408,7 @@ export function CompareDialog({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
-              className="rounded-3xl bg-[#181722] border border-white/15 p-4 sm:p-5 space-y-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+              className="rounded-ui-l bg-raised-2 border border-white/15 p-4 sm:p-5 space-y-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
             >
               <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -431,7 +428,7 @@ export function CompareDialog({
                         cy="34"
                         r={ringRadius}
                         fill="none"
-                        stroke="#ff1e42"
+                        stroke="#f5f4f0"
                         strokeWidth="6"
                         strokeLinecap="round"
                         strokeDasharray={ringCircumference}
@@ -440,16 +437,16 @@ export function CompareDialog({
                         transition={{ duration: 0.65, ease: EASE_OUT }}
                       />
                     </svg>
-                    <span className="absolute font-display font-black text-base tabular-nums text-white">
+                    <span className="absolute font-display font-extrabold text-base tabular-nums text-white">
                       {comparison.compatibilityPct}%
                     </span>
                   </div>
 
                   <div className="min-w-0">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#ff6b81] truncate">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-ink truncate">
                       {myProfile.name} + {friendProfile.name}
                     </div>
-                    <div className="font-display font-black text-xl sm:text-2xl leading-tight mt-0.5 text-white">
+                    <div className="font-display font-extrabold text-xl sm:text-2xl leading-tight mt-0.5 text-white">
                       {lang === "pl" ? "Zgodność gustów" : "Taste Match"}
                     </div>
                   </div>
@@ -459,9 +456,9 @@ export function CompareDialog({
                   type="button"
                   disabled={exporting}
                   onClick={handleExportBlendPng}
-                  className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-full bg-[#ff1e42] hover:bg-[#e5193a] text-white font-display font-extrabold text-xs transition-all active:scale-[0.97] cursor-pointer disabled:opacity-50 shrink-0 shadow-[0_8px_24px_rgba(255,30,66,0.3)]"
+                  className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-full bg-accent hover:bg-accent-press text-white font-display font-extrabold text-xs transition-all active:scale-[0.97] cursor-pointer disabled:opacity-50 shrink-0"
                 >
-                  {canShare ? <InstagramLogo size={16} weight="bold" /> : <DownloadSimple size={16} weight="bold" />}
+                  {canShare ? <Export size={16} weight="bold" /> : <DownloadSimple size={16} weight="bold" />}
                   <span>
                     {exporting
                       ? lang === "pl"
@@ -478,13 +475,13 @@ export function CompareDialog({
                 </button>
               </div>
 
-              <p className="text-xs sm:text-sm font-semibold text-[#d9d8e6] leading-relaxed">
+              <p className="text-xs sm:text-sm font-semibold text-muted leading-relaxed">
                 {lang === "pl" ? comparison.verdictPl : comparison.verdictEn}
               </p>
 
               {comparison.sharedArtists.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8d8c9e]">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted">
                     {lang === "pl" ? "Wspólni artyści" : "Shared artists"}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -504,28 +501,28 @@ export function CompareDialog({
                 {comparison.stats.map((row) => (
                   <div
                     key={row.labelEn}
-                    className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 rounded-xl bg-black/30 border border-white/[0.06] text-xs tabular-nums"
+                    className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 rounded-ui-s bg-black/30 border border-white/[0.06] text-xs tabular-nums"
                   >
                     <div className="flex justify-start">
                       <span
                         className={`px-2 py-0.5 rounded-md ${
                           row.winner === "me"
-                            ? "bg-[#ff1e42]/20 text-white font-extrabold"
-                            : "text-[#b5b4c2] font-semibold"
+                            ? "bg-white/[0.12] text-ink font-extrabold"
+                            : "text-muted font-semibold"
                         }`}
                       >
                         {row.me}
                       </span>
                     </div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#8d8c9e] text-center">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted text-center">
                       {lang === "pl" ? row.labelPl : row.labelEn}
                     </span>
                     <div className="flex justify-end">
                       <span
                         className={`px-2 py-0.5 rounded-md ${
                           row.winner === "friend"
-                            ? "bg-[#2ef2c9]/20 text-[#b8fff0] font-extrabold"
-                            : "text-[#b5b4c2] font-semibold"
+                            ? "bg-white/[0.12] text-ink font-extrabold"
+                            : "text-muted font-semibold"
                         }`}
                       >
                         {row.friend}

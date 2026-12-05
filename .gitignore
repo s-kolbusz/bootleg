@@ -8,7 +8,7 @@ ytm-*.json
 metadata_cache.json
 data/raw_*.json
 data/metadata_cache_v2.json
-public/media/
+public/media
 .DS_Store
 graft/.cache/
 tsconfig.tsbuildinfo
