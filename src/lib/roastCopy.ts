@@ -1,5 +1,5 @@
 import { fmtDec, fmtHours, fmtNum, plPlural } from "./i18n";
-import { isTinyCircle } from "./takeout/copy";
+import { isScattered, isTinyCircle } from "./takeout/copy";
 import { activeDayShare, hasPreviousYear } from "../cards/cardData";
 import type { ArtistRecord, Lang, SoundCityRecord, WrappedDataset } from "../types/wrapped";
 
@@ -216,6 +216,7 @@ export function getPersonalityRoast(
   // With a handful of artists "the top N took 100%" is a tautology: roast the tiny circle instead.
   const tinyCircle = isTinyCircle(data.overview.unique_artists, data.overview.top10_artists_share_pct);
   const artistsN = data.overview.unique_artists;
+  const scattered = isScattered(artistsN, data.overview.top10_artists_share_pct);
 
   if (lang === "pl") {
     return {
@@ -226,7 +227,9 @@ export function getPersonalityRoast(
         ? `${onePlay} ${plPlural(onePlayN, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}; ${brutal} ${plPlural(brutalN, "szybkie pominięcie", "szybkie pominięcia", "szybkich pominięć")} przed 5. sekundą. Casting bez dogrywek.`
         : tinyCircle
           ? `Cały rok w kolejce: ${artistsN} ${plPlural(artistsN, "wykonawca", "wykonawców", "wykonawców")}. Nowych miejsc brak.`
-          : `Pierwsze ${topN} miejsc zgarnęło ${top10}% odsłuchów. Nowi muszą wziąć numerek.`,
+          : scattered
+          ? `${fmtNum(artistsN, lang)} wykonawców, a top 10 zgarnęło tylko ${top10}%. Każdy dostaje swoją szansę, nikt nie dostaje pierścionka.`
+            : `Pierwsze ${topN} miejsc zgarnęło ${top10}% odsłuchów. Nowi muszą wziąć numerek.`,
       greenFlag: `${comp}% utworów gra ponad 30 s. „${topTrack}” ma u Ciebie stałą rezerwację.`,
     };
   }
@@ -238,7 +241,9 @@ export function getPersonalityRoast(
       ? `${onePlay} artists ghosted after one play and ${brutal} tracks killed under 5 seconds. Brutal audience.`
       : tinyCircle
         ? `${artistsN} ${artistsN === 1 ? "artist" : "artists"} all year. Your queue is a private club with no waiting list.`
-        : `Your top ${topN} took ${top10}% of your year. New artists need an appointment.`,
+        : scattered
+          ? `${fmtNum(artistsN, lang)} artists, and your top 10 shared just ${top10}%. Commitment issues, but with great taste.`
+          : `Your top ${topN} took ${top10}% of your year. New artists need an appointment.`,
     greenFlag: `${comp}% of tracks clear 30 seconds, and "${topTrack}" actually kept your attention.`,
   };
 }

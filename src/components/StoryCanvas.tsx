@@ -1,3 +1,5 @@
+import { BRAND } from "../config/brand";
+import { BrandGlyph } from "./shell/Wordmark";
 import type { ReactNode } from "react";
 import type { ExportFormat, Lang, PosterPalette } from "../types/wrapped";
 
@@ -106,11 +108,11 @@ export function StoryCanvas({
           }}
           className="pt-5 border-t flex items-center justify-between"
         >
-          <span
-            style={{ color: theme.textMuted }}
-            className="font-display text-[18px] font-extrabold tracking-[0.08em] uppercase"
-          >
-            YOUTUBE MUSIC WRAPPED · {year}
+          <span style={{ color: theme.textMuted }} className="inline-flex items-center gap-2.5">
+            <BrandGlyph size={30} />
+            <span className="font-display text-[28px] font-extrabold tracking-[-0.03em] leading-none">
+              {BRAND.name.toLowerCase()}
+            </span>
           </span>
 
           <span

@@ -28,6 +28,14 @@
     "label": "Night owl: most plays 00-04, weekends"
   },
   {
+    "id": "h-extreme",
+    "label": "Extreme: ~60k plays, ~2,500 artists, music almost every waking hour, heavy skipping, 5 years"
+  },
+  {
+    "id": "i-minimal",
+    "label": "Minimal: ~60 plays, 3 artists, Jan-Mar only, never skips"
+  },
+  {
     "id": "g-demo",
     "label": "Owner's demo (public/data/wrapped-2026.json as-is)",
     "src": "/data/wrapped-2026.json"

@@ -38,6 +38,11 @@ export function isTinyCircle(uniqueArtists: number, top10SharePct: number): bool
   return uniqueArtists <= 10 || top10SharePct >= 95;
 }
 
+/** Plays spread so thin that the top 10 barely matter: "nobody gets loyalty" is the joke, not "closed doors". */
+export function isScattered(uniqueArtists: number, top10SharePct: number): boolean {
+  return uniqueArtists > 50 && top10SharePct < 30;
+}
+
 export function buildFlags(i: FlagInputs): WrappedDataset["flags"] {
   const ms = i.mostSkipped;
   const skipFlag =
@@ -62,6 +67,9 @@ export function buildFlags(i: FlagInputs): WrappedDataset["flags"] {
   } else if (isTinyCircle(i.uniqueArtists, i.top10SharePct)) {
     red_flag_pl = `${i.uniqueArtists} ${plPlural(i.uniqueArtists, "wykonawca", "wykonawców", "wykonawców")} przez cały rok. Lista gości zamknięta.`;
     red_flag_en = `Your whole year fit on ${i.uniqueArtists} ${i.uniqueArtists === 1 ? "artist" : "artists"}. The guest list is closed.`;
+  } else if (isScattered(i.uniqueArtists, i.top10SharePct)) {
+    red_flag_pl = `${fmtPl(i.uniqueArtists)} wykonawców, a top 10 zgarnęło tylko ${decPl(i.top10SharePct)}% odsłuchów. Każdy dostaje swoją szansę, nikt nie dostaje pierścionka.`;
+    red_flag_en = `${fmtEn(i.uniqueArtists)} artists, and your top 10 got only ${i.top10SharePct}% of plays. Everyone gets a turn, nobody gets a ring.`;
   } else {
     red_flag_pl = `Top ${topN} zgarnęło ${decPl(i.top10SharePct)}% odsłuchów. Nowe brzmienia proszą o numerek.`;
     red_flag_en = `Your top ${topN} took ${i.top10SharePct}% of your plays. New artists need an appointment.`;

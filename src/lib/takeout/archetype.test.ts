@@ -19,7 +19,7 @@ describe("archetypes of the gallery profiles", () => {
   // Before the recalibration loop_hermit won for six of these seven.
   const expected: Record<string, string> = {
     "a-light": "aux_dictator", // 272 plays, 97.5% played through: too few plays for a "loop machine"
-    "b-us-pop": "aux_dictator", // 285 artists, top 10 = 51%: no extreme trait, plays things through
+    "b-us-pop": "free_agent", // 285 artists, top 10 = 51%: no extreme trait, so the neutral fallback
     "c-heavy": "nonstop_marathoner", // 4.9 h a day, 107-day streak
     "d-first-year": "loop_hermit", // ten artists carry 76% of the plays
     "e-loop": "loop_hermit", // four artists, one track on repeat

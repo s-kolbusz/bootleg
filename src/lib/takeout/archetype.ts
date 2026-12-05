@@ -32,6 +32,10 @@ export const ARCHETYPE_COPY: Record<string, Pick<ListeningPersonality, "pl" | "e
     pl: { title: "AUX na wyłączność", tagline: "W aucie nikt nie pyta, kto puszcza muzykę. I nikt nie ma odwagi przewinąć." },
     en: { title: "The AUX Dictator", tagline: "Nobody in the car asks who gets the cord. And nobody dares hit skip." },
   },
+  free_agent: {
+    pl: { title: "Wolny elektron", tagline: "Stała rotacja? Nie ma mowy. Każdy dzień robi własny casting do kolejki." },
+    en: { title: "The Free Agent", tagline: "No loyalty program, no fixed rotation. You play whatever the day calls for." },
+  },
   loop_hermit: {
     pl: { title: "Maszyna do pętli", tagline: "Po co szukać tysiąca wykonawców, skoro dziesięciu robi całą robotę?" },
     en: { title: "Certified Loop Hermit", tagline: "Why audition a thousand artists when ten handle the whole year?" },
@@ -118,9 +122,9 @@ export function computeArchetype(p: ArchetypeParams): ListeningPersonality {
     },
   ];
 
-  const aux = candidates[3];
   candidates.sort((a, b) => b.score - a.score);
-  const winner = candidates[0].score > 0 ? candidates[0] : aux;
+  // Nobody matched a strong pattern: a neutral fallback instead of pretending they own the AUX cord.
+  const winner = candidates[0].score > 0 ? candidates[0] : { id: "free_agent", ...ARCHETYPE_COPY.free_agent };
 
   return {
     code,

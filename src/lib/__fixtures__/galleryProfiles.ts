@@ -192,4 +192,41 @@ export const GALLERY_PROFILES: Record<string, { label: string; profile: Listenin
       regularYt: { prob: 0.3, sets: SETS },
     },
   },
+  "h-extreme": {
+    label: "Extreme: ~60k plays, ~2,500 artists, music almost every waking hour, heavy skipping, 5 years",
+    profile: {
+      seed: "h-extreme",
+      from: "2026-01-01",
+      to: "2026-12-04",
+      plays: 60000,
+      activeDayProb: 0.99,
+      hourWeights: [3, 2.6, 2, 1.4, 0.8, 0.6, 1, 2, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 2.8, 3, 3, 3, 3, 3],
+      artists: artists(
+        ["Kaz Balagane", "The Midnight Cartographers of Lake Avalon", "Amelie Lens", "Maya Quinn", "Kobosil", "Harbor Lights", "Ezra Vale", "Static Bloom", "Tessa Wren", "Low Tide Society", "Ellen Allien", "Crimson Atlas"],
+        { decay: 0.9, tracks: 14 }
+      ).concat(tail(2500, "h", 0.02)),
+      skipProb: 0.22,
+      repeatProb: 0.15,
+      regularYt: { prob: 0.4, sets: SETS },
+    },
+    extra: [
+      { seed: "h-2022", from: "2022-01-01", to: "2025-12-31", plays: 40000, activeDayProb: 0.9, artists: artists(["Kaz Balagane", "Amelie Lens", "Kobosil", "Ezra Vale", "Static Bloom"], { tracks: 10 }).concat(tail(400, "h0")) },
+    ],
+  },
+  "i-minimal": {
+    label: "Minimal: ~60 plays, 3 artists, Jan-Mar only, never skips",
+    profile: {
+      seed: "i-minimal",
+      from: "2026-01-10",
+      to: "2026-03-20",
+      plays: 60,
+      activeDayProb: 0.25,
+      artists: [
+        { name: "Maya Quinn", weight: 3, tracks: ["Gold", "Rain"] },
+        { name: "Owen Hollis", weight: 1, tracks: ["Fireline"] },
+        { name: "Mara Ellison", weight: 0.5, tracks: ["Little Wars"] },
+      ],
+      skipProb: 0,
+    },
+  },
 };
