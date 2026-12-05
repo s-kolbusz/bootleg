@@ -4,7 +4,7 @@ import { LandingView } from "./components/LandingView";
 import { Toast } from "./components/shell/Toast";
 import { BRAND } from "./config/brand";
 import { dict } from "./i18n";
-import { clearResult, loadResult, loadSettings, saveResult, saveSettings, type ShellSettings } from "./lib/persist";
+import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveResult, saveSettings, type ShellSettings } from "./lib/persist";
 import type { TakeoutSession } from "./lib/takeoutClient";
 import { withViewTransition } from "./lib/viewTransition";
 import type { WrappedDataset } from "./types/wrapped";
@@ -166,6 +166,8 @@ export function App() {
 
   const clearData = async () => {
     await clearResult();
+    waiting.clear();
+    wizardStep.clear();
     result?.session?.dispose();
     setResult(null);
     setHasSaved(false);

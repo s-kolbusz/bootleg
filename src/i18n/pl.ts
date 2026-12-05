@@ -62,7 +62,7 @@ export const pl = {
       },
       {
         t: "Okładki z iTunes (opcjonalnie)",
-        d: "Aby pobrać okładki i lata wydań, wysyłamy do iTunes tytuły 10 najczęściej słuchanych utworów i nazwy 15 artystów. Możesz wyłączyć tę opcję przed liczeniem.",
+        d: "Aby pobrać okładki i lata wydań, wysyłamy do wyszukiwarki iTunes wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Plik historii zostaje w przeglądarce. Możesz wyłączyć tę opcję przed liczeniem.",
       },
       {
         t: "Porównanie ze znajomą osobą",
@@ -96,7 +96,7 @@ export const pl = {
     replace: "Zmień",
     removeFile: (name: string) => `Usuń ${name}`,
     covers: "Pobierz okładki z iTunes",
-    coversHelp: "Historia zostaje w przeglądarce. Do iTunes wysyłamy tytuły 10 utworów i nazwy 15 artystów, aby znaleźć okładki. Możesz wyłączyć tę opcję.",
+    coversHelp: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.",
     start: "Policz mój rok",
     phoneHint: "Masz ZIP na telefonie? Wybierz go tutaj. Plik zostanie odczytany na tym urządzeniu.",
     iosHint: "iPhone: w Mail przytrzymaj załącznik, wybierz „Zachowaj w Plikach”, a potem wróć i wskaż plik.",
@@ -273,7 +273,7 @@ export const pl = {
     keep: {
       opened: "Czy Google Takeout otworzył się w nowej karcie?",
       openAgain: "Otwórz ponownie",
-      body: "Kliknij „Wszystkie dane YouTube są uwzględnione”, potem „Odznacz wszystko”. Zaznacz „historię oglądania” i kliknij „OK”. Eksport zmniejszy się z gigabajtów do kilku megabajtów.",
+      body: "Kliknij „Wszystkie dane YouTube są uwzględnione”, potem „Odznacz wszystko”. Zostaw zaznaczoną opcję „Historia” i kliknij „OK”. Eksport zmniejszy się z gigabajtów do kilku megabajtów.",
       inTitle: "Co znajdzie się w pliku",
       inBody: "Lista obejrzanych filmów i słuchanych utworów oraz wyszukiwań, z datą i godziną. Odczytujemy tylko listę odtworzeń.",
       outTitle: "Czego w nim nie ma",
@@ -308,7 +308,7 @@ export const pl = {
       },
       {
         t: "Okładki są opcjonalne",
-        d: "Aby znaleźć okładki, do wyszukiwarki iTunes wysyłamy tytuły 10 utworów i nazwy 15 artystów. Możesz wyłączyć tę opcję.",
+        d: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów; okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.",
       },
     ],
     check: "Sprawdź: wyłącz internet przed wgraniem pliku.",

@@ -124,7 +124,7 @@ export function UploadDock(p: DockProps) {
           {drag ? t.setup.dropActive : p.touch ? t.setup.dropTitleTouch : t.setup.dropTitle}
         </span>
         {!p.touch && !drag && <span className="text-[14px] text-muted">{t.setup.dropOr}</span>}
-        {!files.length && <span className="mt-1 text-[13px] leading-snug text-muted max-w-[320px]">{t.setup.dropFormats}</span>}
+        {!files.length && <span className="mt-1 text-[13px] leading-snug text-muted max-w-[320px] text-pretty">{t.setup.dropFormats}</span>}
       </label>
 
       {files.length > 0 && (

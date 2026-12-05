@@ -90,7 +90,7 @@ export const en: Dict = {
     removeFile: (name: string) => `Remove ${name}`,
     covers: "Fetch album covers from iTunes",
     coversHelp:
-      "Your history stays in your browser. Covers come from iTunes using only the titles of your top tracks. You can turn this off.",
+      "Your history file stays in your browser. To find covers, we send iTunes your top 10 tracks (artist and title) and top 15 artist names. You can turn this off.",
     start: "Count my year",
     phoneHint: "Got the ZIP on your phone? You can upload it there. It's processed on that device.",
     iosHint: "iPhone: in Mail, press and hold the attachment → Save to Files → come back and choose the file.",

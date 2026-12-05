@@ -87,6 +87,8 @@ export function decodeWrappedBlendCode(rawInput: string): BlendProfile | null {
     if (!parsed || parsed.v !== 1 || !Array.isArray(parsed.topArtists) || typeof parsed.minutes !== "number") {
       return null;
     }
+    parsed.name = String(parsed.name ?? "").slice(0, 24);
+    parsed.topArtists = parsed.topArtists.slice(0, 25);
     return parsed;
   } catch {
     return null;

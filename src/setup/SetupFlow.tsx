@@ -107,7 +107,16 @@ export default function SetupFlow(props: Props) {
     return () => coolTakeout();
   }, []);
 
+  const advanceTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
+  }, []);
+
   const setStep = (s: number) => {
+    if (advanceTimer.current) {
+      window.clearTimeout(advanceTimer.current);
+      advanceTimer.current = null;
+    }
     userMoved.current = true;
     setStepState(s);
     if (s <= 4) wizardStep.set(s);
@@ -257,7 +266,10 @@ export default function SetupFlow(props: Props) {
     openedTakeout,
     onOpenTakeout: () => {
       setOpenedTakeout(true);
-      window.setTimeout(() => setStep(2), 400);
+      advanceTimer.current = window.setTimeout(() => {
+        advanceTimer.current = null;
+        setStep(2);
+      }, 400);
     },
     welcomeBack: props.welcomeBack || waitingSince !== null,
     waitingSince,
