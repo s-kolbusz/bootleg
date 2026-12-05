@@ -16,6 +16,10 @@ export function Slide10Personality({
   const { competitive, flags, overview, skip_insights, listening_personality } = data;
   const victims = (skip_insights.brutal_victims || []).slice(0, 2);
   const roast = tone === "roast" ? getPersonalityRoast(data, lang) : null;
+  // "0% one-play artists" is not a stat worth a tile: show how much of the year went to #1 instead.
+  const topArtist = data.top_artists[0];
+  const topSharePct = topArtist ? Math.round((100 * topArtist.plays) / Math.max(1, overview.valid_plays)) : 0;
+  const swapGhostTile = competitive.ghosting_pct === 0 && Boolean(topArtist) && topSharePct > 0;
 
   return (
     <div className="flex flex-col h-full gap-4">
@@ -68,14 +72,24 @@ export function Slide10Personality({
             style={{ color: theme.secondary }}
             className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
           >
-            {lang === "pl" ? "NA JEDNĄ RANDKĘ" : "ARTIST GHOSTING"}
+            {swapGhostTile
+              ? lang === "pl"
+                ? "GOING STEADY" /* TODO-PL: card 10 tile kicker shown instead of "NA JEDNĄ RANDKĘ" when 0% of artists were played once. The tile then shows the #1 artist's share of all plays. Uppercase, 1-3 words, dating metaphor: going steady / a steady relationship. */
+                : "GOING STEADY"
+              : lang === "pl"
+              ? "NA JEDNĄ RANDKĘ"
+              : "ARTIST GHOSTING"}
           </div>
           <div className="font-display font-black text-[68px] leading-[0.92] tracking-[-0.03em] tabular-nums">
-            {competitive.ghosting_pct}%
+            {swapGhostTile ? topSharePct : competitive.ghosting_pct}%
           </div>
-          <div className="font-sans text-[23px] font-semibold text-white/80">
-            {lang === "pl"
-              ? `${fmtNum(overview.one_play_artists, lang)} ${plPlural(overview.one_play_artists, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}`
+          <div className="font-sans text-[23px] font-semibold text-white/80 line-clamp-2">
+            {swapGhostTile
+              ? lang === "pl"
+                ? `of all plays: ${topArtist.name}` /* TODO-PL: card 10 tile caption under the #1 artist's share of plays (e.g. "76%"). Slot: artist name, which cannot be inflected (keep it after a colon or in the nominative; it may be 40 characters long). Meaning: of all plays went to <artist>. */
+                : `of all plays: ${topArtist.name}`
+              : lang === "pl"
+              ? `${fmtNum(overview.one_play_artists, lang)} ${plPlural(overview.one_play_artists, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}`
               : `${fmtNum(overview.one_play_artists, lang)} on one date only`}
           </div>
         </div>

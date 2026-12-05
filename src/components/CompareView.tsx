@@ -468,7 +468,7 @@ function BlendPoster({
   cmp: BlendComparison;
 }) {
   return (
-    <StoryCanvas theme={theme} lang={lang} slideIndex={11} totalSlides={12}>
+    <StoryCanvas theme={theme} lang={lang} slideIndex={11} totalSlides={12} year={myProfile.year}>
       <div className="flex flex-col h-full gap-5">
         <div className="shrink-0">
           <span

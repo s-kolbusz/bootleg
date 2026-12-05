@@ -76,3 +76,18 @@ export function initialsOf(name: string): string {
       .join("") || "?"
   );
 }
+
+/**
+ * One rule for "nothing much happens at night" (23:00-05:00), shared by the
+ * night-shift kicker and the sentence under it: a small share of the plays, or
+ * too few plays to name anyone.
+ */
+export function hasQuietNights(data: WrappedDataset): boolean {
+  const night = data.chronobiology.late_night;
+  return night.share_pct < 5 || night.plays < 10;
+}
+
+/** True when the artist was already played before the summarized year. */
+export function isReturningArtist(artist: { plays: number; alltime_plays: number; years_active: number[]; prior_plays?: number }, year: number): boolean {
+  return (artist.prior_plays ?? 0) > 0 || artist.alltime_plays > artist.plays || (artist.years_active || []).some((y) => y < year);
+}

@@ -2,7 +2,7 @@ import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped
 import { MediaAvatar } from "../components/MediaAvatar";
 import { MonogramPortrait } from "../components/MonogramPortrait";
 import { enPlural, hasPreviousYear } from "./cardData";
-import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
+import { fmtDec, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 
 export function Slide12MasterSummary({
   data,
@@ -31,8 +31,8 @@ export function Slide12MasterSummary({
   // Stat matrix: unknown listening age / no previous year swap in other real numbers.
   const stats = [
     {
-      kicker: lang === "pl" ? "ŚR. NA AKTYWNY DZIEŃ" : "AVG / DAY",
-      val: `${fmtDec(overview.avg_hours_per_active_day, lang)} h`,
+      kicker: lang === "pl" ? "ŚR. NA AKTYWNY DZIEŃ" : "AVG / DAY", /* TODO-PL: card 12 stat kicker, average listening per active day. It wraps to two lines and pushes the stat grid out of its tile: must fit one line, at most 13 characters. */
+      val: fmtHours(overview.avg_hours_per_active_day, lang, " h"),
       highlight: false,
     },
     hasAge
@@ -50,7 +50,7 @@ export function Slide12MasterSummary({
           highlight: false,
         },
     {
-      kicker: lang === "pl" ? "UTWORY DOSTAJĄ SZANSĘ" : "NO-SKIP RATE",
+      kicker: lang === "pl" ? "UTWORY DOSTAJĄ SZANSĘ" : "NO-SKIP RATE", /* TODO-PL: card 12 stat kicker, share of tracks played past 30 s. It wraps to two lines and pushes the stat grid out of its tile: must fit one line, at most 13 characters. */
       val: `${fmtDec(overview.completion_rate_pct, lang)}%`,
       highlight: false,
     },
@@ -75,7 +75,8 @@ export function Slide12MasterSummary({
           style={{ backgroundColor: theme.surface }}
           className="col-span-5 relative rounded-[30px] overflow-hidden"
         >
-          {hero.image ? (
+          {/* No artists at all (hero undefined): an empty tile instead of a crash. */}
+          {hero?.image ? (
             <img
               src={hero.image}
               alt={hero.name}
@@ -83,15 +84,16 @@ export function Slide12MasterSummary({
               loading="eager"
               decoding="sync"
             />
-          ) : (
+          ) : hero ? (
             <MonogramPortrait name={hero.name} theme={theme} fontSize={150} />
-          )}
+          ) : null}
           <div
             style={{
               background: "linear-gradient(180deg, transparent 45%, rgba(8,6,10,0.88) 98%)",
             }}
             className="absolute inset-0"
           />
+          {hero && (
           <div
             style={{ backgroundColor: theme.secondary, color: "#111216" }}
             className="absolute bottom-4 left-4 right-4 text-center px-3 py-1.5 rounded-full font-display font-black text-[18px] tracking-tight truncate shadow-lg tabular-nums"
@@ -99,6 +101,7 @@ export function Slide12MasterSummary({
             #1 · {hero.name} ({hero.active_days}{" "}
             {lang === "pl" ? plPlural(hero.active_days, "dzień", "dni", "dni") : "d"})
           </div>
+          )}
         </div>
 
         <div

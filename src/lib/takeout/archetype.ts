@@ -14,7 +14,7 @@ export interface ArchetypeParams {
 }
 
 /** Archetype names and taglines by id. Kept separate so stored or bundled datasets can be
- * refreshed with the current copy (see refreshArchetypeCopy). */
+ * refreshed with the current copy (see refreshDatasetCopy in copy.ts). */
 export const ARCHETYPE_COPY: Record<string, Pick<ListeningPersonality, "pl" | "en">> = {
   serial_ghoster: {
     pl: { title: "Randka bez dogrywki", tagline: "Pierwszy odsłuch dla wielu wykonawców. Druga randka? Lista gości jest krótka." },
@@ -50,12 +50,8 @@ export const ARCHETYPE_COPY: Record<string, Pick<ListeningPersonality, "pl" | "e
   },
 };
 
-/** Replace the archetype title and tagline in a dataset with the current copy, by archetype_id. */
-export function refreshArchetypeCopy<T extends { listening_personality?: ListeningPersonality }>(ds: T): T {
-  const lp = ds.listening_personality;
-  const c = lp?.archetype_id ? ARCHETYPE_COPY[lp.archetype_id] : undefined;
-  return c && lp ? { ...ds, listening_personality: { ...lp, pl: c.pl, en: c.en } } : ds;
-}
+const LOOP_MIN_TOP10_PCT = 60;
+const LOOP_MIN_PLAYS = 500;
 
 export function computeArchetype(p: ArchetypeParams): ListeningPersonality {
   const explorationScore = Math.max(15, Math.min(95, Math.round((p.uniqueArtists / Math.max(1, p.validPlays)) * 290)));
@@ -87,12 +83,21 @@ export function computeArchetype(p: ArchetypeParams): ListeningPersonality {
     },
     {
       id: "aux_dictator",
-      score: completionRate >= 90 && p.avgHoursPerDay >= 2.2 ? (completionRate - 88) * 1.5 + (p.avgHoursPerDay - 2.0) * 2.5 : -10,
+      // Two ways in: long days played through, or an almost untouched skip button at any volume.
+      score: Math.max(
+        completionRate >= 90 && p.avgHoursPerDay >= 2.2 ? (completionRate - 88) * 1.5 + (p.avgHoursPerDay - 2.0) * 2.5 : -10,
+        completionRate >= 95 ? (completionRate - 90) * 3 + Math.max(0, p.avgHoursPerDay - 2.0) * 2.5 : -10
+      ),
       ...ARCHETYPE_COPY.aux_dictator,
     },
     {
       id: "loop_hermit",
-      score: p.top10SharePct >= 42 && explorationScore < 45 ? (p.top10SharePct - 38) * 1.2 + (50 - explorationScore) * 0.4 : -10,
+      // Real concentration (ten artists carry most of the year) and enough plays to call it a loop.
+      // The old rule (top 10 >= 42% and low exploration) was true for almost every listener.
+      score:
+        p.top10SharePct >= LOOP_MIN_TOP10_PCT && p.validPlays >= LOOP_MIN_PLAYS
+          ? (p.top10SharePct - 55) * 0.9 + (p.uniqueArtists <= 30 ? 15 : 0)
+          : -10,
       ...ARCHETYPE_COPY.loop_hermit,
     },
     {
@@ -107,7 +112,8 @@ export function computeArchetype(p: ArchetypeParams): ListeningPersonality {
     },
     {
       id: "sunrise_commuter",
-      score: p.morningSharePct >= 22 ? (p.morningSharePct - 20) * 1.8 : -10,
+      // An ordinary day already puts about a fifth of the plays before noon; mornings must stand out.
+      score: p.morningSharePct >= 26 ? (p.morningSharePct - 24) * 1.8 : -10,
       ...ARCHETYPE_COPY.sunrise_commuter,
     },
   ];

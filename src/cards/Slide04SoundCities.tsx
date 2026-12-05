@@ -1,8 +1,8 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
+import { fmtDec, fmtNum, plPlural, weekdayPhrase } from "../lib/i18n";
 import { getCitiesRoast } from "../lib/roastCopy";
-import { enPlural } from "./cardData";
+import { enPlural, hasQuietNights } from "./cardData";
 
 /** Below this share of recognized plays, the "% mapped" figure only advertises a gap. */
 const MIN_MAPPED_PCT_SHOWN = 40;
@@ -21,8 +21,9 @@ export function Slide04SoundCities({
   const { sound_cities, chronobiology } = data;
   const topCities = sound_cities.slice(0, 3);
   const year = data.meta.year;
-  const nightShare = chronobiology.late_night.share_pct;
-  const roastCities = tone === "roast" ? getCitiesRoast(topCities, lang, year, nightShare) : null;
+  // One rule for the kicker and the sentence under it (was: share < 5% vs fewer than 10 plays).
+  const quietNights = hasQuietNights(data);
+  const roastCities = tone === "roast" ? getCitiesRoast(topCities, lang, year, quietNights) : null;
   const hours = Array.from({ length: 24 }, (_, h) => {
     const key = String(h).padStart(2, "0");
     return { hour: h, key, plays: chronobiology.by_hour[key] || 0 };
@@ -38,7 +39,7 @@ export function Slide04SoundCities({
     topCities.length >= 2
       ? `${topCities[0].name_pl} w roli głównej, ${topCities[1].name_pl} gościnnie`
       : topCities.length === 1
-        ? `Wszystkie strzałki na mapie celują w ${topCities[0].name_pl}`
+        ? `All arrows on the map point to: ${topCities[0].name_pl}` /* TODO-PL: card 04 classic headline when only one city is recognised. The city name cannot be inflected ("celują w Warszawa" was wrong): use a construction that keeps the city in the nominative, e.g. after a colon or as the subject. */
         : "Mapa brzmień ma wolne miejsca. Pinezki w drodze.";
   const headlineEn =
     topCities.length >= 2
@@ -49,7 +50,9 @@ export function Slide04SoundCities({
   const mappedPct = chronobiology.city_mapped_pct;
   const showMappedPct = mappedPct >= MIN_MAPPED_PCT_SHOWN;
   const peakHourPlays = chronobiology.peak_hour_plays;
-  const fewNights = nightTotal < 10 || !nightLeaders;
+  const fewNights = quietNights || !nightLeaders;
+  // Weekday inside a sentence: full name in the right case ("w niedzielę"), not the chart label ("Nd").
+  const busiestDay = weekdayPhrase(chronobiology.busiest_weekday.day_en, lang);
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -135,7 +138,7 @@ export function Slide04SoundCities({
               >
                 {roastCities
                   ? roastCities.nightKicker
-                  : nightShare < 5
+                  : quietNights
                   ? lang === "pl"
                     ? "NOCNA ZMIANA (23:00–05:00) · GŁÓWNIE POZA SŁUŻBĄ"
                     : "NIGHT SHIFT (11 PM - 5 AM) · MOSTLY OFF DUTY"
@@ -157,9 +160,9 @@ export function Slide04SoundCities({
                 ? (fewNights
                     ? `Po 23:00 prawie cisza. `
                     : `Po 23:00 towarzystwa dotrzymywali: ${nightLeaders}. `) +
-                  `Szczyt przypada na ${chronobiology.peak_hour}:00 (${fmtNum(peakHourPlays, lang)} ${plPlural(peakHourPlays, "utwór", "utwory", "utworów")}), a najwięcej muzyki gra w ${chronobiology.busiest_weekday.day_pl.toLowerCase()}.`
+                  `Szczyt przypada na ${chronobiology.peak_hour}:00 (${fmtNum(peakHourPlays, lang)} ${plPlural(peakHourPlays, "utwór", "utwory", "utworów")})${busiestDay ? `, a najwięcej muzyki gra ${busiestDay}` : ""}.`
                 : (fewNights ? "Hardly anything after 11 PM. " : `After 11 PM ${nightLeaders} kept you company. `) +
-                  `Peak hour: ${chronobiology.peak_hour}:00 (${fmtNum(peakHourPlays, lang)} ${enPlural(peakHourPlays, "track", "tracks")}); loudest day: ${chronobiology.busiest_weekday.day_en}.`}
+                  `Peak hour: ${chronobiology.peak_hour}:00 (${fmtNum(peakHourPlays, lang)} ${enPlural(peakHourPlays, "track", "tracks")})${busiestDay ? `; loudest day: ${busiestDay}` : ""}.`}
             </p>
           </div>
 

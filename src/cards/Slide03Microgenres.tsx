@@ -9,6 +9,8 @@ interface Row {
   artistCount: number;
   names: string[];
   plays: number;
+  /** Set on artist rows (no scenes recognized): days with a play, shown under the name. */
+  days?: number;
 }
 
 export function Slide03Microgenres({
@@ -47,8 +49,17 @@ export function Slide03Microgenres({
       });
     }
   }
-  // No scene recognized at all: lead with the artist count instead of a big "0".
+  // No scene recognized at all: lead with the artist count instead of a big "0",
+  // and list the artists themselves instead of one "off the map" row over an empty panel.
   const noScenes = overview.total_microgenres === 0;
+  if (noScenes && data.top_artists.length > 0) {
+    rows.length = 0;
+    for (const a of data.top_artists.slice(0, 5)) {
+      rows.push({ id: `artist-${a.name}`, label: a.name, artistCount: 0, names: [], plays: a.plays, days: a.active_days });
+    }
+  }
+  // 0% is not a stat to put on a badge: say that every artist got a second listen.
+  const noGhosting = competitive.ghosting_pct === 0;
   const heroNumber = noScenes ? overview.unique_artists : overview.total_microgenres;
 
   return (
@@ -59,7 +70,11 @@ export function Slide03Microgenres({
           style={{ backgroundColor: theme.secondary, color: "#111216" }}
           className="inline-block px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase tabular-nums"
         >
-          {lang === "pl"
+          {noGhosting
+            ? lang === "pl"
+              ? "SECOND DATES · EVERY ARTIST GOT ONE" /* TODO-PL: card 03 badge when no artist was played only once (0%). Two parts with " · ": a fact, then a jab. Meaning: second dates, every artist got one. No "0%". */
+              : "SECOND DATES · EVERY ARTIST GOT ONE"
+            : lang === "pl"
             ? `JEDNORAZOWE ZNAJOMOŚCI · ${competitive.ghosting_pct}% NA RAZ`
             : `ARTIST GHOSTING · ${competitive.ghosting_pct}% ONE-PLAY ONLY`}
         </span>
@@ -71,7 +86,7 @@ export function Slide03Microgenres({
           <h2 className="font-display font-black text-[40px] leading-[1.02] tracking-[-0.02em]">
             {noScenes
               ? lang === "pl"
-                ? `${fmtNum(heroNumber, lang)} ${plPlural(heroNumber, "wykonawca", "wykonawców", "wykonawców")}, zero pasujących szufladek`
+                ? `${plPlural(heroNumber, "wykonawca", "wykonawców", "wykonawców")}, zero pasujących szufladek`
                 : `${enPlural(heroNumber, "artist", "artists")} and not one fits a label`
               : lang === "pl"
               ? plPlural(overview.total_microgenres, "mikrogatunek", "mikrogatunki", "mikrogatunków")
@@ -124,8 +139,9 @@ export function Slide03Microgenres({
                       {label}
                     </div>
                     <div className="font-sans text-[24px] font-semibold opacity-80 truncate mt-0.5">
-                      {artistCountText}
-                      {mg.names.join(", ")}
+                      {mg.days !== undefined
+                        ? `${mg.days} ${lang === "pl" ? plPlural(mg.days, "dzień", "dni", "dni") : enPlural(mg.days, "day", "days")}`
+                        : `${artistCountText}${mg.names.join(", ")}`}
                     </div>
                   </div>
                 </div>

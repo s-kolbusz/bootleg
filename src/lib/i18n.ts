@@ -20,14 +20,53 @@ export const plPlural = (n: number, one: string, few: string, many: string): str
   return many;
 };
 
+/**
+ * A duration given in hours, for copy: under one hour it is shown in minutes
+ * ("12 min"), never as "0,2 godz.". Polish always uses "godz."; English callers
+ * pick their own hour unit ("h", " h", " hours").
+ */
+export const fmtHours = (hours: number, lang: Lang, enUnit = "h"): string => {
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}\u00a0min`;
+  return lang === "pl" ? `${fmtDec(hours, lang)}\u00a0godz.` : `${fmtDec(hours, lang)}${enUnit}`;
+};
+
+const parseIsoDate = (isoDate: string) => new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate);
+
+/** Day and month: "1 maja" (Polish needs the month in the genitive after a day), "May 1". */
 export const fmtDateShort = (isoDate: string, lang: Lang) => {
   if (!isoDate) return "";
-  const d = new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate);
+  const d = parseIsoDate(isoDate);
   if (Number.isNaN(d.getTime())) return isoDate;
+  // With a day, Intl's long Polish month is the genitive; its short form is not ("1 maj").
   return new Intl.DateTimeFormat(lang === "pl" ? "pl-PL" : "en-US", {
     day: "numeric",
-    month: "short",
+    month: lang === "pl" ? "long" : "short",
   }).format(d);
+};
+
+/** The shortest readable date, for lists that must fit one line: "17.09", "Sep 17". */
+export const fmtDateCompact = (isoDate: string, lang: Lang) => {
+  if (lang !== "pl") return fmtDateShort(isoDate, lang);
+  if (!isoDate) return "";
+  const d = parseIsoDate(isoDate);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
+const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/** Grammar table, not copy: "on <weekday>" needs the accusative and "we" before "wtorek". */
+const WEEKDAY_ON_PL = ["w poniedziałek", "we wtorek", "w środę", "w czwartek", "w piątek", "w sobotę", "w niedzielę"];
+const WEEKDAY_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/**
+ * A weekday inside a sentence, from the dataset's English label ("Sun" or
+ * "Sunday"): "w niedzielę" in Polish (preposition included), "Sunday" in English.
+ * Returns "" for a label it does not know, so the caller can drop the clause.
+ */
+export const weekdayPhrase = (dayEn: string, lang: Lang): string => {
+  const idx = WEEKDAY_KEYS.indexOf((dayEn || "").trim().slice(0, 3).toLowerCase());
+  if (idx < 0) return "";
+  return lang === "pl" ? WEEKDAY_ON_PL[idx] : WEEKDAY_EN[idx];
 };
 
 export const formatMicrogenreLabel = (raw: string) => {

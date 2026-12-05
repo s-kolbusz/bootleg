@@ -1,6 +1,6 @@
 import type { ArtistRecord, Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
+import { fmtDec, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 import { getTopArtistsRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 
@@ -126,7 +126,7 @@ export function Slide07TopArtistsList({
                   {fmtNum(a.plays, lang)}x
                 </div>
                 <div className="font-sans text-[23px] font-semibold opacity-80 tabular-nums mt-0.5">
-                  {fmtDec(a.hours, lang)}{lang === "pl" ? " godz." : " h"}
+                  {fmtHours(a.hours, lang, " h")}
                 </div>
               </div>
             </button>
@@ -139,13 +139,14 @@ export function Slide07TopArtistsList({
         style={{ backgroundColor: theme.surfaceStrong, color: "#FFFFFF" }}
         className="shrink-0 rounded-[24px] px-7 py-4 flex items-center justify-between gap-4"
       >
-        <span className="font-sans text-[23px] font-semibold opacity-95 truncate">
+        {/* Wraps to two lines at most; a cut-off sentence ("Reszta walczy o wejśc…") is worse than a taller bar. */}
+        <span className="font-sans text-[23px] font-semibold leading-[1.25] opacity-95 line-clamp-2 text-pretty min-w-0">
           {uniqueArtists <= 10
             ? lang === "pl"
               ? `Cały rok na scenie: ${fmtNum(uniqueArtists, lang)} ${plPlural(uniqueArtists, "wykonawca", "wykonawców", "wykonawców")}`
               : `Just ${uniqueArtists} ${enPlural(uniqueArtists, "artist", "artists")} made up your whole year`
             : lang === "pl"
-            ? `Pierwsza dziesiątka zgarnęła ${fmtDec(top10Share, lang)}% odsłuchów. Reszta walczy o wejście.`
+            ? `Pierwsza dziesiątka zgarnęła ${fmtDec(top10Share, lang)}% odsłuchów. Reszta walczy o wejście.` /* TODO-PL: card 07 footer. It no longer truncates (wraps to two lines), but should fit one: at most 45 characters including the number. Meaning: the top ten took N% of the plays, the rest fight to get in. */
             : `Top 10 artists ate ${top10Share}% of your year`}
         </span>
         <span

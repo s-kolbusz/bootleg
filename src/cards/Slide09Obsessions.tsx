@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDateShort, fmtDec, fmtNum, plPlural } from "../lib/i18n";
+import { fmtDateCompact, fmtDateShort, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 import { getObsessionsRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 
@@ -75,9 +75,9 @@ export function Slide09Obsessions({
           <div className="flex items-end justify-between gap-4 my-2">
             <div>
               <div className="font-display font-black text-[144px] leading-[0.84] tracking-[-0.05em] tabular-nums whitespace-nowrap">
-                {fmtDec(sessionHours, lang)}{lang === "pl" ? " godz." : " h"}
+                {fmtHours(sessionHours, lang, " h")}
               </div>
-              <div className="font-display font-black text-[38px] leading-[1.1] mt-2">
+              <div className="font-display font-black text-[38px] leading-[1.1] mt-5">
                 {roastObs
                   ? roastObs.marathonSub
                   : shortSession
@@ -105,8 +105,8 @@ export function Slide09Obsessions({
           <p className="font-sans text-[25px] font-semibold leading-[1.32] opacity-90 truncate min-w-0">
             {runnerSessions.length > 0
               ? lang === "pl"
-                ? `Kolejne sesje: ${runnerSessions.map((s) => `${fmtDateShort(s.date, lang)} (${fmtDec(s.hours, lang)} godz. · ${s.tracks} utw.)`).join(" · ")}`
-                : `Next marathons: ${runnerSessions.map((s) => `${fmtDateShort(s.date, lang)} (${s.hours}h · ${s.tracks} tr.)`).join(" · ")}`
+                ? `Kolejne sesje: ${runnerSessions.map((s) => `${fmtDateCompact(s.date, lang)} (${fmtHours(s.hours, lang)} · ${s.tracks} utw.)`).join(" · ")}`
+                : `Next marathons: ${runnerSessions.map((s) => `${fmtDateCompact(s.date, lang)} (${fmtHours(s.hours, lang)} · ${s.tracks} tr.)`).join(" · ")}`
               : lang === "pl"
               ? `Łącznie ${fmtNum(peak_day.plays, lang)} ${plPlural(peak_day.plays, "utwór", "utwory", "utworów")} w dniu ${fmtDateShort(peak_day.date, lang)}.`
               : `Total on ${fmtDateShort(peak_day.date, lang)}: ${fmtNum(peak_day.plays, lang)} tracks.`}
@@ -155,7 +155,7 @@ export function Slide09Obsessions({
                     }}
                     className="rounded-[20px] px-5 py-3.5 font-sans text-[24px] font-extrabold truncate tabular-nums min-w-0"
                   >
-                    {r.artist} · <span style={{ color: theme.secondary }}>{r.plays}x</span> ({fmtDateShort(r.date, lang)})
+                    {r.artist} · <span style={{ color: theme.secondary }}>{r.plays}x</span> ({fmtDateCompact(r.date, lang)})
                   </div>
                 ))}
               </div>

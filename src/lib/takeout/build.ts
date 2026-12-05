@@ -7,10 +7,10 @@
  */
 import type { ArtistRecord, EraRecord, TrackRecord, WrappedDataset } from "../../types/wrapped";
 import { computeArchetype } from "./archetype";
+import { buildFlags, seasonIntensities, seasonTitle, SEASONS } from "./copy";
 import type { PlayEvent } from "./classify";
 import { TakeoutError } from "./errors";
 import { CITY_META, classifyScene } from "./scenes";
-import { plPlural } from "../i18n";
 
 export const MIN_YEAR_PLAYS = 50;
 /** Fallback track length when we cannot infer one from repeat plays. */
@@ -19,7 +19,7 @@ const DEFAULT_TRACK_SEC = 190;
 /** listening_age value meaning "unknown, no release-year data". */
 export const LISTENING_AGE_UNKNOWN = 0;
 
-const DAYS_PL = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd"];
+const DAYS_PL = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd"]; // short labels for charts; sentences use weekdayPhrase() in i18n
 const DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export interface YearCoverage {
@@ -98,9 +98,6 @@ export function shuffleSeeded<T>(arr: T[], seed: string): T[] {
   return out;
 }
 
-const fmtPl = (n: number) => n.toLocaleString("pl-PL").replace(/\s/g, "\u00a0");
-const fmtEn = (n: number) => n.toLocaleString("en-US");
-const decPl = (n: number) => String(n).replace(".", ",");
 
 function topEntry<K>(m: Map<K, number>): [K, number] | undefined {
   let best: [K, number] | undefined;
@@ -549,36 +546,15 @@ export function buildDataset(
     })
     .sort((a, b) => b.completion_pct - a.completion_pct || b.valid_plays - a.valid_plays)[0];
 
-  // Each half of the red flag only when its number is there (no "And 0 artists?").
-  const ghosted = onePlayArtists >= 5;
-  const loyalEn = `Your top ${Math.min(10, sortedArtists.length)} took ${top10SharePct}% of your plays. New artists need an appointment.`;
-  const loyalPl = `Top ${Math.min(10, sortedArtists.length)} zgarnęło ${top10SharePct}% odsłuchów. Nowe brzmienia proszą o numerek.`;
-  const redFlagPl = mostSkipped
-    ? `Najczęściej wciskano „dalej” przy ${mostSkipped.name}: ${Math.round(mostSkipped.skip_rate_pct)}% prób (${mostSkipped.skips}/${mostSkipped.raw_starts}).` +
-      (ghosted ? ` Jedna randka dla ${fmtPl(onePlayArtists)} ${plPlural(onePlayArtists, "wykonawcy", "wykonawców", "wykonawców")}, potem następny.` : "")
-    : ghosted
-      ? `Jedna randka dla ${fmtPl(onePlayArtists)} ${plPlural(onePlayArtists, "wykonawcy", "wykonawców", "wykonawców")} (${ghostingPct}% wszystkich). Bez dogrywek.`
-      : loyalPl;
-  const redFlagEn = mostSkipped
-    ? `You skipped ${mostSkipped.name} ${Math.round(mostSkipped.skip_rate_pct)}% of the time (${mostSkipped.skips}/${mostSkipped.raw_starts}).` +
-      (ghosted ? ` And ${fmtEn(onePlayArtists)} artists? One play, zero callbacks.` : "")
-    : ghosted
-      ? `Played ${fmtEn(onePlayArtists)} artists once (${ghostingPct}% of all artists). Zero second dates.`
-      : loyalEn;
-
-  let greenFlagPl: string;
-  let greenFlagEn: string;
-  if (noSkipTop && noSkipTop.skips === 0) {
-    greenFlagPl = `${decPl(completionRatePct)}% utworów gra ponad 30 s bez „dalej”. Przy ${noSkipTop.name}: ani jednego skoku do następnego (${noSkipTop.valid_plays}/${noSkipTop.raw_starts}).`;
-    greenFlagEn = `${completionRatePct}% of tracks clear 30 seconds. ${noSkipTop.name}: zero skips (${noSkipTop.valid_plays}/${noSkipTop.raw_starts}).`;
-  } else if (noSkipTop) {
-    const pct = decPl(noSkipTop.completion_pct);
-    greenFlagPl = `${decPl(completionRatePct)}% utworów gra ponad 30 s bez „dalej”. Przy ${noSkipTop.name} finał wygrywa w ${pct}% prób.`;
-    greenFlagEn = `${completionRatePct}% of tracks clear 30 seconds. ${noSkipTop.name} gets played through ${noSkipTop.completion_pct}% of the time.`;
-  } else {
-    greenFlagPl = `${decPl(completionRatePct)}% utworów dostaje ponad 30 s na własny występ.`;
-    greenFlagEn = `${completionRatePct}% of tracks clear 30 seconds.`;
-  }
+  const flags = buildFlags({
+    mostSkipped,
+    noSkipTop,
+    onePlayArtists,
+    ghostingPct,
+    top10SharePct,
+    uniqueArtists: sortedArtists.length,
+    completionRatePct,
+  });
 
   // ---- monthly (only months of the target year)
   const monthlyOut = Array.from({ length: 12 }, (_, idx) => {
@@ -643,12 +619,9 @@ export function buildDataset(
     });
 
   // ---- three seasons
-  const seasonRanges = [
-    { id: "era_1", m: [1, 2, 3, 4], mpl: "Sty–Kwi", men: "Jan - Apr", tpl: "Rozruch z przytupem · Własne tempo", ten: "Winter Warm-Up · Cold Mornings" },
-    { id: "era_2", m: [5, 6, 7, 8], mpl: "Maj–Sie", men: "May - Aug", tpl: "Sezon na dokładkę · Pełna moc", ten: "Summer Overdrive · Peak Rotation" },
-    { id: "era_3", m: [9, 10, 11, 12], mpl: "Wrz–Gru", men: "Sep - Dec", tpl: "Finał bez napisów · Jeszcze jeden numer", ten: "Autumn Night Mode · Final Lap" },
-  ];
-  const eras: EraRecord[] = seasonRanges.map((sr) => {
+  const seasonRanks = seasonIntensities(SEASONS.map((sr) => validEvents.filter((e) => sr.m.includes(Number(e.month.slice(5, 7)))).length));
+  const eras: EraRecord[] = SEASONS.map((sr, seasonIdx) => {
+    const title = seasonTitle({ id: sr.id, months_pl: sr.mpl, months_en: sr.men }, seasonRanks[seasonIdx]);
     const ep = validEvents.filter((e) => sr.m.includes(Number(e.month.slice(5, 7))));
     const ac = new Map<string, number>();
     const tc = new Map<string, TrackAgg>();
@@ -678,8 +651,8 @@ export function buildDataset(
       id: sr.id,
       months_pl: sr.mpl,
       months_en: sr.men,
-      title_pl: sr.tpl,
-      title_en: sr.ten,
+      title_pl: title.pl,
+      title_en: title.en,
       plays: ep.length,
       minutes: Math.round(ep.reduce((s, x) => s + x.listenedSec, 0) / 60),
       top_genres_pl: sc ? [sc.pl] : [],
@@ -816,7 +789,7 @@ export function buildDataset(
       peak_night_plays: amNight?.[1] ?? 0,
       top_tracks: [...amTracks.values()].sort((a, b) => b.plays - a.plays).slice(0, 3),
     },
-    flags: { red_flag_pl: redFlagPl, red_flag_en: redFlagEn, green_flag_pl: greenFlagPl, green_flag_en: greenFlagEn },
+    flags,
     quiz_top_artist: quiz,
     listening_personality: personality,
     sound_cities: soundCities,

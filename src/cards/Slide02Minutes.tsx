@@ -1,5 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
-import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
+import { fmtDec, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 import { getMinutesRoastBadge } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 
@@ -46,8 +46,10 @@ export function Slide02Minutes({
 }) {
   const { overview, monthly, time_equivalents } = data;
   const maxMonthPlays = Math.max(...monthly.map((m) => m.plays), 1);
+  // No monthly data (or no plays in it): there is no peak month to name, so the panel is left out.
+  const hasMonthly = monthly.some((m) => m.plays > 0);
   const peakMonth = monthly.reduce((best, m) => (m.plays > best.plays ? m : best), monthly[0]);
-  const peakMonthNum = peakMonth?.month.slice(5, 7) || "07";
+  const peakMonthNum = peakMonth?.month.slice(5, 7) || "";
   const peakMonthName =
     lang === "pl" ? MONTH_NAMES_PL[peakMonthNum] || peakMonth?.month : MONTH_NAMES_EN[peakMonthNum] || peakMonth?.month;
   const roundedDays = Math.round(overview.nonstop_days);
@@ -74,11 +76,11 @@ export function Slide02Minutes({
             ? getMinutesRoastBadge(data, lang)
             : avg < 1
             ? lang === "pl"
-              ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · BATERIA MA WOLNE`
-              : `AVG ${avg}H / DAY · BATTERY STILL AT 100%`
+              ? `ŚR. ${fmtHours(avg, lang).toUpperCase()} DZIENNIE · BATERIA MA WOLNE`
+              : `AVG ${fmtHours(avg, lang, "H").toUpperCase()} / DAY · BATTERY STILL AT 100%`
             : lang === "pl"
-            ? `ŚR. ${fmtDec(avg, lang)} GODZ. DZIENNIE · SŁUCHAWKI NA DRUGIEJ ZMIANIE`
-            : `AVG ${avg}H / DAY · RIP BATTERY`}
+            ? `ŚR. ${fmtHours(avg, lang).toUpperCase()} DZIENNIE · SŁUCHAWKI NA DRUGIEJ ZMIANIE`
+            : `AVG ${fmtHours(avg, lang, "H").toUpperCase()} / DAY · RIP BATTERY`}
         </div>
 
         <div className="font-display font-black text-[164px] leading-[0.86] tracking-[-0.05em] mt-4 tabular-nums">
@@ -150,16 +152,17 @@ export function Slide02Minutes({
             <div className="font-sans text-[25px] font-bold leading-snug opacity-90">
               {workMonths >= 1
                 ? lang === "pl"
-                  ? `${fmtDec(workMonths, lang)} mies. pracy na pełen etat. Nadgodziny w słuchawkach.`
+                  ? "mies. pracy na pełen etat. Nadgodziny w słuchawkach."
                   : `${enPlural(workMonths, "month", "months")} of full-time work`
                 : lang === "pl"
-                  ? `${workDays} ${plPlural(workDays, "dzień roboczy", "dni robocze", "dni roboczych")} pracy na pełen etat. Bez urlopu.`
+                  ? `${plPlural(workDays, "dzień roboczy", "dni robocze", "dni roboczych")} pracy na pełen etat. Bez urlopu.`
                   : `full-time ${enPlural(workDays, "workday", "workdays")}`}
             </div>
           </div>
         </div>
 
         {/* 12-Month Pulse */}
+        {hasMonthly && (
         <div
           style={{ backgroundColor: theme.accent, color: theme.accentText }}
           className="flex-1 min-h-0 rounded-[32px] p-8 flex flex-col"
@@ -202,6 +205,7 @@ export function Slide02Minutes({
             })}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

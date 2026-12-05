@@ -1,4 +1,6 @@
-import { fmtDec, fmtNum, plPlural } from "./i18n";
+import { fmtDec, fmtHours, fmtNum, plPlural } from "./i18n";
+import { isTinyCircle } from "./takeout/copy";
+import { activeDayShare, hasPreviousYear } from "../cards/cardData";
 import type { ArtistRecord, Lang, SoundCityRecord, WrappedDataset } from "../types/wrapped";
 
 /**
@@ -10,20 +12,28 @@ import type { ArtistRecord, Lang, SoundCityRecord, WrappedDataset } from "../typ
 export function getIntroRoast(data: WrappedDataset, lang: Lang): string {
   const days = data.overview.active_days;
   const avg = data.overview.avg_hours_per_active_day;
-  const avgH = fmtDec(avg, lang);
+  // Under an hour a day the average is given in minutes ("12 min"), not "0,2 godz.".
+  const avgTxt = fmtHours(avg, lang);
   if (avg < 1) {
     return lang === "pl"
-      ? `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką, średnio ${avgH} godz. dziennie. Słuchawki odbiły kartę i poszły do domu.`
-      : `${days} ${days === 1 ? "day" : "days"} at ${avgH}h a day. Your headphones mostly worked part-time.`;
+      ? `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką, średnio ${avgTxt} dziennie. Słuchawki odbiły kartę i poszły do domu.`
+      : `${days} ${days === 1 ? "day" : "days"} at ${avgTxt} a day. Your headphones mostly worked part-time.`;
+  }
+  // First year on record with data starting after January: no claims about "the whole year".
+  const joinedMidYear = !hasPreviousYear(data) && activeDayShare(data).since !== null;
+  if (joinedMidYear && days < 250) {
+    return lang === "pl"
+      ? `${days} ${days === 1 ? "day" : "days"} and ${avgTxt} a day since you showed up. Late to the party, loud on arrival.` /* TODO-PL: intro roast for a first-year user whose data starts mid-year (e.g. August), listening 1+ hour a day. Slots: active days (plPlural), average per day (already formatted, e.g. "1,1 godz."). Must not say "przez cały rok"; joke about arriving late but loud, or YouTube keeping receipts only since they joined. */
+      : `${days} ${days === 1 ? "day" : "days"} and ${avgTxt} a day since you showed up. Late to the party, loud on arrival.`;
   }
   if (lang === "pl") {
     return days >= 250
-      ? `${days} dni w roku i ${avgH} godz. dziennie. Słuchawki zgłosiły nadgodziny.`
-      : `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką i ${avgH} godz. dziennie. Cisza przez cały rok stała pod drzwiami.`;
+      ? `${days} dni w roku i ${avgTxt} dziennie. Słuchawki zgłosiły nadgodziny.`
+      : `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką i ${avgTxt} dziennie. Cisza przez cały rok stała pod drzwiami.`;
   }
   return days >= 250
-    ? `${days} active days at ${avgH}h a day. Your headphones filed for overtime.`
-    : `${days} days and ${avgH}h a day plugged in. Avoiding silence was a full-time sport.`;
+    ? `${days} active days at ${avgTxt} a day. Your headphones filed for overtime.`
+    : `${days} days and ${avgTxt} a day plugged in. Avoiding silence was a full-time sport.`;
 }
 
 export function getMinutesRoastBadge(data: WrappedDataset, lang: Lang): string {
@@ -42,6 +52,12 @@ export function getMinutesRoastBadge(data: WrappedDataset, lang: Lang): string {
 
 export function getMicrogenresRoastSub(data: WrappedDataset, lang: Lang): string {
   const ghost = data.competitive.ghosting_pct;
+  // 0% is not a punchline: say what it means (every artist came back at least once).
+  if (ghost === 0) {
+    return lang === "pl"
+      ? "Not one artist left after a single play. Everybody got a second listen." /* TODO-PL: card 03 roast subline when 0% of artists were played only once. Meaning: every artist got a second listen (a second date); keep the dating metaphor, no "0%". */
+      : "Not one artist left after a single play. Everybody got a second listen.";
+  }
   if (ghost < 15) {
     return lang === "pl"
       ? `Tylko ${ghost}% wykonawców na jedną randkę. Algorytm może odwołać sesję terapeutyczną.`
@@ -55,22 +71,22 @@ export function getMicrogenresRoastSub(data: WrappedDataset, lang: Lang): string
 
 /**
  * Cities headline + night-shift kicker. The headline only says what the data
- * says (which scene is biggest), not when it was played. `nightSharePct` is the
- * 23:00-05:00 share of plays; the "sleep is cancelled" joke needs real nights.
+ * says (which scene is biggest), not when it was played. `quietNights` comes
+ * from hasQuietNights() in cardData, the one rule the kicker and the body text
+ * share; the "sleep is cancelled" joke needs real nights.
  */
 export function getCitiesRoast(
   topCities: SoundCityRecord[],
   lang: Lang,
   year?: number,
-  nightSharePct = 100
+  quietNights = false
 ): { headline: string; nightKicker: string } {
-  const quietNights = nightSharePct < 5;
   if (lang === "pl") {
     const headline =
       topCities.length >= 2
         ? `${topCities[0].name_pl} w roli głównej, ${topCities[1].name_pl} gościnnie`
         : topCities.length === 1
-          ? `Wszystkie strzałki na mapie celują w ${topCities[0].name_pl}`
+          ? `All arrows on the map point to: ${topCities[0].name_pl}` /* TODO-PL: card 04 roast headline when only one city is recognised. The city name cannot be inflected ("celują w Warszawa" was wrong): use a construction that keeps the city in the nominative, e.g. after a colon or as the subject. */
           : `Mapa brzmień${year ? ` ${year}` : ""}: kierunek nieznany`;
     return {
       headline,
@@ -101,17 +117,17 @@ export function getErasRoastHeadline(lang: Lang, eras = 3): string {
 }
 
 export function getTopArtistRoastCaption(artist: ArtistRecord, lang: Lang, validPlays?: number): string {
-  const hours = fmtDec(artist.hours, lang);
+  const hours = fmtHours(artist.hours, lang);
   const share = validPlays ? (100 * artist.plays) / Math.max(1, validPlays) : 100;
   if (share < 8) {
     return lang === "pl"
-      ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours} godz.). Numer jeden wygrał casting do Twojej kolejki.`
-      : `${fmtNum(artist.plays, lang)} plays across ${artist.active_days} days (${hours}h). On top, but the rest of the queue put up a fight.`;
+      ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours}). Numer jeden wygrał casting do Twojej kolejki.`
+      : `${fmtNum(artist.plays, lang)} plays across ${artist.active_days} days (${hours}). On top, but the rest of the queue put up a fight.`;
   }
   if (lang === "pl") {
-    return `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours} godz.). Reszta kolejki dostała miejsca stojące.`;
+    return `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours}). Reszta kolejki dostała miejsca stojące.`;
   }
-  return `${fmtNum(artist.plays, lang)} ${artist.plays === 1 ? "play" : "plays"} across ${artist.active_days} ${artist.active_days === 1 ? "day" : "days"} (${hours}h). Everybody else in your queue was just filler.`;
+  return `${fmtNum(artist.plays, lang)} ${artist.plays === 1 ? "play" : "plays"} across ${artist.active_days} ${artist.active_days === 1 ? "day" : "days"} (${hours}). Everybody else in your queue was just filler.`;
 }
 
 /** `count` = how many artists the list actually shows (1-5). */
@@ -197,6 +213,9 @@ export function getPersonalityRoast(
   const fewSkips = brutalN < 10;
   // Red flag: needs ghosted artists and quick skips; otherwise roast the loyalty.
   const ghostAndSkip = onePlayN >= 5 && brutalN >= 10;
+  // With a handful of artists "the top N took 100%" is a tautology: roast the tiny circle instead.
+  const tinyCircle = isTinyCircle(data.overview.unique_artists, data.overview.top10_artists_share_pct);
+  const artistsN = data.overview.unique_artists;
 
   if (lang === "pl") {
     return {
@@ -205,7 +224,9 @@ export function getPersonalityRoast(
         : `${brutal} ${plPlural(brutalN, "utwór pominięty", "utwory pominięte", "utworów pominiętych")} przed 5. sekundą, a potem powrót do „${topArtist}”. Kolejka lubi dramy.`,
       redFlag: ghostAndSkip
         ? `${onePlay} ${plPlural(onePlayN, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}; ${brutal} ${plPlural(brutalN, "szybkie pominięcie", "szybkie pominięcia", "szybkich pominięć")} przed 5. sekundą. Casting bez dogrywek.`
-        : `Pierwsze ${topN} miejsc zgarnęło ${top10}% odsłuchów. Nowi muszą wziąć numerek.`,
+        : tinyCircle
+          ? `${artistsN} ${artistsN === 1 ? "artist" : "artists"} all year. Your queue is a private club with no waiting list.` /* TODO-PL: card 10 roast red flag for a tiny roster (<=10 artists, or top 10 = 95%+ of plays). Slot: number of artists (plPlural). Meaning: N artists all year, the queue is a private club that takes no new members. Must not restate a share like "100%". */
+          : `Pierwsze ${topN} miejsc zgarnęło ${top10}% odsłuchów. Nowi muszą wziąć numerek.`,
       greenFlag: `${comp}% utworów gra ponad 30 s. „${topTrack}” ma u Ciebie stałą rezerwację.`,
     };
   }
@@ -215,26 +236,34 @@ export function getPersonalityRoast(
       : `You skipped ${brutal} tracks under 5 seconds just to run back to ${topArtist}.`,
     redFlag: ghostAndSkip
       ? `${onePlay} artists ghosted after one play and ${brutal} tracks killed under 5 seconds. Brutal audience.`
-      : `Your top ${topN} took ${top10}% of your year. New artists need an appointment.`,
+      : tinyCircle
+        ? `${artistsN} ${artistsN === 1 ? "artist" : "artists"} all year. Your queue is a private club with no waiting list.`
+        : `Your top ${topN} took ${top10}% of your year. New artists need an appointment.`,
     greenFlag: `${comp}% of tracks clear 30 seconds, and "${topTrack}" actually kept your attention.`,
   };
 }
 
-/** `year` is optional so existing callers keep compiling; without it the copy has no year. */
-export function getDiscoveriesRoast(lang: Lang, year?: number): {
+/**
+ * `year` is optional so existing callers keep compiling; without it the copy has no year.
+ * `hasVeterans` = the card's second block lists multi-year veterans. Without them (first
+ * year, short history) it lists this year's regulars, so nothing may say "old habits".
+ */
+export function getDiscoveriesRoast(lang: Lang, year?: number, hasVeterans = true): {
   headline: string;
   breakthroughsKicker: string;
   veteransKicker: string;
 } {
   if (lang === "pl") {
     return {
-      headline: "Świeże zauroczenia kontra stare nawyki",
+      headline: hasVeterans
+        ? "Świeże zauroczenia kontra stare nawyki"
+        : "New obsessions vs the daily regulars", /* TODO-PL: card 11 roast headline for users with no multi-year veterans (first year or short history). The second block then shows this year's most regular artists, so no "stare nawyki". Meaning: fresh crushes versus the daily regulars. */
       breakthroughsKicker: `${year ? `MIŁOŚĆ OD PIERWSZEGO KLIKU · ${year}` : "MIŁOŚĆ OD PIERWSZEGO KLIKU"}`,
       veteransKicker: "ZERO ROZWODU · STAŻ CO NAJMNIEJ 3 LATA",
     };
   }
   return {
-    headline: "New obsessions vs old habits",
+    headline: hasVeterans ? "New obsessions vs old habits" : "New obsessions vs the daily regulars",
     breakthroughsKicker: `${year ? `NEW IN ${year}` : "NEW THIS YEAR"} · INSTANT OBSESSION`,
     veteransKicker: "VETERANS · 3+ YEARS, ZERO BREAKUPS",
   };

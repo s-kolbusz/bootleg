@@ -18,7 +18,7 @@ export function Slide11Discoveries({
   const breakthroughs = data.breakthrough_artists.slice(0, 3);
   const veterans = data.veteran_artists.slice(0, 3);
   const year = data.meta.year;
-  const roastDisc = tone === "roast" ? getDiscoveriesRoast(lang, year) : null;
+  const roastDisc = tone === "roast" ? getDiscoveriesRoast(lang, year, data.veteran_artists.length > 0) : null;
   const range = lang === "pl" ? historyRange(data).replace(" - ", "–") : historyRange(data);
   const firstYear = historyYears(data).length <= 1;
   const vetYears = Math.max(3, ...veterans.map((a) => a.years_count || 0));
@@ -28,6 +28,11 @@ export function Slide11Discoveries({
   const regulars = veterans.length
     ? []
     : data.obsessions.most_consistent.filter((a) => !taken.has(a.name)).slice(0, 3);
+  // Each block is as tall as its list (plus its heading), so one regular does not sit in a
+  // panel sized for three. With three and three this is the old 50/50 split.
+  const secondCount = regulars.length + veterans.length;
+  const blockWeight = (rows: number) => Math.max(1, rows) + 0.45;
+  const rowsOf = (rows: number) => ({ gridTemplateRows: `repeat(${Math.max(1, rows)}, minmax(0, 1fr))` });
 
   return (
     <div className="flex flex-col h-full gap-5">
@@ -56,12 +61,12 @@ export function Slide11Discoveries({
         </h2>
       </div>
 
-      {/* Zone B: Two Balanced 50/50 Bento Blocks */}
-      <div className="flex-1 min-h-0 grid grid-rows-2 gap-4">
+      {/* Zone B: Two Bento Blocks, sized by how many artists each one lists */}
+      <div className="flex-1 min-h-0 flex flex-col gap-4">
         {/* Breakthroughs */}
         <div
-          style={{ backgroundColor: theme.accent, color: theme.accentText }}
-          className="rounded-[32px] p-7 flex flex-col"
+          style={{ backgroundColor: theme.accent, color: theme.accentText, flex: `${blockWeight(breakthroughs.length)} 1 0%` }}
+          className="min-h-0 rounded-[32px] p-7 flex flex-col"
         >
           <div className="font-display text-[19px] font-black leading-[1.2] tracking-[0.08em] uppercase opacity-85 shrink-0">
             {roastDisc
@@ -70,7 +75,7 @@ export function Slide11Discoveries({
               ? `MIŁOŚĆ OD PIERWSZEGO KLIKU · ${year}`
               : `${year} BREAKTHROUGHS · ZERO TO OBSESSED`}
           </div>
-          <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">
+          <div className="flex-1 min-h-0 grid gap-3 mt-4" style={rowsOf(breakthroughs.length)}>
             {breakthroughs.map((a) => (
               <div
                 key={a.name}
@@ -99,9 +104,10 @@ export function Slide11Discoveries({
         </div>
 
         {/* Veterans */}
+        {secondCount > 0 && (
         <div
-          style={{ backgroundColor: theme.surface }}
-          className="rounded-[32px] p-7 flex flex-col"
+          style={{ backgroundColor: theme.surface, flex: `${blockWeight(secondCount)} 1 0%` }}
+          className="min-h-0 rounded-[32px] p-7 flex flex-col"
         >
           <div
             style={{ color: theme.secondary }}
@@ -117,7 +123,7 @@ export function Slide11Discoveries({
               ? `ZERO ROZWODU · ${vetYears}+ ${plPlural(vetYears, "ROK", "LATA", "LAT")} (${range})`
               : `VETERANS · ${vetYears}+ YEARS, ZERO BREAKUPS (${range})`}
           </div>
-          <div className="flex-1 min-h-0 grid grid-rows-3 gap-3 mt-4">
+          <div className="flex-1 min-h-0 grid gap-3 mt-4" style={rowsOf(secondCount)}>
             {regulars.map((a) => (
               <div
                 key={a.name}
@@ -178,6 +184,7 @@ export function Slide11Discoveries({
             ))}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

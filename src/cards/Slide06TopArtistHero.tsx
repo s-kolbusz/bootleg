@@ -1,8 +1,8 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { MonogramPortrait } from "../components/MonogramPortrait";
-import { enPlural } from "./cardData";
-import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
+import { enPlural, isReturningArtist } from "./cardData";
+import { fmtDec, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 import { getTopArtistRoastCaption } from "../lib/roastCopy";
 
 export function Slide06TopArtistHero({
@@ -24,6 +24,10 @@ export function Slide06TopArtistHero({
 }) {
   const artist = data.top_artists[0];
   const year = data.meta.year;
+  // A dataset with no artists at all has no #1 to show (and must not crash the deck).
+  if (!artist) return null;
+  // "Love at first click" only for an artist who is new this year; a returning #1 gets its own line.
+  const returning = isReturningArtist(artist, year);
   const topTrackByArtist =
     data.top_tracks.find((t) => t.artist === artist.name) || data.top_tracks[0];
   const sharePct = (artist.plays / Math.max(1, data.overview.valid_plays)) * 100;
@@ -116,7 +120,9 @@ export function Slide06TopArtistHero({
               ? `Pudło: ${quizPicked} nie dostało klucza do kolejki`
               : `Nope (${quizPicked}) - the king was obvious`
             : lang === "pl"
-            ? `MIŁOŚĆ OD PIERWSZEGO KLIKU · NUMER 1 W ${year}`
+            ? returning
+              ? `OLD FLAME, STILL BURNING · NUMBER 1 IN ${year}` /* TODO-PL: card 06 line above the portrait when the #1 artist was already played in earlier years (card 11 may list them as a multi-year veteran), so "miłość od pierwszego kliku" is false. Meaning: an old flame that still holds first place; slot: year. Uppercase, two parts with " · ", about 40 characters. */
+              : `MIŁOŚĆ OD PIERWSZEGO KLIKU · NUMER 1 W ${year}`
             : `No surprises - your #1 of ${year}`}
         </span>
         <span
@@ -164,12 +170,12 @@ export function Slide06TopArtistHero({
           >
             {artist.name}
           </h2>
-          <p className="font-sans text-[23px] font-semibold leading-snug text-white/85 mt-3 max-w-[820px]">
+          <p className="font-sans text-[23px] font-semibold leading-snug text-white/85 mt-3 max-w-[820px] text-pretty">
             {tone === "roast"
               ? getTopArtistRoastCaption(artist, lang, data.overview.valid_plays)
               : lang === "pl"
-              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtDec(artist.hours, lang)} godz.). Abonament bez okresu próbnego.`
-              : `${fmtNum(artist.plays, lang)} ${enPlural(artist.plays, "play", "plays")} across ${artist.active_days} active ${enPlural(artist.active_days, "day", "days")} (${artist.hours} hours logged - basically a committed relationship).`}
+              ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtHours(artist.hours, lang)}). Abonament bez okresu próbnego.`
+              : `${fmtNum(artist.plays, lang)} ${enPlural(artist.plays, "play", "plays")} across ${artist.active_days} active ${enPlural(artist.active_days, "day", "days")} (${fmtHours(artist.hours, lang, " hours")} logged - basically a committed relationship).`}
           </p>
         </div>
       </div>
