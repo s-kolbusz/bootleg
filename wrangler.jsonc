@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "compatibility_date": "2026-12-05",
+  "name": "bootleg",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Static files from ./dist only, no Worker code: every request is served by the
+  // asset server, free and unbilled. The app is one page with hash routes
+  // (#privacy, #blend=…), so unknown paths fall back to index.html.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+  "routes": [{ "pattern": "bootleg.kolbusz.xyz", "custom_domain": true }],
+  "observability": {
+    "enabled": true,
+  },
+}

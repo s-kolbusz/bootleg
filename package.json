@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "build:release": "SITE_URL=https://bootleg.kolbusz.xyz pnpm build",
+    "deploy": "pnpm build:release && wrangler deploy",
     "test": "vitest run",
     "check:real": "tsx scripts/real-data-check.ts"
   },
@@ -30,6 +32,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.8.2",
     "vite": "^6.2.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
   }
 }

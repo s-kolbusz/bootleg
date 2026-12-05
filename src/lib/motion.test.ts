@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error: the project has no Node types; vitest runs this file in Node
+// @ts-ignore: Node types may or may not be installed (wrangler pulls them in); vitest runs this file in Node
 import { readFileSync } from "node:fs";
 import { DUR, EASE } from "./motion";
 
