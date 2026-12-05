@@ -1,6 +1,7 @@
 {
-  "name": "ytm-wrapped-2026",
+  "name": "bootleg",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "version": "2.0.0",
   "type": "module",
   "scripts": {
