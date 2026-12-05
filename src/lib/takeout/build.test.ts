@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import type { PlayEvent } from "./classify";
+import { buildDataset, detectYear, LISTENING_AGE_UNKNOWN, shuffleSeeded } from "./build";
+import { TakeoutError } from "./errors";
+
+let seq = 0;
+/** Events back to back; gap of each event is the time to the next one. */
+function events(spec: { start: Date; gaps: number[]; artist?: (i: number) => string; title?: (i: number) => string }): PlayEvent[] {
+  const out: PlayEvent[] = [];
+  let ts = spec.start.getTime();
+  for (let i = 0; i <= spec.gaps.length; i++) {
+    const d = new Date(ts);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    out.push({
+      timestamp: iso,
+      tsMs: ts,
+      year: d.getFullYear(),
+      month: iso.slice(0, 7),
+      day: iso.slice(0, 10),
+      hour: d.getHours(),
+      weekday: (d.getDay() + 6) % 7,
+      title: spec.title?.(i) ?? `Song ${i % 7}`,
+      artist: spec.artist?.(i) ?? ["Nova Fjord", "The Paper Lanterns", "Kizo"][i % 3],
+      videoId: `v${seq++}`,
+      source: "ytm",
+      gapSec: i < spec.gaps.length ? (spec.gaps[i] <= 21600 ? spec.gaps[i] : null) : null,
+    });
+    if (i < spec.gaps.length) ts += spec.gaps[i] * 1000;
+  }
+  return out;
+}
+
+const steady = (start: Date, n: number, gap = 200) => events({ start, gaps: Array(n - 1).fill(gap) });
+
+describe("detectYear", () => {
+  it("picks the latest year with enough plays", () => {
+    const ev = [...steady(new Date(2025, 2, 1, 12), 120), ...steady(new Date(2026, 4, 1, 12), 60), ...steady(new Date(2026, 8, 1, 12), 60)];
+    expect(detectYear(ev)).toBe(2026);
+  });
+
+  it("prefers the finished year when the new one has barely started", () => {
+    const ev = [
+      ...steady(new Date(2026, 2, 1, 12), 100),
+      ...steady(new Date(2026, 9, 1, 12), 100),
+      ...steady(new Date(2027, 0, 2, 12), 80),
+    ];
+    expect(detectYear(ev)).toBe(2026);
+  });
+
+  it("returns null when no year has enough plays", () => {
+    expect(detectYear(steady(new Date(2026, 0, 1, 12), 30))).toBeNull();
+    expect(detectYear([])).toBeNull();
+  });
+});
+
+describe("buildDataset", () => {
+  it("throws too-few-plays for a tiny history", () => {
+    try {
+      buildDataset(steady(new Date(2026, 0, 1, 12), 10), { includeRegularYt: true });
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(TakeoutError);
+      expect((e as TakeoutError).code).toBe("too-few-plays");
+    }
+  });
+
+  it("detects skips (< 10 s fast, < 30 s total) and leaves them out of valid plays", () => {
+    // 80 normal plays, then 5 fast skips (4 s) and 3 slow skips (20 s)
+    const gaps = [...Array(80).fill(200), 4, 4, 4, 4, 4, 20, 20, 20, 200];
+    const ev = events({ start: new Date(2026, 3, 1, 12), gaps });
+    const { dataset } = buildDataset(ev, { includeRegularYt: true });
+    expect(dataset.overview.raw_starts).toBe(ev.length);
+    expect(dataset.overview.fast_skips_under_10s).toBe(5);
+    expect(dataset.overview.brutal_skips_5s).toBe(5);
+    expect(dataset.overview.skips_under_30s).toBe(8);
+    expect(dataset.overview.valid_plays).toBe(ev.length - 5);
+  });
+
+  it("does not count a quick gap as a skip when the track was nearly over", () => {
+    // same 100 s track repeated: inferred duration 100 s, a 95 s gap is a full play
+    const gaps = [...Array(70).fill(100), 95, 100];
+    const ev = events({ start: new Date(2026, 3, 1, 12), gaps, artist: () => "Nova Fjord", title: () => "Loop" });
+    const { dataset } = buildDataset(ev, { includeRegularYt: true });
+    expect(dataset.overview.skips_under_30s).toBe(0);
+  });
+
+  it("does not invent values", () => {
+    const ev = [...steady(new Date(2026, 0, 5, 12), 100), ...steady(new Date(2026, 5, 5, 12), 100)];
+    const { dataset, coverage } = buildDataset(ev, { includeRegularYt: true });
+    expect(dataset.meta.year).toBe(2026);
+    expect(dataset.competitive.listening_age).toBe(LISTENING_AGE_UNKNOWN);
+    expect(dataset.overview.fresh_2025_2026_pct).toBe(0);
+    expect(dataset.overview.median_release_year).toBe(0);
+    // only "Kizo" is in the scene dictionary: 1/3 of plays
+    expect(dataset.chronobiology.city_mapped_pct).toBeCloseTo(33.3, 0);
+    expect(dataset.sound_cities.map((c) => c.id)).toEqual(["warsaw"]);
+    expect(dataset.top_artists.find((a) => a.name === "Nova Fjord")?.primary_genre_en).toBe("");
+    // the data ends on 5 June, so the active-day share is over days elapsed until then
+    expect(dataset.overview.active_days).toBe(2);
+    expect(dataset.overview.active_days_pct_ytd).toBe(Math.round((100 * 2) / 156));
+    expect(coverage).toEqual({ firstDate: "2026-01-05", lastDate: "2026-06-05", monthsInYear: 2 });
+  });
+
+  it("flags tell the truth about skips and quiz order is seeded, not fixed", () => {
+    // Nova Fjord gets skipped sometimes; other artists never
+    const gaps: number[] = [];
+    for (let i = 0; i < 120; i++) gaps.push(i % 3 === 0 && i % 2 === 0 ? 5 : 200);
+    const ev = events({ start: new Date(2026, 3, 1, 12), gaps });
+    const { dataset } = buildDataset(ev, { includeRegularYt: true });
+    expect(dataset.flags.green_flag_pl).not.toMatch(/nie pękłeś|łeś|łaś/);
+    expect(dataset.flags.red_flag_pl).not.toMatch(/łeś|łaś/);
+    const quiz = dataset.quiz_top_artist;
+    expect(quiz.filter((q) => q.is_winner)).toHaveLength(1);
+    expect(quiz.find((q) => q.is_winner)?.name).toBe(dataset.top_artists[0].name);
+    const again = buildDataset(ev, { includeRegularYt: true }).dataset.quiz_top_artist;
+    expect(again.map((q) => q.name)).toEqual(quiz.map((q) => q.name));
+  });
+
+  it("the biggest binge names a track actually played that day by that artist", () => {
+    const ev = [
+      ...steady(new Date(2026, 1, 1, 12), 60),
+      ...events({ start: new Date(2026, 1, 10, 9), gaps: Array(29).fill(200), artist: () => "The Paper Lanterns", title: (i) => (i < 20 ? "Binge Song" : "Other") }),
+    ];
+    const { dataset } = buildDataset(ev, { includeRegularYt: true });
+    expect(dataset.obsessions.biggest_day_binge).toMatchObject({ date: "2026-02-10", artist: "The Paper Lanterns", title: "Binge Song", plays: 30 });
+  });
+});
+
+describe("shuffleSeeded", () => {
+  it("is deterministic and does not always keep the winner in the middle", () => {
+    const seeds = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    const middle = seeds.filter((s) => shuffleSeeded(["w", "x", "y"], s)[1] === "w").length;
+    expect(middle).toBeLessThan(seeds.length);
+    expect(shuffleSeeded([1, 2, 3], "seed")).toEqual(shuffleSeeded([1, 2, 3], "seed"));
+  });
+});
