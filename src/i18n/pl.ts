@@ -62,7 +62,7 @@ export const pl = {
       },
       {
         t: "Okładki z iTunes (opcjonalnie)",
-        d: "Aby pobrać okładki i lata wydań, wysyłamy do wyszukiwarki iTunes wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Plik historii zostaje w przeglądarce. Możesz wyłączyć tę opcję przed liczeniem.", /* TODO-PL: iTunes disclosure changed in en.ts, match it exactly */
+        d: "Plik historii zostaje w Twojej przeglądarce. Aby znaleźć okładki, wysyłamy do wyszukiwarki iTunes dane 10 najczęściej słuchanych utworów (wykonawcę i tytuł) oraz 15 artystów, wraz z tytułem najczęściej słuchanego utworu każdego z nich. Możesz to wyłączyć.",
       },
       {
         t: "Porównanie ze znajomą osobą",
@@ -96,7 +96,7 @@ export const pl = {
     replace: "Zmień",
     removeFile: (name: string) => `Usuń ${name}`,
     covers: "Pobierz okładki z iTunes",
-    coversHelp: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów. Okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.", /* TODO-PL: iTunes disclosure changed in en.ts, match it exactly */
+    coversHelp: "Plik historii zostaje w Twojej przeglądarce. Aby znaleźć okładki, wysyłamy do wyszukiwarki iTunes dane 10 najczęściej słuchanych utworów (wykonawcę i tytuł) oraz 15 artystów, wraz z tytułem najczęściej słuchanego utworu każdego z nich. Możesz to wyłączyć.",
     start: "Policz mój rok",
     phoneHint: "Masz ZIP na telefonie? Wybierz go tutaj. Plik zostanie odczytany na tym urządzeniu.",
     iosHint: "iPhone: w Mail przytrzymaj załącznik, wybierz „Zachowaj w Plikach”, a potem wróć i wskaż plik.",
@@ -308,7 +308,7 @@ export const pl = {
       },
       {
         t: "Okładki są opcjonalne",
-        d: "Plik historii zostaje w przeglądarce. Do wyszukiwarki iTunes wysyłamy wykonawcę i tytuł 10 najczęściej słuchanych utworów oraz nazwy 15 artystów; okładki pobierają się z serwerów Apple. Możesz wyłączyć tę opcję.", /* TODO-PL: iTunes disclosure changed in en.ts, match it exactly */
+        d: "Plik historii zostaje w Twojej przeglądarce. Aby znaleźć okładki, wysyłamy do wyszukiwarki iTunes dane 10 najczęściej słuchanych utworów (wykonawcę i tytuł) oraz 15 artystów, wraz z tytułem najczęściej słuchanego utworu każdego z nich. Możesz to wyłączyć.",
       },
     ],
     check: "Sprawdź: wyłącz internet przed wgraniem pliku.",
@@ -419,77 +419,77 @@ export const pl = {
   },
 
   privacy: {
-    title: "Privacy and information", /* TODO-PL */
-    linkLabel: "Privacy and information", /* TODO-PL */
-    more: "More about privacy", /* TODO-PL */
-    close: "Close privacy page", /* TODO-PL */
-    contents: "On this page", /* TODO-PL */
-    intro: "What this app does with your data, in plain terms. The short version: your history file is read in your browser and is not uploaded to us.", /* TODO-PL */
+    title: "Prywatność i informacje",
+    linkLabel: "Prywatność i informacje",
+    more: "Więcej o prywatności",
+    close: "Zamknij stronę prywatności",
+    contents: "Na tej stronie",
+    intro: "Proste informacje o tym, co aplikacja robi z Twoimi danymi. W skrócie: plik historii jest odczytywany w Twojej przeglądarce i nie jest do nas przesyłany.",
     who: {
-      t: "Who runs this", /* TODO-PL */
-      body: `${BRAND.name} is a personal project by ${BRAND.author}.`, /* TODO-PL */
-      contact: "Questions or requests:", /* TODO-PL */
+      t: "Kto prowadzi projekt",
+      body: `${BRAND.name} to projekt autorstwa ${BRAND.author}.`,
+      contact: "Pytania i prośby:",
     },
     file: {
-      t: "What is read from your file", /* TODO-PL */
+      t: "Odczyt pliku",
       items: [
-        "Only your YouTube and YouTube Music watch history is read. For each entry that means the title, the channel or artist, the link, the date and time, and whether it was an ad. Anything else in the ZIP is left unopened.", /* TODO-PL */
-        "Reading and counting happen in your browser, in a background thread (a Web Worker). The file is not uploaded to any server of ours. The app has nowhere to upload it to.", /* TODO-PL */
-        "The parsed history stays in memory while this tab is open, so the numbers can be recalculated. It is gone when you close or reload the tab.", /* TODO-PL */
-        "You can check this yourself: turn off your internet connection before you add the file. Counting still works.", /* TODO-PL */
+        "Odczytywana jest tylko historia oglądania YouTube i YouTube Music. Z każdego wpisu odczytywane są: tytuł, kanał lub wykonawca, link, data i godzina oraz informacja, czy była to reklama. Pozostałe pliki w ZIP-ie nie są otwierane.",
+        "Odczyt i obliczenia odbywają się w Twojej przeglądarce, w wątku działającym w tle (Web Worker). Plik nie jest przesyłany na żaden nasz serwer. Aplikacja nie ma serwera, na który mogłaby go przesłać.",
+        "Odczytana historia pozostaje w pamięci, gdy ta karta jest otwarta, aby można było ponownie obliczyć wyniki. Znika po zamknięciu lub ponownym wczytaniu karty.",
+        "Możesz to sprawdzić: wyłącz internet przed dodaniem pliku. Obliczenia nadal będą działać.",
       ],
     },
     covers: {
-      t: "Album covers from Apple (optional)", /* TODO-PL */
+      t: "Okładki z Apple (opcjonalnie)",
       items: [
-        "If the covers switch is on, your browser sends up to 25 search requests straight to Apple's iTunes Search when your year is counted. Ten of them carry the artist and title of one of your top 10 tracks. Up to fifteen carry the name of one of your top 15 artists, together with the title of your most-played track by that artist.", /* TODO-PL */
-        "Apple answers with a cover image address, a release year and a genre. Your browser then downloads the cover images from Apple's servers. As with any web request, Apple sees your IP address and the address of this site.", /* TODO-PL */
-        "Nothing else from your history is sent. The covers are saved with your result in this browser, so they are not fetched again when you reopen it.", /* TODO-PL */
-        "The same lookup runs again if you switch “Music from regular YouTube” on or off, because that recalculates your year.", /* TODO-PL */
-        "To turn it off, switch off “Fetch album covers from iTunes” here or in the upload step, before your year is counted. The cards work without covers.", /* TODO-PL */
+        "Jeśli opcja pobierania okładek jest włączona, podczas obliczania roku Twoja przeglądarka wysyła bezpośrednio do wyszukiwarki iTunes firmy Apple maksymalnie 25 zapytań. Dziesięć z nich zawiera wykonawcę i tytuł jednego z 10 najczęściej słuchanych przez Ciebie utworów. Maksymalnie 15 zawiera nazwę jednego z 15 najczęściej słuchanych przez Ciebie artystów oraz tytuł najczęściej słuchanego przez Ciebie utworu danego artysty.",
+        "Apple zwraca adres okładki, rok wydania i gatunek. Następnie Twoja przeglądarka pobiera okładki z serwerów Apple. Jak przy każdym żądaniu internetowym, Apple widzi Twój adres IP i adres tej strony.",
+        "Żadne inne dane z historii nie są wysyłane. Okładki są zapisywane z Twoim wynikiem w tej przeglądarce, więc nie są pobierane ponownie po ponownym otwarciu wyniku.",
+        "Te same zapytania są wysyłane ponownie po włączeniu lub wyłączeniu opcji „Muzyka ze zwykłego YouTube”, ponieważ powoduje to ponowne obliczenie roku.",
+        "Aby wyłączyć tę opcję, wyłącz tutaj lub na etapie dodawania pliku opcję „Pobierz okładki z iTunes”. Zrób to przed obliczeniem roku. Karty działają bez okładek.",
       ],
-      switchHelp: "Applies the next time your year is counted. Covers already saved with your result stay until you delete it.", /* TODO-PL */
+      switchHelp: "Zmiana zadziała przy następnym obliczaniu roku. Okładki zapisane z wynikiem pozostaną do czasu jego usunięcia.",
     },
     stored: {
-      t: "What stays in this browser", /* TODO-PL */
+      t: "Dane w tej przeglądarce",
       items: [
-        "Your result: the computed summary behind the cards and stats (totals, rankings, charts and any covers). It is kept in this browser's IndexedDB so the page can reopen it. The history file itself is not saved.", /* TODO-PL */
-        "Your settings, in localStorage: language, tone, palette, the name you typed, auto-advance, image format, and the covers and regular-YouTube switches.", /* TODO-PL */
-        "Your place in the setup, in localStorage: which step you were on, and the time you asked the app to remember that you are waiting for Google's email.", /* TODO-PL */
-        "None of this is sent anywhere.", /* TODO-PL */
+        "Twój wynik: obliczone podsumowanie, na podstawie którego powstają karty i statystyki (sumy, rankingi, wykresy i ewentualne okładki). Jest przechowywane w IndexedDB tej przeglądarki, aby strona mogła je ponownie otworzyć. Sam plik historii nie jest zapisywany.",
+        "Twoje ustawienia w localStorage: język, ton, paleta, wpisana nazwa, automatyczne przechodzenie dalej, format obrazu oraz opcje okładek i muzyki ze zwykłego YouTube.",
+        "Miejsce w konfiguracji w localStorage: aktualny krok oraz czas poproszenia aplikacji o zapamiętanie, że czekasz na e-mail od Google.",
+        "Te dane nie są nigdzie wysyłane.",
       ],
-      deleteBody: "“Delete my data from this browser” is one click, here or in the ••• menu. It removes your result, your name and your place in the setup. Preferences such as language and palette stay. Clearing this site's data in your browser settings removes everything.", /* TODO-PL */
-      nothingSaved: "No result is saved in this browser right now.", /* TODO-PL */
+      deleteBody: "Opcja „Usuń moje dane z tej przeglądarki” jest dostępna tutaj lub w menu ••• i wymaga jednego kliknięcia. Usuwa Twój wynik, nazwę i miejsce w konfiguracji. Ustawienia, takie jak język i paleta, pozostają. Usunięcie danych tej strony w ustawieniach przeglądarki usuwa wszystko.",
+      nothingSaved: "W tej przeglądarce nie ma teraz zapisanego wyniku.",
     },
     link: {
-      t: "The comparison link", /* TODO-PL */
+      t: "Link do porównania",
       items: [
-        "The link you send carries the name you typed, your top 25 artists and top 10 tracks with play counts, your minutes, a few totals (plays, daily average, completion rate, music age, skip rate) and your listener archetype.", /* TODO-PL */
-        "This summary is written into the link itself, after the # sign. Browsers do not send that part to a server when the link is opened, so it does not reach us or the hosting provider.", /* TODO-PL */
-        "It is not encrypted. Anyone who has the link can read the summary, and so can the app you send it through. Send it only to people you are happy to show it to.", /* TODO-PL */
-        "When you open a friend's link, their summary is read in your browser to build the comparison. It is not saved.", /* TODO-PL */
+        "Wysyłany link zawiera wpisaną przez Ciebie nazwę, 25 najpopularniejszych artystów i 10 najpopularniejszych utworów wraz z liczbą odtworzeń, liczbę minut, kilka podsumowań (odtworzenia, średnią dzienną, wskaźnik ukończenia, wiek muzyczny i wskaźnik pomijania) oraz Twój archetyp słuchacza.",
+        "Podsumowanie jest zapisane w samym linku, po znaku #. Po otwarciu linku przeglądarka nie wysyła tej części na serwer, więc nie trafia ona do nas ani do dostawcy hostingu.",
+        "Link nie jest szyfrowany. Każda osoba, która go ma, może odczytać podsumowanie. Może je też odczytać aplikacja, przez którą wysyłasz link. Udostępniaj go tylko osobom, którym chcesz pokazać te dane.",
+        "Po otwarciu linku znajomej osoby jej podsumowanie jest odczytywane w Twojej przeglądarce, aby utworzyć porównanie. Nie jest zapisywane.",
       ],
     },
     none: {
-      t: "No account, cookies, analytics or ads", /* TODO-PL */
+      t: "Bez konta, śledzenia i reklam",
       items: [
-        "There is no sign-up, and the app does not ask for your email address.", /* TODO-PL */
-        "It sets no cookies and loads no analytics, advertising or tracking scripts.", /* TODO-PL */
-        "Fonts and icons are served together with the app, not from a third party.", /* TODO-PL */
-        "The only requests the app makes to other companies are the optional cover lookups described above. Links to Google Takeout and to the author's sites take you there only when you click them.", /* TODO-PL */
+        "Nie musisz się rejestrować. Aplikacja nie prosi o Twój adres e-mail.",
+        "Aplikacja nie zapisuje plików cookie ani nie wczytuje skryptów analitycznych, reklamowych ani śledzących.",
+        "Czcionki i ikony są dostarczane razem z aplikacją, a nie z zewnętrznego serwera.",
+        "Aplikacja wysyła do innych firm tylko opcjonalne zapytania o okładki opisane powyżej. Linki do Google Takeout i stron autora prowadzą do tych stron dopiero po ich kliknięciu.",
       ],
     },
     host: {
-      t: "Server logs", /* TODO-PL */
-      body: "The app is a set of static files. Like any website, the company that hosts it may keep standard technical logs of requests: IP address, time, and which file was asked for. Those logs cannot contain your history file or your result, because neither is sent.", /* TODO-PL */
+      t: "Logi serwera",
+      body: "Aplikacja składa się z plików statycznych. Firma hostingowa, jak w przypadku każdej strony, może przechowywać standardowe logi techniczne żądań: adres IP, czas i nazwę żądanego pliku. Logi te nie mogą zawierać pliku historii ani wyniku, ponieważ żadne z nich nie jest wysyłane.",
     },
     estimates: {
-      t: "What is an estimate", /* TODO-PL */
-      body: "Minutes and a few other figures are estimates, because Takeout records when something started playing, not for how long. This is what is counted exactly and what is worked out.", /* TODO-PL */
+      t: "Wyniki szacunkowe",
+      body: "Liczba minut i kilka innych wartości to szacunki, ponieważ Takeout zapisuje moment rozpoczęcia odtwarzania, a nie jego długość. Niektóre dane są liczone dokładnie, a inne wyliczane.",
     },
     independent: {
-      t: "Independent project", /* TODO-PL */
-      body: `${BRAND.name} is an independent project. It is not affiliated with, endorsed by or sponsored by Google, YouTube, Apple or Spotify. YouTube, YouTube Music, Google Takeout, iTunes, Apple and Spotify are trademarks of their respective owners.`, /* TODO-PL */
+      t: "Niezależny projekt",
+      body: `${BRAND.name} to niezależny projekt. Nie jest powiązany z Google, YouTube, Apple ani Spotify, nie jest przez te firmy popierany ani sponsorowany. YouTube, YouTube Music, Google Takeout, iTunes, Apple i Spotify są znakami towarowymi ich właścicieli.`,
     },
   },
 
