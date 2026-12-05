@@ -3,6 +3,7 @@ import { MotionConfig } from "motion/react";
 import { LandingView } from "./components/LandingView";
 import { Toast } from "./components/shell/Toast";
 import { BRAND } from "./config/brand";
+import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
 import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveResult, saveSettings, type ShellSettings } from "./lib/persist";
 import type { TakeoutSession } from "./lib/takeoutClient";
@@ -11,6 +12,7 @@ import type { WrappedDataset } from "./types/wrapped";
 
 const SetupFlow = lazy(() => import("./setup/SetupFlow"));
 const Player = lazy(() => import("./player/Player"));
+const PrivacyView = lazy(() => import("./components/PrivacyView").then((m) => ({ default: m.PrivacyView })));
 
 type View = "boot" | "landing" | "setup" | "player";
 
@@ -32,6 +34,8 @@ function clearHash() {
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 
+const isPrivacyHash = () => window.location.hash === "#privacy";
+
 const hasViewTransitions = typeof document !== "undefined" && "startViewTransition" in document;
 
 export function App() {
@@ -49,6 +53,10 @@ export function App() {
   const [blendCode] = useState(readBlendCode);
   const [blendPending, setBlendPending] = useState(() => readBlendCode() !== null);
   const [toast, setToast] = useState("");
+  // The privacy page is addressable: it is open whenever the hash is #privacy.
+  const [privacyOpen, setPrivacyOpen] = useState(isPrivacyHash);
+  const [privacySeen, setPrivacySeen] = useState(isPrivacyHash);
+  const online = useOnline();
   const pendingDemoOpen = useRef(false);
   const sessionRef = useRef<TakeoutSession | null>(null);
   sessionRef.current = result?.session ?? null;
@@ -66,6 +74,21 @@ export function App() {
     document.documentElement.lang = lang;
     document.title = `${BRAND.name} · ${t.brand.tagline}`;
   }, [lang, t]);
+
+  useEffect(() => {
+    const onHash = () => {
+      const open = isPrivacyHash();
+      setPrivacyOpen(open);
+      if (open) setPrivacySeen(true);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const closePrivacy = useCallback(() => {
+    setPrivacyOpen(false);
+    if (isPrivacyHash()) clearHash();
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -172,6 +195,7 @@ export function App() {
     setResult(null);
     setHasSaved(false);
     patchSettings({ userName: "" });
+    closePrivacy();
     setToast(t.more.cleared);
     go("landing");
   };
@@ -231,6 +255,7 @@ export function App() {
         }
         blendCode={blendCode}
         autoOpenCompare={blendPending && !result.isDemo}
+        suspended={privacyOpen}
         onCompareAutoOpened={() => setBlendPending(false)}
         onHome={() => go("landing")}
         onNewFile={() => startSetup("upload")}
@@ -247,6 +272,20 @@ export function App() {
           {screen}
         </div>
       </Suspense>
+      {privacySeen && (
+        <Suspense fallback={null}>
+          <PrivacyView
+            open={privacyOpen}
+            onClose={closePrivacy}
+            lang={lang}
+            online={online}
+            coversEnabled={settings.coversEnabled}
+            onCovers={(v) => patchSettings({ coversEnabled: v })}
+            hasSaved={hasSaved}
+            onDelete={clearData}
+          />
+        </Suspense>
+      )}
       <Toast message={toast} />
     </MotionConfig>
   );

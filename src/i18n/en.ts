@@ -412,6 +412,81 @@ export const en: Dict = {
     failed: "Couldn't prepare the card. Please try again.",
   },
 
+  privacy: {
+    title: "Privacy and information",
+    linkLabel: "Privacy and information",
+    more: "More about privacy",
+    close: "Close privacy page",
+    contents: "On this page",
+    intro: "What this app does with your data, in plain terms. The short version: your history file is read in your browser and is not uploaded to us.",
+    who: {
+      t: "Who runs this",
+      body: `${BRAND.name} is a personal project by ${BRAND.author}.`,
+      contact: "Questions or requests:",
+    },
+    file: {
+      t: "What is read from your file",
+      items: [
+        "Only your YouTube and YouTube Music watch history is read. For each entry that means the title, the channel or artist, the link, the date and time, and whether it was an ad. Anything else in the ZIP is left unopened.",
+        "Reading and counting happen in your browser, in a background thread (a Web Worker). The file is not uploaded to any server of ours. The app has nowhere to upload it to.",
+        "The parsed history stays in memory while this tab is open, so the numbers can be recalculated. It is gone when you close or reload the tab.",
+        "You can check this yourself: turn off your internet connection before you add the file. Counting still works.",
+      ],
+    },
+    covers: {
+      t: "Album covers from Apple (optional)",
+      items: [
+        "If the covers switch is on, your browser sends up to 25 search requests straight to Apple's iTunes Search when your year is counted. Ten of them carry the artist and title of one of your top 10 tracks. Up to fifteen carry the name of one of your top 15 artists, together with the title of your most-played track by that artist.",
+        "Apple answers with a cover image address, a release year and a genre. Your browser then downloads the cover images from Apple's servers. As with any web request, Apple sees your IP address and the address of this site.",
+        "Nothing else from your history is sent. The covers are saved with your result in this browser, so they are not fetched again when you reopen it.",
+        "The same lookup runs again if you switch “Music from regular YouTube” on or off, because that recalculates your year.",
+        "To turn it off, switch off “Fetch album covers from iTunes” here or in the upload step, before your year is counted. The cards work without covers.",
+      ],
+      switchHelp: "Applies the next time your year is counted. Covers already saved with your result stay until you delete it.",
+    },
+    stored: {
+      t: "What stays in this browser",
+      items: [
+        "Your result: the computed summary behind the cards and stats (totals, rankings, charts and any covers). It is kept in this browser's IndexedDB so the page can reopen it. The history file itself is not saved.",
+        "Your settings, in localStorage: language, tone, palette, the name you typed, auto-advance, image format, and the covers and regular-YouTube switches.",
+        "Your place in the setup, in localStorage: which step you were on, and the time you asked the app to remember that you are waiting for Google's email.",
+        "None of this is sent anywhere.",
+      ],
+      deleteBody: "“Delete my data from this browser” is one click, here or in the ••• menu. It removes your result, your name and your place in the setup. Preferences such as language and palette stay. Clearing this site's data in your browser settings removes everything.",
+      nothingSaved: "No result is saved in this browser right now.",
+    },
+    link: {
+      t: "The comparison link",
+      items: [
+        "The link you send carries the name you typed, your top 25 artists and top 10 tracks with play counts, your minutes, a few totals (plays, daily average, completion rate, music age, skip rate) and your listener archetype.",
+        "This summary is written into the link itself, after the # sign. Browsers do not send that part to a server when the link is opened, so it does not reach us or the hosting provider.",
+        "It is not encrypted. Anyone who has the link can read the summary, and so can the app you send it through. Send it only to people you are happy to show it to.",
+        "When you open a friend's link, their summary is read in your browser to build the comparison. It is not saved.",
+      ],
+    },
+    none: {
+      t: "No account, cookies, analytics or ads",
+      items: [
+        "There is no sign-up, and the app does not ask for your email address.",
+        "It sets no cookies and loads no analytics, advertising or tracking scripts.",
+        "Fonts and icons are served together with the app, not from a third party.",
+        "The only requests the app makes to other companies are the optional cover lookups described above. Links to Google Takeout and to the author's sites take you there only when you click them.",
+      ],
+    },
+    host: {
+      t: "Server logs",
+      body: "The app is a set of static files. Like any website, the company that hosts it may keep standard technical logs of requests: IP address, time, and which file was asked for. Those logs cannot contain your history file or your result, because neither is sent.",
+    },
+    estimates: {
+      t: "What is an estimate",
+      body: "Minutes and a few other figures are estimates, because Takeout records when something started playing, not for how long. This is what is counted exactly and what is worked out.",
+    },
+    independent: {
+      t: "Independent project",
+      body: `${BRAND.name} is an independent project. It is not affiliated with, endorsed by or sponsored by Google, YouTube, Apple or Spotify. YouTube, YouTube Music, Google Takeout, iTunes, Apple and Spotify are trademarks of their respective owners.`,
+    },
+  },
+
   loading: "Loading…",
   demoFailed: "Couldn't load the sample data.",
 };

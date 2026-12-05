@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Check, X } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
+import { PanelHeader } from "../components/shell/PanelHeader";
+import { Segmented } from "../components/shell/Segmented";
 import { SwitchRow } from "../components/shell/Switch";
 import type { Dict } from "../i18n";
 import { COLORWAY_OPTIONS } from "../theme/colorways";
@@ -27,7 +29,7 @@ interface Props {
 }
 
 function Label({ children, htmlFor }: { children: string; htmlFor?: string }) {
-  const cls = "block text-[13px] font-semibold text-muted mb-2";
+  const cls = "block text-[14px] font-semibold text-muted mb-2";
   return htmlFor ? (
     <label htmlFor={htmlFor} className={cls}>
       {children}
@@ -60,35 +62,21 @@ export function CustomizePanel(p: Props) {
       }}
       className="flex flex-col min-h-0 h-full"
     >
-      <header className="shrink-0 flex items-center justify-between pl-5 pr-2.5 pt-3 pb-1">
-        <h2
-          id="customize-title"
-          ref={headingRef}
-          tabIndex={-1}
-          className="font-display text-[19px] font-bold tracking-[-0.01em] outline-none"
-        >
-          {t.customize.title}
-        </h2>
-        <button type="button" className="btn btn-ghost btn-icon" onClick={p.onClose} aria-label={t.common.close}>
-          <X size={20} aria-hidden="true" />
-        </button>
-      </header>
+      <PanelHeader id="customize-title" title={t.customize.title} closeLabel={t.common.close} onClose={p.onClose} titleRef={headingRef} />
 
       <div className="min-h-0 flex-1 overflow-y-auto studio-scroll px-5 pb-6 pt-2 flex flex-col gap-6">
         <div>
           <Label>{t.customize.tone}</Label>
-          <div className="seg w-full" role="group" aria-label={t.customize.tone}>
-            {(
-              [
-                ["roast", t.customize.toneRoast],
-                ["classic", t.customize.toneClassic],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" className="flex-1" aria-pressed={p.tone === id} onClick={() => p.onTone(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            fill
+            label={t.customize.tone}
+            value={p.tone}
+            onChange={p.onTone}
+            options={[
+              { id: "roast", label: t.customize.toneRoast },
+              { id: "classic", label: t.customize.toneClassic },
+            ]}
+          />
         </div>
 
         <div>
@@ -104,7 +92,7 @@ export function CustomizePanel(p: Props) {
             onChange={(e) => p.onName(e.target.value)}
             aria-describedby="customize-name-help"
           />
-          <p id="customize-name-help" className="text-[13px] text-muted mt-1.5">
+          <p id="customize-name-help" className="text-[13px] leading-snug text-muted mt-1.5 text-pretty">
             {t.customize.nameHelp}
           </p>
         </div>
@@ -120,8 +108,8 @@ export function CustomizePanel(p: Props) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => p.onColorway(cw.id)}
-                  className={`min-h-[44px] flex items-center gap-2 px-2.5 rounded-ui-s text-[13px] font-semibold text-left cursor-pointer transition-colors ${
-                    on ? "bg-white/10 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:bg-white/5"
+                  className={`press min-w-0 min-h-[44px] flex items-center gap-2.5 px-3 rounded-ui-s text-[14px] font-semibold text-left ${
+                    on ? "bg-white/10 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:bg-white/5 hover:text-ink"
                   }`}
                 >
                   <span
@@ -129,7 +117,7 @@ export function CustomizePanel(p: Props) {
                     style={{ background: cw.swatch }}
                     className="grid place-items-center w-5 h-5 rounded-full shrink-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]"
                   >
-                    {on && <Check size={11} weight="bold" className="text-black/80 mix-blend-normal" />}
+                    {on && <Check size={12} weight="bold" className="text-black/80" />}
                   </span>
                   <span className="truncate">{t.customize.paletteNames[cw.id]}</span>
                 </button>
@@ -158,18 +146,15 @@ export function CustomizePanel(p: Props) {
 
         <div>
           <Label>{t.customize.language}</Label>
-          <div className="seg" role="group" aria-label={t.customize.language}>
-            {(
-              [
-                ["pl", "Polski"],
-                ["en", "English"],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" lang={id} aria-pressed={p.lang === id} onClick={() => p.onLang(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label={t.customize.language}
+            value={p.lang}
+            onChange={p.onLang}
+            options={[
+              { id: "pl", label: "Polski", lang: "pl" },
+              { id: "en", label: "English", lang: "en" },
+            ]}
+          />
         </div>
       </div>
     </section>
