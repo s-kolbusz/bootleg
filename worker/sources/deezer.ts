@@ -42,7 +42,7 @@ export async function deezerTrack(f: Fetch, artist: string, title: string): Prom
   const res = await getJson<{ data?: TrackHit[] }>(f, `${API}/search/track?${qs({ q, limit: 5 })}`);
   const hit = (res?.data ?? []).find((t) => t.artist && artistMatches(artist, t.artist.name));
   if (!hit?.artist) return null;
-  const detail = (await getJson<TrackDetail>(f, `${API}/track/${hit.id}`)) ?? hit;
+  const detail: TrackDetail = (await getJson<TrackDetail>(f, `${API}/track/${hit.id}`)) ?? hit;
   const mainId = hit.artist.id;
   return {
     artistId: mainId,
