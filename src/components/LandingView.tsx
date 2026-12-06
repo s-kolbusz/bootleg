@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { SourcesCredit } from "./shell/SourcesCredit";
 import { ArrowRight, CaretDown, Compass, GithubLogo, Globe, InstagramLogo } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { renderSlideContent } from "../cards/slideRegistry";
@@ -213,7 +212,6 @@ export function LandingView(p: LandingViewProps) {
         <div className="text-[13px] leading-relaxed text-muted">
           <p className="text-ink font-semibold">{t.landing.footerAuthor}</p>
           <p className="text-pretty">{t.brand.disclaimer}</p>
-          <SourcesCredit t={t} className="mt-1" />
           <a href="#privacy" className="inline-flex items-center min-h-[44px] text-[14px] font-semibold link-quiet">
             {t.privacy.linkLabel}
           </a>

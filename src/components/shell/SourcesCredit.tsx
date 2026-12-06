@@ -1,7 +1,7 @@
 /**
  * Credit for the enrichment sources (spec W12 pt 4, terms in docs/audit/pomiar-zrodel.md):
  * MusicBrainz tags are CC BY-NC-SA, Last.fm asks for "powered by AudioScrobbler"
- * with a link. Shown in the footer and on the privacy page, never on the cards.
+ * with a link. Shown on the privacy page only, never on the cards.
  */
 import type { Dict } from "../../i18n";
 
