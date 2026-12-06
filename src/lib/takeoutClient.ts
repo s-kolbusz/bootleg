@@ -7,15 +7,32 @@
  * Where Worker is unavailable (tests, Node) the same engine runs inline.
  */
 import type { WrappedDataset } from "../types/wrapped";
+import type { EnrichState } from "./enrich/client";
 import type { ParseProgress, ParseStage, SessionInfo, TakeoutEngine } from "./takeout/engine";
 import { TakeoutError, type TakeoutErrorCode } from "./takeout/errors";
 import type { WorkerCall, WorkerRequest, WorkerResponse } from "./takeout/protocol";
 import workerUrl from "./takeout.worker.ts?worker&url";
 
 export { TakeoutError };
-export type { ParseProgress, ParseStage, SessionInfo, TakeoutErrorCode };
+export type { EnrichState, ParseProgress, ParseStage, SessionInfo, TakeoutErrorCode };
 
-export interface TakeoutSession {
+export interface EnrichOptions {
+  includeRegularYt: boolean;
+  /** Settings toggle; off = no request to /api/enrich. */
+  enabled: boolean;
+}
+
+/** The enrichment side of a session (spec W10). */
+export interface EnrichSession {
+  /** Runs until every queue is settled, a limit, an error or dispose(); onDataset gets new cards. */
+  enrich(onState: (s: EnrichState) => void, onDataset: (d: WrappedDataset) => void, opts: EnrichOptions): Promise<void>;
+  /** Partial cards now (they arrive through the running enrich's onDataset). */
+  showNow(opts: { includeRegularYt: boolean }): Promise<void>;
+  recompute(opts: { includeRegularYt: boolean }): Promise<WrappedDataset>;
+  dispose(): void;
+}
+
+export interface TakeoutSession extends EnrichSession {
   /** Built with includeRegularYt = true. */
   dataset: WrappedDataset;
   info: SessionInfo;
@@ -51,6 +68,9 @@ async function parseInline(files: File[], opts: ParseOptions): Promise<TakeoutSe
       if (!engine) throw abortedError();
       return engine.recompute(o);
     },
+    // no worker, no enrichment environment: enrichment is a no-op inline
+    enrich: async () => {},
+    showNow: async () => {},
     dispose: () => {
       engine?.dispose();
       engine = null;
@@ -120,8 +140,8 @@ export function coolTakeout(): void {
   warmWorker = null;
 }
 
-function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSession> {
-  const { onProgress, signal } = opts;
+/** One worker with request/response plumbing; streams (progress, enrichment) go to listeners by id. */
+function connect(signal?: AbortSignal) {
   let worker: Worker | null = warmWorker ?? spawnWorker();
   if (warmWorker) {
     // keep one spare ready, so "try another file" also works offline
@@ -130,6 +150,7 @@ function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSessio
   }
   let nextId = 1;
   const pending = new Map<number, { resolve: (v: WorkerResponse) => void; reject: (e: TakeoutError) => void }>();
+  const listeners = new Map<number, (msg: WorkerResponse) => void>();
 
   const terminate = (reason: TakeoutError) => {
     if (!worker) return;
@@ -138,19 +159,21 @@ function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSessio
     signal?.removeEventListener("abort", onAbort);
     for (const p of pending.values()) p.reject(reason);
     pending.clear();
+    listeners.clear();
   };
   const onAbort = () => terminate(abortedError());
   signal?.addEventListener("abort", onAbort, { once: true });
 
   worker.onmessage = (ev: MessageEvent<WorkerResponse>) => {
     const msg = ev.data;
-    if (msg.type === "progress") {
-      onProgress?.(msg.progress);
+    if (msg.type === "progress" || msg.type === "enrich-state" || msg.type === "enriched") {
+      listeners.get(msg.id)?.(msg);
       return;
     }
     const p = pending.get(msg.id);
     if (!p) return;
     pending.delete(msg.id);
+    listeners.delete(msg.id);
     if (msg.type === "error") p.reject(new TakeoutError(msg.code, msg.message));
     else p.resolve(msg);
   };
@@ -160,7 +183,7 @@ function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSessio
     terminate(new TakeoutError(/memory|allocation|range/i.test(text) ? "too-large" : "read-failed", text || "Worker crashed"));
   };
 
-  const call = (req: WorkerCall) =>
+  const call = (req: WorkerCall, listen?: (msg: WorkerResponse) => void) =>
     new Promise<WorkerResponse>((resolve, reject) => {
       if (!worker) {
         reject(abortedError());
@@ -168,27 +191,73 @@ function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSessio
       }
       const id = nextId++;
       pending.set(id, { resolve, reject });
+      if (listen) listeners.set(id, listen);
       const msg: WorkerRequest = { ...req, id };
       worker.postMessage(msg);
     });
 
-  return call({ type: "parse", files })
+  const enrichStream = (onState: (s: EnrichState) => void, onDataset: (d: WrappedDataset) => void) => (msg: WorkerResponse) => {
+    if (msg.type === "enrich-state") onState(msg.state);
+    else if (msg.type === "enriched") onDataset(msg.dataset);
+  };
+
+  const session: EnrichSession = {
+    recompute: async ({ includeRegularYt }) => {
+      const r = await call({ type: "recompute", includeRegularYt });
+      if (r.type !== "recomputed") throw new TakeoutError("read-failed", "Unexpected worker reply");
+      return r.dataset;
+    },
+    enrich: async (onState, onDataset, opts) => {
+      if (!opts.enabled) return;
+      await call({ type: "enrich", ...opts }, enrichStream(onState, onDataset));
+    },
+    showNow: async ({ includeRegularYt }) => {
+      await call({ type: "show-now", includeRegularYt });
+    },
+    dispose: () => terminate(abortedError()),
+  };
+  return { call, terminate, session, enrichStream };
+}
+
+function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSession> {
+  const { onProgress, signal } = opts;
+  const w = connect(signal);
+  return w
+    .call({ type: "parse", files }, (msg) => {
+      if (msg.type === "progress") onProgress?.(msg.progress);
+    })
     .then((res) => {
       if (res.type !== "parsed") throw new TakeoutError("read-failed", "Unexpected worker reply");
-      const session: TakeoutSession = {
-        dataset: res.dataset,
-        info: res.info,
-        recompute: async ({ includeRegularYt }) => {
-          const r = await call({ type: "recompute", includeRegularYt });
-          if (r.type !== "recomputed") throw new TakeoutError("read-failed", "Unexpected worker reply");
-          return r.dataset;
-        },
-        dispose: () => terminate(abortedError()),
-      };
-      return session;
+      return { dataset: res.dataset, info: res.info, ...w.session } satisfies TakeoutSession;
     })
     .catch((err) => {
-      terminate(err instanceof TakeoutError ? err : abortedError());
+      w.terminate(err instanceof TakeoutError ? err : abortedError());
       throw err;
     });
+}
+
+/**
+ * App opened with a kept result (spec W10): a worker loads the stored
+ * extraction and continues an unfinished enrichment, or re-fetches genres
+ * after a taxonomy change. Resolves when that run ends; `ran` false = nothing
+ * to do (the worker is then closed). The returned session stays usable.
+ */
+export async function resumeEnrichment(
+  opts: EnrichOptions,
+  onState: (s: EnrichState) => void,
+  onDataset: (d: WrappedDataset) => void,
+  started?: (session: EnrichSession) => void
+): Promise<{ ran: boolean; session: EnrichSession } | null> {
+  if (!opts.enabled || typeof Worker === "undefined") return null;
+  const w = connect();
+  started?.(w.session);
+  try {
+    const res = await w.call({ type: "resume", ...opts }, w.enrichStream(onState, onDataset));
+    const ran = res.type === "enrich-end" && res.ran;
+    if (!ran) w.terminate(abortedError());
+    return { ran, session: w.session };
+  } catch {
+    w.terminate(abortedError());
+    return null;
+  }
 }

@@ -11,7 +11,7 @@ import type { KnownDurations } from "../extract/timing";
 import type { ExtractResult } from "../extract/types";
 import { ApiError, type ArtistInfo, type ArtistItem, type EnrichApi, type KnownResponse, type Limit, type TrackInfo, type TrackItem } from "./api";
 import { chunk, mixWithDecoys, shuffle, trackKey, trackWork, videoThumbnail, videoWork } from "./batches";
-import { loadProgress, saveEnrichment, saveProgress } from "./store";
+import { loadProgress, saveEnrichment, saveProgress, type Progress } from "./store";
 
 export interface EnrichState {
   phase: "artists" | "tracks" | "videos" | "waiting-limit" | "waiting-queue" | "error" | "done";
@@ -84,16 +84,12 @@ export function createEnricher(deps: EnricherDeps) {
     const save = () => saveProgress(deps.store, p);
     const aborted = () => signal?.aborted === true;
 
-    const merged = (): KnownDurations => {
-      const m: KnownDurations = knownDurationsOf(result);
-      for (const [id, d] of Object.entries(p.durations)) if (d.source === "youtube" || m.get(id)?.source !== "youtube") m.set(id, d);
-      return m;
-    };
+    const merged = () => mergeDurations(result, p);
     let current = result;
-    const finish = async (): Promise<Enrichment> => {
+    const finish = async (complete = false): Promise<Enrichment> => {
       current = retime(result, merged());
       const e = { taxonomyVersion: p.taxonomyVersion ?? "", artists: p.artists, tracks: withCovers(result, p.tracks) };
-      await saveEnrichment(deps.store, result.createdAt, e);
+      await saveEnrichment(deps.store, result.createdAt, { ...e, complete });
       return { ...e, result: current };
     };
 
@@ -210,7 +206,7 @@ export function createEnricher(deps: EnricherDeps) {
         return { left: open().length, retryAfterSec };
       });
 
-      const out = await finish();
+      const out = await finish(!aborted());
       if (!aborted()) onState({ phase: "done", done: work.length, total: work.length });
       return out;
     } catch (e) {
@@ -236,6 +232,23 @@ export function createEnricher(deps: EnricherDeps) {
       return locks ? locks.request(LOCK, go) : go();
     },
   };
+}
+
+/** Lengths already in the result plus those received; YouTube wins over Deezer. */
+function mergeDurations(result: ExtractResult, p: Progress): KnownDurations {
+  const m: KnownDurations = knownDurationsOf(result);
+  for (const [id, d] of Object.entries(p.durations)) if (d.source === "youtube" || m.get(id)?.source !== "youtube") m.set(id, d);
+  return m;
+}
+
+/** What the saved progress gives right now, for "show now" while the run goes on. */
+export async function enrichmentSoFar(
+  store: KvStore,
+  result: ExtractResult,
+  retime: (r: ExtractResult, d: KnownDurations) => ExtractResult = realRetime
+): Promise<Enrichment> {
+  const p = await loadProgress(store, result.createdAt);
+  return { taxonomyVersion: p.taxonomyVersion ?? "", artists: p.artists, tracks: withCovers(result, p.tracks), result: retime(result, mergeDurations(result, p)) };
 }
 
 /** trackKey → every video id of the recordings with that artist and title. */

@@ -26,12 +26,13 @@ import {
   coolTakeout,
   parseTakeout,
   TakeoutError,
+  type EnrichState,
   type TakeoutErrorCode,
   type TakeoutSession,
 } from "../lib/takeoutClient";
 import type { Lang, WrappedDataset } from "../types/wrapped";
 import { PhoneHints, TrustFacts, TrustFootnotes, UploadDock, type OS } from "./parts";
-import { ErrorScreen, ProcessingScreen, RevealScreen, WarningScreen, type Stage } from "./screens";
+import { EnrichWaitScreen, ErrorScreen, ProcessingScreen, RevealScreen, WarningScreen, type Stage } from "./screens";
 
 const TAKEOUT_URL = "https://takeout.google.com/settings/takeout/custom/youtube";
 /** Steps 1–5 are numbered; step 0 is the "before you start" page. */
@@ -54,7 +55,11 @@ interface Props {
   onCovers: (v: boolean) => void;
   onBack: () => void;
   onDone: (r: SetupResult) => void;
+  /** Newer cards from the enrichment still running after the first ones were shown (spec W10). */
+  onEnriched: (session: TakeoutSession, dataset: WrappedDataset) => void;
 }
+
+const WORKING: EnrichState["phase"][] = ["artists", "tracks", "videos"];
 
 const isTouch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 const platform = (): OS => {
@@ -97,6 +102,12 @@ export default function SetupFlow(props: Props) {
   const [result, setResult] = useState<SetupResult | null>(null);
   const [coversUsed, setCoversUsed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const [enrichState, setEnrichState] = useState<EnrichState | null>(null);
+  const enrichRef = useRef<{ run: () => void; showNow: () => void } | null>(null);
+  const limitTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (limitTimer.current !== null) window.clearTimeout(limitTimer.current);
+  }, []);
   const [waitingSince] = useState(() => waiting.get());
   const rootRef = useRef<HTMLDivElement | null>(null);
   const userMoved = useRef(false);
@@ -175,18 +186,10 @@ export default function SetupFlow(props: Props) {
       let dataset = session.dataset;
       if (covers) {
         setStage("covers");
-        try {
-          const { enrichDatasetInBrowser } = await import("../lib/enrichDatasetBrowser");
-          dataset = await enrichDatasetInBrowser(
-            dataset,
-            (d, total) => setPct(0.85 + 0.15 * (d / Math.max(1, total))),
-            ac.signal
-          );
-        } catch {
-          /* covers are optional; carry on without them (abort is checked below) */
-        }
+        dataset = await enrichToCards(session, ac.signal);
       }
       if (ac.signal.aborted) throw new TakeoutError("aborted");
+      setEnrichState(null);
       setStage("done");
       setPct(1);
       waiting.clear();
@@ -213,7 +216,52 @@ export default function SetupFlow(props: Props) {
     }
   };
 
+  /**
+   * Resolves with the first cards: when every queue is settled, or at "show
+   * now". A limit, the server queue or an error keep the waiting screen up
+   * (E6: blocking is the default); the run goes on after the first cards and
+   * later datasets replace them through onEnriched.
+   */
+  const enrichToCards = (session: TakeoutSession, signal: AbortSignal) =>
+    new Promise<WrappedDataset>((resolve, reject) => {
+      let first = true;
+      const onDataset = (d: WrappedDataset) => {
+        if (first) {
+          first = false;
+          resolve(d);
+          return;
+        }
+        setResult((r) => (r && r.session === session ? { ...r, dataset: d } : r));
+        props.onEnriched(session, d);
+      };
+      const run = () => {
+        if (limitTimer.current !== null) window.clearTimeout(limitTimer.current);
+        session
+          .enrich(
+            (st) => {
+              if (first) setEnrichState(WORKING.includes(st.phase) || st.phase === "done" ? null : st);
+              if (WORKING.includes(st.phase)) setPct(0.85 + 0.15 * (st.done / Math.max(1, st.total)));
+              // the limit resets at a known hour: try again a minute after it while the page stays open
+              if (st.phase === "waiting-limit" && st.resetsAt) {
+                const ms = Math.max(0, Date.parse(st.resetsAt) - Date.now()) + 60_000;
+                limitTimer.current = window.setTimeout(run, ms);
+              }
+            },
+            onDataset,
+            { includeRegularYt: true, enabled: true }
+          )
+          .catch(() => {
+            /* the worker was closed (cancel, a new upload): nothing to do */
+          });
+      };
+      enrichRef.current = { run, showNow: () => void session.showNow({ includeRegularYt: true }).catch(() => {}) };
+      run();
+      signal.addEventListener("abort", () => reject(new TakeoutError("aborted")), { once: true });
+    });
+
   const cancel = () => {
+    setEnrichState(null);
+    if (limitTimer.current !== null) window.clearTimeout(limitTimer.current);
     abortRef.current?.abort();
     abortRef.current = null;
     setPhase("wizard");
@@ -293,7 +341,20 @@ export default function SetupFlow(props: Props) {
 
   const countContent =
     phase === "processing" ? (
-      <ProcessingScreen t={t} stage={stage} pct={pct} events={events} covers={coversUsed} onCancel={cancel} />
+      enrichState ? (
+        <EnrichWaitScreen
+          t={t}
+          state={enrichState}
+          onShowNow={() => enrichRef.current?.showNow()}
+          onRetry={() => {
+            setEnrichState(null);
+            enrichRef.current?.run();
+          }}
+          onCancel={cancel}
+        />
+      ) : (
+        <ProcessingScreen t={t} stage={stage} pct={pct} events={events} covers={coversUsed} onCancel={cancel} />
+      )
     ) : phase === "error" && errorCode ? (
       <ErrorScreen t={t} code={errorCode} copied={errorCopied} onRetry={() => backToUpload(true)} onSecondary={errorSecondary} />
     ) : phase === "warning" && result ? (

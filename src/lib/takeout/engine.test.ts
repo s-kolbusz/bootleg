@@ -69,3 +69,93 @@ describe("TakeoutEngine background titles (oEmbed)", () => {
     expect((await store.loadExtract())!.createdAt).toBe(newer);
   });
 });
+
+describe("TakeoutEngine enrichment", () => {
+  type Api = import("../enrich/api").EnrichApi;
+  const known = { taxonomyVersion: "v1", parts: 1, artists: ["decoy"], videos: ["decoy000001"], channels: [], tracks: ["decoy|song"] };
+  function fakeApi(o: { limit?: boolean; gate?: Promise<void> } = {}) {
+    const calls: string[] = [];
+    let artistCalls = 0;
+    const api: Api = {
+      known: async () => (calls.push("known"), known),
+      artists: async (items) => {
+        calls.push("artists");
+        if (++artistCalls === 2 && o.gate) await o.gate;
+        return {
+          taxonomyVersion: "v1",
+          done: items.map((i) => ({ key: i.key, name: i.name, image: `https://cdn.example/${encodeURIComponent(i.key)}.jpg`, fans: 1, microgenres: [{ id: "g", pl: "gatunek", en: "genre", weight: 1 }], scene: null, city: "london", approximate: false, status: "ok" as const })),
+          pending: [],
+          limit: null,
+        };
+      },
+      tracks: async (items) => (calls.push("tracks"), { done: items.map((i) => ({ artistKey: i.artistKey, title: i.title, album: null, cover: null, durationSec: 200, year: 2020, guests: [], status: "ok" as const })), pending: [], limit: null }),
+      videos: async (ids) => {
+        calls.push("videos");
+        if (o.limit) return { durations: {}, pending: ids, limit: { kind: "youtube" as const, resetsAt: "2026-12-07T08:00:00.000Z" } };
+        return { durations: Object.fromEntries(ids.map((id) => [id, { sec: 240, source: "youtube" as const }])), pending: [], limit: null };
+      },
+    };
+    return { api, calls };
+  }
+  const setup = (api: Api, kv = createMemoryStore(), store = createExtractStore(createMemoryStore())) =>
+    new TakeoutEngine(store, null, { api, kv, fetchImage: async (u) => `data:image/jpeg;base64,${u.length}`, batch: { artists: 1 } });
+
+  it("passes a limit state on and does not throw or show cards", async () => {
+    const { api } = fakeApi({ limit: true });
+    const engine = setup(api);
+    await engine.parse([zipOf(40, 5)]);
+    const states: string[] = [];
+    const datasets: unknown[] = [];
+    await engine.enrich((s) => states.push(s.phase), (d) => datasets.push(d), { includeRegularYt: true });
+    expect(states.at(-1)).toBe("waiting-limit");
+    expect(datasets).toEqual([]);
+  });
+
+  it("sends nothing at all when enrichment is switched off", async () => {
+    let requests = 0;
+    const { httpApi } = await import("../enrich/api");
+    const engine = setup(httpApi("", (async () => (requests++, new Response("{}"))) as typeof fetch));
+    await engine.parse([zipOf(40, 5)]);
+    await engine.enrich(() => {}, () => {}, { includeRegularYt: true, enabled: false });
+    expect(await engine.resume(() => {}, () => {}, { includeRegularYt: true, enabled: false })).toBe(false);
+    expect(requests).toBe(0);
+  });
+
+  it("resumes an unfinished enrichment by itself when the app opens", async () => {
+    const kv = createMemoryStore();
+    const store = createExtractStore(createMemoryStore());
+    const first = fakeApi({ limit: true });
+    const a = setup(first.api, kv, store);
+    await a.parse([zipOf(40, 5)]);
+    await a.enrich(() => {}, () => {}, { includeRegularYt: true }); // stops at the limit: artists done, videos not
+
+    const second = fakeApi();
+    const b = setup(second.api, kv, store);
+    const datasets: { top_artists: { image: string | null }[] }[] = [];
+    expect(await b.resume(() => {}, (d) => datasets.push(d), { includeRegularYt: true })).toBe(true);
+    expect(second.calls).toContain("videos");
+    expect(datasets.length).toBe(1);
+
+    const third = fakeApi();
+    const c = setup(third.api, kv, store);
+    expect(await c.resume(() => {}, () => {}, { includeRegularYt: true })).toBe(false);
+    expect(third.calls).toEqual(["known"]);
+  });
+
+  it("shows partial cards on request and rebuilds them with photos at the end", async () => {
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const { api } = fakeApi({ gate });
+    const engine = setup(api);
+    await engine.parse([zipOf(40, 5)]);
+    const datasets: { top_artists: { image: string | null }[] }[] = [];
+    const run = engine.enrich(() => {}, (d) => datasets.push(d), { includeRegularYt: true });
+    await new Promise((r) => setTimeout(r, 20));
+    await engine.showNow({ includeRegularYt: true });
+    expect(datasets.length).toBe(1);
+    open();
+    await run;
+    expect(datasets.length).toBe(2);
+    expect(datasets[1].top_artists[0].image).toMatch(/^data:image/);
+  });
+});

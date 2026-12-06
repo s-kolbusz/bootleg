@@ -110,6 +110,19 @@ export const pl = {
     coversOffline: "Brak internetu — okładki nie zostaną pobrane. Karty działają bez nich.",
     tooLargeWarn: "Duży plik może zająć za dużo pamięci telefonu.",
   },
+  enrich: {
+    limitTitle: "TODO-TEXT limitTitle",
+    limitBody: (time: string) => `TODO-TEXT limitBody ${time}`,
+    queueTitle: "TODO-TEXT queueTitle",
+    queueBody: (minutes: number) => `TODO-TEXT queueBody ${minutes}`,
+    errorTitle: "TODO-TEXT errorTitle",
+    errorBody: "TODO-TEXT errorBody",
+    retry: "TODO-TEXT retry",
+    showNow: "TODO-TEXT showNow",
+    minutesNote: "TODO-TEXT minutesNote",
+    progress: (done: number, total: number) => `TODO-TEXT ${done}/${total}`,
+    sourcesLabel: "TODO-TEXT sourcesLabel",
+  },
   processing: {
     title: "Liczymy Twój rok",
     stages: {

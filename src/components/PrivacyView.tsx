@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SourcesCredit } from "./shell/SourcesCredit";
 import {
   CloudSlash,
   Database,
@@ -113,6 +114,7 @@ export function PrivacyView(p: Props) {
 
             <Section id="covers" icon={ImageSquare} title={s.covers.t}>
               <Bullets items={s.covers.items} />
+              <SourcesCredit t={t} className="mt-3" />
               <div className="mt-4 rounded-ui-m px-4 py-2 bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]">
                 <SwitchRow
                   checked={p.coversEnabled && p.online}

@@ -24,6 +24,8 @@ export interface Progress {
 
 export interface SavedEnrichment {
   taxonomyVersion: string;
+  /** Every queue settled; false after a limit, an error or an interruption. */
+  complete: boolean;
   artists: Record<string, ArtistInfo>;
   tracks: Record<string, TrackInfo>;
 }

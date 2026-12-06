@@ -251,7 +251,14 @@ describe("createEnricher", () => {
     await setup({}, { store }).enricher.run(newer, () => {});
     expect(await store.get(`enrich-progress:${r.createdAt}`)).toBeUndefined();
     expect(await store.get(`enrichment:${r.createdAt}`)).toBeUndefined();
-    expect(await store.get(`enrichment:${newer.createdAt}`)).toBeTruthy();
+    expect(await store.get(`enrichment:${newer.createdAt}`)).toMatchObject({ complete: true });
+  });
+
+  it("marks a run stopped by a limit as not complete", async () => {
+    const r = await makeResult();
+    const t = setup({ videoLimitAt: 1 });
+    await t.enricher.run(r, t.onState);
+    expect(await t.store.get(`enrichment:${r.createdAt}`)).toMatchObject({ complete: false });
   });
 });
 

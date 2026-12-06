@@ -104,6 +104,19 @@ export const en: Dict = {
     coversOffline: "You're offline, so no covers this time. The cards work without them.",
     tooLargeWarn: "That's a big file. A phone may run out of memory processing it.",
   },
+  enrich: {
+    limitTitle: "TODO-TEXT limitTitle",
+    limitBody: (time: string) => `TODO-TEXT limitBody ${time}`,
+    queueTitle: "TODO-TEXT queueTitle",
+    queueBody: (minutes: number) => `TODO-TEXT queueBody ${minutes}`,
+    errorTitle: "TODO-TEXT errorTitle",
+    errorBody: "TODO-TEXT errorBody",
+    retry: "TODO-TEXT retry",
+    showNow: "TODO-TEXT showNow",
+    minutesNote: "TODO-TEXT minutesNote",
+    progress: (done: number, total: number) => `TODO-TEXT ${done}/${total}`,
+    sourcesLabel: "TODO-TEXT sourcesLabel",
+  },
   processing: {
     title: "Counting your year",
     stages: {

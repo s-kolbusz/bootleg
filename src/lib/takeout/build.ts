@@ -884,7 +884,7 @@ export function buildDataset(
 
 /**
  * Listening age, release-year shares and the oldest throwback from the
- * release years of the top 10 tracks (moved from the iTunes enrichment).
+ * release years of the top 10 tracks (moved from the old browser-side enrichment).
  * Needs at least 3 dated tracks.
  */
 function applyReleaseYears(ds: WrappedDataset): void {
