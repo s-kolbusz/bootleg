@@ -17,6 +17,7 @@ import {
   type RawSearch,
   type SniffResult,
 } from "./history";
+import { WATCH_LATER_NAMES } from "../extract/lexicon";
 import { isZip, listZipEntries, streamZipEntry, ZipFormatError, type NamedBlob, type ZipEntry } from "./zip";
 
 export interface IngestProgress {
@@ -215,17 +216,6 @@ export interface IngestTakeoutResult {
   playlistIndex: CsvFile | null;
 }
 
-/** Watch later in export languages; moved to the extraction lexicon in task 2. */
-export const WATCH_LATER_NAMES = [
-  "Watch later",
-  "Do obejrzenia",
-  "Später ansehen",
-  "À regarder plus tard",
-  "Ver más tarde",
-  "Guarda più tardi",
-  "Assistir mais tarde",
-  "Later bekijken",
-];
 
 const MAX_CSV_BYTES = 32 * 1024 * 1024;
 
