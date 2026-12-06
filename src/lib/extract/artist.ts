@@ -5,8 +5,9 @@
 import type { Entry } from "./entries";
 import { ARTIST_KEY_DROP, COLLECTIVE_CHANNELS, KNOWN_LABELS, LABEL_WORDS, SET_CHANNELS } from "./lexicon";
 
-function fold(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase();
+/** Lower case without diacritics (ł → l). */
+export function fold(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase();
 }
 
 const DROP_RE = new RegExp(`(?:\\b|(?<=[a-z0-9]))(?:${ARTIST_KEY_DROP.join("|")})\\b`, "g");
