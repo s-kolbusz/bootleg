@@ -6,7 +6,7 @@
 import type { WrappedDataset } from "../../types/wrapped";
 import { toPlayEvents } from "../extract/adapter";
 import { completeSaved, extract } from "../extract/extract";
-import { browserOEmbed } from "../extract/saved";
+import type { OEmbedFetch } from "../extract/saved";
 import { saveExtract } from "../extract/store";
 import type { ExtractResult } from "../extract/types";
 import { buildDataset } from "./build";
@@ -49,6 +49,15 @@ export class TakeoutEngine {
   private result: ExtractResult | null = null;
   private year: number | null = null;
 
+  /**
+   * `oembed` stays null until the app has a consent switch for it: the privacy
+   * page promises no network lookups beyond album covers.
+   */
+  constructor(
+    private readonly store: { saveExtract: (r: ExtractResult) => Promise<void> } = { saveExtract },
+    private readonly oembed: OEmbedFetch | null = null
+  ) {}
+
   async parse(
     files: NamedBlob[],
     opts: { onProgress?: (p: ParseProgress) => void; signal?: AbortSignal } = {}
@@ -75,18 +84,19 @@ export class TakeoutEngine {
     };
     report("music", 0);
     const result = await extract(ingested, { deviceZone: deviceZone(), signal, onProgress: report });
-    report("save", 0);
-    await saveExtract(result).catch(() => {
-      /* private mode or no IndexedDB: the cards still work, they just won't survive a reload */
-    });
-    report("save", 1);
-    this.result = result;
-
     if (result.report.tooLittleMusic) {
       throw new TakeoutError("too-few-plays", `Only a few plays in ${result.summaryYear}`);
     }
     const events = toPlayEvents(result, null, { includeRegularYt: true });
     const built = buildDataset(events, { includeRegularYt: true, year: result.summaryYear });
+    if (signal?.aborted) throw new TakeoutError("aborted", "Aborted");
+    // stored only once the cards exist, so a failed or cancelled upload never replaces the kept result
+    report("save", 0);
+    await this.store.saveExtract(result).catch(() => {
+      /* private mode or no IndexedDB: the cards still work, they just won't survive a reload */
+    });
+    report("save", 1);
+    this.result = result;
     this.year = built.dataset.meta.year;
     onProgress?.({ stage: "done", pct: 1, events: events.length });
 
@@ -110,14 +120,14 @@ export class TakeoutEngine {
    */
   async completeSaved(signal?: AbortSignal): Promise<void> {
     const r = this.result;
-    if (!r || !r.saved.some((s) => !s.played && !s.title)) return;
-    const done = await completeSaved(r, browserOEmbed(), {
+    if (!this.oembed || !r || !r.saved.some((s) => !s.played && !s.title)) return;
+    const done = await completeSaved(r, this.oembed, {
       signal,
-      onCheckpoint: (partial) => saveExtract(partial).catch(() => {}),
+      onCheckpoint: (partial) => this.store.saveExtract(partial).catch(() => {}),
     });
     if (this.result !== r) return;
     this.result = done;
-    await saveExtract(done).catch(() => {});
+    await this.store.saveExtract(done).catch(() => {});
   }
 
   /** Rebuild for the same year from the kept result (so the toggle never switches years). */
