@@ -7,12 +7,14 @@
 import { TakeoutError, isAbortError } from "./errors";
 import {
   createParser,
+  createSearchParser,
   looksLikeWatchHistory,
   nameScore,
   sniffHistory,
   stripTitleAffixes,
   type HistoryKind,
   type RawBlock,
+  type RawSearch,
   type SniffResult,
 } from "./history";
 import { isZip, listZipEntries, streamZipEntry, ZipFormatError, type NamedBlob, type ZipEntry } from "./zip";
@@ -184,6 +186,255 @@ export async function ingestFiles(
     }
 
     return { blocks, sourceFiles: sources.map((s) => s.label), historyEntriesFound: sources.length };
+  } catch (err) {
+    if (err instanceof TakeoutError) throw err;
+    if (isAbortError(err)) throw new TakeoutError("aborted", "Aborted");
+    if (err instanceof RangeError) throw new TakeoutError("too-large", `Out of memory while reading: ${err.message}`);
+    if (err instanceof ZipFormatError) throw new TakeoutError("read-failed", err.message);
+    throw new TakeoutError("read-failed", err instanceof Error ? err.message : String(err));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Extraction input: every watch history kept apart, searches, CSV files.
+
+/** A CSV file from the export; the header is rows[0]. */
+export interface CsvFile {
+  name: string;
+  rows: string[][];
+}
+
+export interface IngestTakeoutResult {
+  /** One element per watch-history file (one export each). */
+  watch: { label: string; kind: HistoryKind; blocks: RawBlock[] }[];
+  searches: RawSearch[];
+  library: CsvFile | null;
+  /** Playlists recognized by shape, without Watch later. */
+  playlists: CsvFile[];
+  /** playlist(y).csv: one row per playlist. */
+  playlistIndex: CsvFile | null;
+}
+
+/** Watch later in export languages; moved to the extraction lexicon in task 2. */
+export const WATCH_LATER_NAMES = [
+  "Watch later",
+  "Do obejrzenia",
+  "Später ansehen",
+  "À regarder plus tard",
+  "Ver más tarde",
+  "Guarda più tardi",
+  "Assistir mais tarde",
+  "Later bekijken",
+];
+
+const MAX_CSV_BYTES = 32 * 1024 * 1024;
+
+/** RFC 4180: quoted fields, doubled quotes, line breaks inside quotes. Blank lines dropped. */
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  const t = text.replace(/^\uFEFF/, "");
+  const endRow = () => {
+    row.push(field);
+    field = "";
+    if (!(row.length === 1 && row[0] === "")) rows.push(row);
+    row = [];
+  };
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quoted) {
+      if (c === '"') {
+        if (t[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else quoted = false;
+      } else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && t[i + 1] === "\n") i++;
+      endRow();
+    } else field += c;
+  }
+  if (field !== "" || row.length > 0) endRow();
+  return rows;
+}
+
+function baseName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+function isLibrary(rows: string[][]): boolean {
+  const h = rows[0] ?? [];
+  return h.includes("Song Title") && h.includes("Artist Name 1");
+}
+
+function isPlaylistShape(rows: string[][]): boolean {
+  if (rows.length < 2 || rows[0].length !== 2) return false;
+  return rows.slice(1).every((r) => r.length === 2 && VIDEO_ID_RE.test(r[0].trim()) && ISO_DATE_RE.test(r[1].trim()));
+}
+
+function isPlaylistIndex(name: string, rows: string[][]): boolean {
+  return /^playlist/i.test(name) && (rows[0]?.length ?? 0) >= 3;
+}
+
+const watchLaterLower = new Set(WATCH_LATER_NAMES.map((n) => n.toLowerCase()));
+
+/** "Watch later-filmy.csv" → "watch later": the playlist title is the name before the last "-". */
+function isWatchLaterFile(name: string): boolean {
+  const stem = name.replace(/\.csv$/i, "");
+  const title = stem.includes("-") ? stem.slice(0, stem.lastIndexOf("-")) : stem;
+  return watchLaterLower.has(title.trim().toLowerCase()) || watchLaterLower.has(stem.trim().toLowerCase());
+}
+
+interface TextSource {
+  label: string;
+  name: string;
+  kind: HistoryKind | "csv";
+  role: "watch" | "search" | "csv";
+  file: NamedBlob;
+  entry: ZipEntry | null;
+  size: number;
+}
+
+async function readSource(
+  src: TextSource,
+  push: (text: string) => void,
+  signal: AbortSignal | undefined,
+  onBytes: (n: number) => void
+): Promise<void> {
+  const dec = new TextDecoder("utf-8");
+  if (src.entry) {
+    await streamZipEntry(src.file, src.entry, (c) => push(dec.decode(c, { stream: true })), { signal, onBytes });
+  } else {
+    const STEP = 4 << 20;
+    for (let pos = 0; pos < src.file.size; pos += STEP) {
+      if (signal?.aborted) throw new TakeoutError("aborted", "Aborted");
+      const bytes = new Uint8Array(await src.file.slice(pos, pos + STEP).arrayBuffer());
+      push(dec.decode(bytes, { stream: true }));
+      onBytes(Math.min(src.file.size, pos + STEP));
+    }
+  }
+  push(dec.decode());
+}
+
+/**
+ * Read everything the extraction uses from the dropped files: each watch
+ * history separately (merging is the extraction's job), search history and
+ * the CSV files (library, playlists). Files are recognized by content.
+ */
+export async function ingestTakeout(
+  files: NamedBlob[],
+  opts: { onProgress?: (p: IngestProgress) => void; signal?: AbortSignal } = {}
+): Promise<IngestTakeoutResult> {
+  const { onProgress, signal } = opts;
+  const checkAbort = () => {
+    if (signal?.aborted) throw new TakeoutError("aborted", "Aborted");
+  };
+  const sources: TextSource[] = [];
+  let sawTakeoutShape = false;
+  let readFailures = 0;
+
+  const consider = (sniff: SniffResult | null, name: string, label: string, file: NamedBlob, entry: ZipEntry | null, size: number, uncompressed: number) => {
+    if (sniff) sawTakeoutShape = true;
+    if (!sniff) return;
+    if (looksLikeWatchHistory(sniff, name)) {
+      if (uncompressed > MAX_HISTORY_BYTES) throw new TakeoutError("too-large", `History is ${uncompressed} bytes`);
+      sources.push({ label, name, kind: sniff.kind, role: "watch", file, entry, size });
+    } else if (sniff.searchLinks > 0) {
+      sources.push({ label, name, kind: sniff.kind, role: "search", file, entry, size });
+    }
+  };
+
+  try {
+    for (let fi = 0; fi < files.length; fi++) {
+      checkAbort();
+      const file = files[fi];
+      onProgress?.({ stage: "unzip", fraction: fi / files.length });
+      if (await isZip(file)) {
+        let entries: ZipEntry[];
+        try {
+          entries = await listZipEntries(file);
+        } catch (err) {
+          if (err instanceof ZipFormatError) {
+            readFailures += 1;
+            continue;
+          }
+          throw err;
+        }
+        if (entries.some((e) => /^Takeout\//i.test(e.name) || /youtube/i.test(e.name))) sawTakeoutShape = true;
+        const cands = entries
+          .filter((e) => isCandidateName(e.name) && !e.encrypted)
+          .sort((a, b) => nameScore(b.name) - nameScore(a.name) || b.uncompressedSize - a.uncompressedSize);
+        for (const entry of cands) {
+          checkAbort();
+          try {
+            const sniff = await sniffEntry(file, entry, signal);
+            consider(sniff, entry.name, `${file.name} › ${entry.name}`, file, entry, entry.compressedSize, entry.uncompressedSize);
+          } catch (err) {
+            if (err instanceof ZipFormatError) {
+              readFailures += 1;
+              continue;
+            }
+            throw err;
+          }
+        }
+        for (const entry of entries) {
+          if (/\.csv$/i.test(entry.name) && !entry.encrypted && entry.uncompressedSize <= MAX_CSV_BYTES) {
+            sources.push({ label: `${file.name} › ${entry.name}`, name: baseName(entry.name), kind: "csv", role: "csv", file, entry, size: entry.compressedSize });
+          }
+        }
+      } else if (/\.csv$/i.test(file.name)) {
+        if (file.size <= MAX_CSV_BYTES) sources.push({ label: file.name, name: baseName(file.name), kind: "csv", role: "csv", file, entry: null, size: file.size });
+      } else {
+        consider(await sniffLoose(file), file.name, file.name, file, null, file.size, file.size);
+      }
+    }
+    onProgress?.({ stage: "unzip", fraction: 1 });
+
+    if (!sources.some((s) => s.role === "watch")) {
+      if (readFailures > 0 && !sawTakeoutShape) throw new TakeoutError("read-failed", "Could not read the zip archive");
+      if (sawTakeoutShape || sources.length > 0) throw new TakeoutError("no-history", "No watch history found in the provided files");
+      throw new TakeoutError("not-takeout", "Files do not look like a Google Takeout export");
+    }
+
+    const out: IngestTakeoutResult = { watch: [], searches: [], library: null, playlists: [], playlistIndex: null };
+    const totalBytes = sources.reduce((s, x) => s + x.size, 0) || 1;
+    let doneBytes = 0;
+    for (const src of sources) {
+      checkAbort();
+      const base = doneBytes;
+      const onBytes = (n: number) => onProgress?.({ stage: "read", fraction: (base + n) / totalBytes });
+      if (src.role === "watch") {
+        const parser = createParser(src.kind as HistoryKind);
+        await readSource(src, (t) => parser.push(t), signal, onBytes);
+        const blocks = parser.end();
+        if (src.kind === "json") stripTitleAffixes(blocks);
+        out.watch.push({ label: src.label, kind: src.kind as HistoryKind, blocks });
+      } else if (src.role === "search") {
+        const parser = createSearchParser(src.kind as HistoryKind);
+        await readSource(src, (t) => parser.push(t), signal, onBytes);
+        out.searches.push(...parser.end());
+      } else {
+        let text = "";
+        await readSource(src, (t) => (text += t), signal, onBytes);
+        const rows = parseCsv(text);
+        const csv = { name: src.name, rows };
+        if (isLibrary(rows)) out.library ??= csv;
+        else if (isPlaylistIndex(src.name, rows)) out.playlistIndex ??= csv;
+        else if (isPlaylistShape(rows) && !isWatchLaterFile(src.name)) out.playlists.push(csv);
+      }
+      doneBytes += src.size;
+    }
+    onProgress?.({ stage: "read", fraction: 1 });
+    return out;
   } catch (err) {
     if (err instanceof TakeoutError) throw err;
     if (isAbortError(err)) throw new TakeoutError("aborted", "Aborted");

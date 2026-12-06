@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectSlashOrder, parseTakeoutDate } from "./dates";
+import { detectSlashOrder, parseTakeoutDate, parseTakeoutDateParts } from "./dates";
 
 const wall = (raw: string, order?: "dmy" | "mdy") => parseTakeoutDate(raw, order)?.iso ?? null;
 
@@ -61,5 +61,35 @@ describe("parseTakeoutDate", () => {
     expect(parseTakeoutDate("yesterday at noon")).toBeNull();
     expect(parseTakeoutDate("31 lut 2026, 10:00:00")).toBeNull();
     expect(parseTakeoutDate("4 xyz 2026, 10:00:00")).toBeNull();
+  });
+});
+
+describe("parseTakeoutDateParts", () => {
+  it("keeps the wall clock and the timezone label", () => {
+    expect(parseTakeoutDateParts("5 gru 2026, 23:18:10 CET")).toEqual({
+      wall: { year: 2026, month: 12, day: 5, hour: 23, minute: 18, second: 10 },
+      tzLabel: "CET",
+      utcMs: null,
+    });
+  });
+
+  it("ISO from JSON is a real instant", () => {
+    const p = parseTakeoutDateParts("2026-12-05T22:18:10.555Z")!;
+    expect(p.utcMs).toBe(Date.UTC(2026, 11, 5, 22, 18, 10, 555));
+    expect(p.wall).toEqual({ year: 2026, month: 12, day: 5, hour: 22, minute: 18, second: 10 });
+  });
+
+  it("reads labels after AM/PM, German and French offsets", () => {
+    const en = parseTakeoutDateParts("Dec 4, 2026, 3:22:10 PM PST")!;
+    expect(en.tzLabel).toBe("PST");
+    expect(en.wall.hour).toBe(15);
+    expect(parseTakeoutDateParts("04.12.2026, 15:22:10 MEZ")!.tzLabel).toBe("MEZ");
+    expect(parseTakeoutDateParts("4 févr. 2026 à 15:22:10 UTC+1")!.tzLabel).toBe("UTC+1");
+    expect(parseTakeoutDateParts("2026-12-04 15:22:10")!.tzLabel).toBeNull();
+  });
+
+  it("rejects what parseTakeoutDate rejects", () => {
+    expect(parseTakeoutDateParts("31 lut 2026, 10:00:00")).toBeNull();
+    expect(parseTakeoutDateParts("yesterday")).toBeNull();
   });
 });

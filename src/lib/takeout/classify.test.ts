@@ -11,6 +11,9 @@ const block = (b: Partial<RawBlock>): RawBlock => ({
   url: "https://www.youtube.com/watch?v=abcdef1",
   timeRaw: t(0),
   isAd: false,
+  channelUrl: "",
+  tzLabel: "CET",
+  timeIsUtc: false,
   ...b,
 });
 

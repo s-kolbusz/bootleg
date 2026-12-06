@@ -105,26 +105,42 @@ const RE_SLASH = new RegExp(String.raw`^(\d{1,2})/(\d{1,2})/(\d{2,4}),?\s+` + TI
 
 export type SlashOrder = "dmy" | "mdy";
 
-/**
- * Parse one Takeout timestamp. Returns null when the format is not recognized.
- * `slashOrder` disambiguates "4/12/2026"; see detectSlashOrder.
- */
-export function parseTakeoutDate(raw: string, slashOrder: SlashOrder = "dmy"): ParsedDate | null {
-  const s = raw.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ").trim();
-  if (!s) return null;
+export interface WallParts {
+  year: number;
+  month: number; // 1..12
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
 
-  // ISO from JSON exports: real instant (usually Z), convert to local wall clock.
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) {
-    const dt = new Date(s);
-    if (Number.isNaN(dt.getTime())) return null;
-    return build(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), dt.getSeconds());
-  }
+interface Matched {
+  wall: WallParts;
+  /** Text after the time, e.g. "CET", "PST", "UTC+1"; null when none. */
+  rest: string | null;
+}
 
+function valid(w: WallParts): boolean {
+  const { year: y, month: mo, day: d, hour: H, minute: M, second: S } = w;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || H > 23 || M > 59 || S > 60) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCMonth() === mo - 1;
+}
+
+function matched(s: string, m: RegExpMatchArray, y: number, mo: number, d: number, H: number, M: number, S: number): Matched | null {
+  const wall = { year: y, month: mo, day: d, hour: H, minute: M, second: S };
+  if (!valid(wall)) return null;
+  const rest = s.slice((m.index ?? 0) + m[0].length).trim();
+  return { wall, rest: rest || null };
+}
+
+/** Wall-clock fields of a localized (non-ISO) timestamp, plus whatever follows the time. */
+function matchWall(s: string, slashOrder: SlashOrder): Matched | null {
   let m = s.match(RE_YMD);
-  if (m) return build(+m[1], +m[2], +m[3], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
+  if (m) return matched(s, m, +m[1], +m[2], +m[3], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
 
   m = s.match(RE_DMY_DOT);
-  if (m) return build(+m[3], +m[2], +m[1], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
+  if (m) return matched(s, m, +m[3], +m[2], +m[1], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
 
   m = s.match(RE_SLASH);
   if (m) {
@@ -135,22 +151,69 @@ export function parseTakeoutDate(raw: string, slashOrder: SlashOrder = "dmy"): P
     if (a > 12) order = "dmy";
     else if (b > 12) order = "mdy";
     const [d, mo] = order === "dmy" ? [a, b] : [b, a];
-    return build(y, mo, d, to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
+    return matched(s, m, y, mo, d, to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
   }
 
   m = s.match(RE_DMY_NAME);
   if (m) {
     const mo = monthFromToken(m[2]);
-    if (mo) return build(+m[3], mo, +m[1], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
+    if (mo) return matched(s, m, +m[3], mo, +m[1], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
   }
 
   m = s.match(RE_MDY_NAME);
   if (m) {
     const mo = monthFromToken(m[1]);
-    if (mo) return build(+m[3], mo, +m[2], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
+    if (mo) return matched(s, m, +m[3], mo, +m[2], to24h(+m[4], m[7]), +m[5], +(m[6] ?? 0));
   }
-
   return null;
+}
+
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+function clean(raw: string): string {
+  return raw.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Parse one Takeout timestamp. Returns null when the format is not recognized.
+ * `slashOrder` disambiguates "4/12/2026"; see detectSlashOrder.
+ */
+export function parseTakeoutDate(raw: string, slashOrder: SlashOrder = "dmy"): ParsedDate | null {
+  const s = clean(raw);
+  if (!s) return null;
+
+  // ISO from JSON exports: real instant (usually Z), convert to local wall clock.
+  if (ISO_RE.test(s)) {
+    const dt = new Date(s);
+    if (Number.isNaN(dt.getTime())) return null;
+    return build(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), dt.getHours(), dt.getMinutes(), dt.getSeconds());
+  }
+  const w = matchWall(s, slashOrder)?.wall;
+  return w ? build(w.year, w.month, w.day, w.hour, w.minute, w.second) : null;
+}
+
+/**
+ * Wall clock as written plus the timezone label, without interpreting either.
+ * For ISO (JSON) timestamps `utcMs` is the real instant and `wall` is UTC.
+ */
+export function parseTakeoutDateParts(
+  raw: string,
+  slashOrder: SlashOrder = "dmy"
+): { wall: WallParts; tzLabel: string | null; utcMs: number | null } | null {
+  const s = clean(raw);
+  if (!s) return null;
+  if (ISO_RE.test(s)) {
+    const ms = Date.parse(s);
+    if (Number.isNaN(ms)) return null;
+    const d = new Date(ms);
+    return {
+      wall: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() },
+      tzLabel: null,
+      utcMs: ms,
+    };
+  }
+  const m = matchWall(s, slashOrder);
+  return m ? { wall: m.wall, tzLabel: m.rest, utcMs: null } : null;
 }
 
 /**

@@ -1,3 +1,5 @@
+import { parseTakeoutDateParts } from "./dates";
+
 /**
  * Streaming parsers for the two watch-history formats Google Takeout produces
  * (My Activity HTML and JSON). Both accept text in chunks, so a 100+ MB history
@@ -12,6 +14,20 @@ export interface RawBlock {
   timeRaw: string;
   /** Entry came from an ad ("From Google Ads"), not a chosen play. */
   isAd: boolean;
+  /** Channel link ("https://www.youtube.com/channel/UC…"), "" when none. */
+  channelUrl: string;
+  /** Timezone label printed after the time in HTML ("CET", "PST", "UTC+1"); null in JSON. */
+  tzLabel: string | null;
+  /** JSON timestamps are real UTC instants; HTML ones are wall clock plus label. */
+  timeIsUtc: boolean;
+}
+
+/** One search-history entry: the query and when it was made. */
+export interface RawSearch {
+  query: string;
+  timeRaw: string;
+  tzLabel: string | null;
+  timeIsUtc: boolean;
 }
 
 export type HistoryKind = "html" | "json";
@@ -100,7 +116,14 @@ function own(s: string): string {
 const BLOCK_MARK = '<div class="outer-cell';
 const LINK_RE = /<a\s+[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gs;
 
-export function parseHtmlBlock(blk: string): RawBlock | null {
+interface HtmlCell {
+  header: "YouTube Music" | "YouTube";
+  links: { href: string; text: string }[];
+  /** Text lines of the body; the last one is the timestamp. */
+  parts: string[];
+}
+
+function readHtmlCell(blk: string): HtmlCell | null {
   const headerMatch = blk.match(/mdl-typography--title">([^<]*)</);
   const header = headerMatch ? decodeHtml(headerMatch[1]) : "";
   if (header !== "YouTube Music" && header !== "YouTube") return null;
@@ -115,13 +138,21 @@ export function parseHtmlBlock(blk: string): RawBlock | null {
   while ((m = LINK_RE.exec(body)) !== null) {
     links.push({ href: decodeHtml(m[1]), text: decodeHtml(m[2].replace(/<[^>]+>/g, "")) });
   }
-  if (links.length === 0) return null;
 
   const parts = body
     .split(/<br\s*\/?>/i)
     .map((p) => decodeHtml(p.replace(/<[^>]+>/g, "")))
     .filter(Boolean);
   if (parts.length === 0) return null;
+  return { header, links, parts };
+}
+
+export function parseHtmlBlock(blk: string): RawBlock | null {
+  const cell = readHtmlCell(blk);
+  if (!cell) return null;
+  const { header, links, parts } = cell;
+  if (links.length === 0) return null;
+  const timeRaw = own(parts[parts.length - 1]);
 
   // Normal entries list two captions (Products, Why is this here). Ads carry an
   // extra "Details: From Google Ads" section. Counting sections is locale-proof.
@@ -133,14 +164,45 @@ export function parseHtmlBlock(blk: string): RawBlock | null {
     title: own(links[0].text),
     artistRaw: own(links[1]?.text || ""),
     url: own(links[0].href),
-    timeRaw: own(parts[parts.length - 1]),
+    timeRaw,
     isAd: sections >= 3,
+    channelUrl: own(links[1]?.href || ""),
+    tzLabel: parseTakeoutDateParts(timeRaw)?.tzLabel ?? null,
+    timeIsUtc: false,
   };
 }
 
-export function createHtmlParser(): HistoryParser {
+const SEARCH_URL_RE = /results\?search_query=([^&#]*)/;
+
+function queryFromUrl(url: string): string | null {
+  const m = url.match(SEARCH_URL_RE);
+  if (!m) return null;
+  const raw = m[1].replace(/\+/g, " ");
+  try {
+    return decodeURIComponent(raw).trim() || null;
+  } catch {
+    return raw.trim() || null;
+  }
+}
+
+export function parseHtmlSearchBlock(blk: string): RawSearch | null {
+  const cell = readHtmlCell(blk);
+  if (!cell) return null;
+  const link = cell.links.find((l) => SEARCH_URL_RE.test(l.href));
+  const query = link ? queryFromUrl(link.href) : null;
+  if (!query) return null;
+  const timeRaw = own(cell.parts[cell.parts.length - 1]);
+  return { query: own(query), timeRaw, tzLabel: parseTakeoutDateParts(timeRaw)?.tzLabel ?? null, timeIsUtc: false };
+}
+
+interface StreamParser<T> {
+  push(chunk: string): void;
+  end(): T[];
+}
+
+function createHtmlCellParser<T>(parse: (blk: string) => T | null): StreamParser<T> {
   let buf = "";
-  const out: RawBlock[] = [];
+  const out: T[] = [];
   const drain = (final: boolean) => {
     const cut = final ? buf.length : buf.lastIndexOf(BLOCK_MARK);
     if (cut <= 0) return;
@@ -148,7 +210,7 @@ export function createHtmlParser(): HistoryParser {
     buf = buf.slice(cut);
     const pieces = ready.split(BLOCK_MARK);
     for (let i = 1; i < pieces.length; i++) {
-      const b = parseHtmlBlock(pieces[i]);
+      const b = parse(pieces[i]);
       if (b) out.push(b);
     }
   };
@@ -160,13 +222,17 @@ export function createHtmlParser(): HistoryParser {
     end() {
       drain(false);
       if (buf.startsWith(BLOCK_MARK)) {
-        const b = parseHtmlBlock(buf.slice(BLOCK_MARK.length));
+        const b = parse(buf.slice(BLOCK_MARK.length));
         if (b) out.push(b);
       }
       buf = "";
       return out;
     },
   };
+}
+
+export function createHtmlParser(): HistoryParser {
+  return createHtmlCellParser(parseHtmlBlock);
 }
 
 // ---------------------------------------------------------------------------
@@ -181,7 +247,8 @@ export function jsonItemToBlock(item: unknown): RawBlock | null {
   const timeRaw = String(rec.time ?? "");
   if (!title || !timeRaw) return null;
   const subs = Array.isArray(rec.subtitles) ? rec.subtitles : [];
-  const first = subs[0] && typeof subs[0] === "object" ? String((subs[0] as Record<string, unknown>).name ?? "") : "";
+  const sub0 = subs[0] && typeof subs[0] === "object" ? (subs[0] as Record<string, unknown>) : null;
+  const first = sub0 ? String(sub0.name ?? "") : "";
   return {
     sourceApp: header,
     title,
@@ -189,7 +256,19 @@ export function jsonItemToBlock(item: unknown): RawBlock | null {
     url: String(rec.titleUrl ?? ""),
     timeRaw,
     isAd: Array.isArray(rec.details) && rec.details.length > 0,
+    channelUrl: sub0 ? String(sub0.url ?? "") : "",
+    tzLabel: null,
+    timeIsUtc: true,
   };
+}
+
+export function jsonItemToSearch(item: unknown): RawSearch | null {
+  if (!item || typeof item !== "object") return null;
+  const rec = item as Record<string, unknown>;
+  const query = queryFromUrl(String(rec.titleUrl ?? ""));
+  const timeRaw = String(rec.time ?? "");
+  if (!query || !timeRaw) return null;
+  return { query, timeRaw, tzLabel: null, timeIsUtc: true };
 }
 
 /**
@@ -197,7 +276,11 @@ export function jsonItemToBlock(item: unknown): RawBlock | null {
  * parsing each element on its own.
  */
 export function createJsonParser(): HistoryParser {
-  const out: RawBlock[] = [];
+  return createJsonItemParser(jsonItemToBlock);
+}
+
+function createJsonItemParser<T>(map: (item: unknown) => T | null): StreamParser<T> {
+  const out: T[] = [];
   let depth = 0;
   let inString = false;
   let escape = false;
@@ -206,7 +289,7 @@ export function createJsonParser(): HistoryParser {
 
   const emit = (text: string) => {
     try {
-      const b = jsonItemToBlock(JSON.parse(text));
+      const b = map(JSON.parse(text));
       if (b) out.push(b);
     } catch {
       /* malformed element: skip */
@@ -253,6 +336,10 @@ export function createJsonParser(): HistoryParser {
 
 export function createParser(kind: HistoryKind): HistoryParser {
   return kind === "html" ? createHtmlParser() : createJsonParser();
+}
+
+export function createSearchParser(kind: HistoryKind): { push(c: string): void; end(): RawSearch[] } {
+  return kind === "html" ? createHtmlCellParser(parseHtmlSearchBlock) : createJsonItemParser(jsonItemToSearch);
 }
 
 // ---------------------------------------------------------------------------
