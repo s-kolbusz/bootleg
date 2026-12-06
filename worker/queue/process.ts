@@ -17,7 +17,8 @@ import { mbArtist } from "../sources/musicbrainz";
 import { wdGenres } from "../sources/wikidata";
 import { ytDurations } from "../sources/youtube";
 
-export type QueueKind = "artist" | "track" | "video";
+/** "mb": MusicBrainz and Wikidata asked again for an artist already stored, after MusicBrainz said 503. */
+export type QueueKind = "artist" | "track" | "video" | "mb";
 export interface ArtistInput { name: string; channelIds: string[]; sampleTitles: string[] }
 export interface TrackInput { artistKey: string; artistName: string; title: string }
 export interface QueueItem { kind: QueueKind; key: string; input: unknown }
@@ -28,9 +29,15 @@ const DAY = 86_400_000;
 const MAX_TRIES = 5;
 const LASTFM_MONTHLY = 49_000;
 const GAP = { musicbrainz: 1100, lastfm: 500 } as const;
+/** MusicBrainz limits each source IP to ~1 request/s and refuses everything while over it; Workers share egress IPs. */
+const MB_PAUSE = 60_000;
+const MB_MAX_TRIES = 8;
+const MB_RETRY_BASE = 10 * MINUTE;
+const MB_RETRY_CAP = 12 * 60 * MINUTE;
 
 export class Pacer {
   private last: Record<string, number> = {};
+  private until: Record<string, number> = {};
   constructor(
     private readonly now: () => number = Date.now,
     private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -43,11 +50,20 @@ export class Pacer {
     }
     this.last[source] = this.now();
   }
-  /** A fetch that waits its turn before every call. */
-  paced(source: keyof typeof GAP, f: Fetch): Fetch {
+  /** True while the source asked us to back off (503/429); callers skip it instead of waiting. */
+  paused(source: keyof typeof GAP): boolean {
+    return this.now() < (this.until[source] ?? 0);
+  }
+  /** A fetch that waits its turn before every call and pauses the source after a 503 or 429. */
+  paced(source: keyof typeof GAP, f: Fetch, pauseMs = MB_PAUSE): Fetch {
     return async (url, init) => {
       await this.wait(source);
-      return f(url, init);
+      const res = await f(url, init);
+      if (res.status === 503 || res.status === 429) {
+        const after = Number(res.headers.get("Retry-After"));
+        this.until[source] = this.now() + Math.max(pauseMs, Number.isFinite(after) ? after * 1000 : 0);
+      }
+      return res;
     };
   }
 }
@@ -118,10 +134,10 @@ export async function queueSize(db: Db): Promise<number> {
 }
 
 /** Adds the items not yet queued; returns how many were new. */
-export async function enqueue(db: Db, items: QueueItem[], now = Date.now()): Promise<number> {
+export async function enqueue(db: Db, items: QueueItem[], now = Date.now(), at = now): Promise<number> {
   const fresh = new Map<string, QueueItem>();
   for (const it of items) fresh.set(`${it.kind}\u0000${it.key}`, it);
-  for (const kind of ["artist", "track", "video"] as const) {
+  for (const kind of ["artist", "track", "video", "mb"] as const) {
     const keys = [...fresh.values()].filter((i) => i.kind === kind).map((i) => i.key);
     for (const chunk of inChunks(keys, 99)) {
       const rows = await db.all<{ key: string }>(`SELECT key FROM queue WHERE kind = ? AND key IN (${chunk.map(() => "?").join(",")})`, kind, ...chunk);
@@ -132,7 +148,7 @@ export async function enqueue(db: Db, items: QueueItem[], now = Date.now()): Pro
   await db.batch([
     ...[...fresh.values()].map((it): [string, unknown[]] => [
       "INSERT OR IGNORE INTO queue (kind, key, input, tries, next_try) VALUES (?, ?, ?, 0, ?)",
-      [it.kind, it.key, JSON.stringify(it.input), now],
+      [it.kind, it.key, JSON.stringify(it.input), at],
     ]),
   ]);
   await bumpUsage(db, SIZE[0], SIZE[1], fresh.size);
@@ -147,13 +163,16 @@ async function dequeue(db: Db, kind: QueueKind, keys: string[]): Promise<void> {
 interface Row { kind: QueueKind; key: string; input: string; tries: number }
 
 export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, now = Date.now()): Promise<"done" | "idle" | "limit"> {
-  const kinds = env.YOUTUBE_API_KEY ? "('artist','track','video')" : "('artist','track')";
+  // a paused MusicBrainz must not burn the follow-ups' tries
+  const list = ["artist", "track", ...(env.YOUTUBE_API_KEY ? ["video"] : []), ...(pacer.paused("musicbrainz") ? [] : ["mb"])];
+  const kinds = `(${list.map((k) => `'${k}'`).join(",")})`;
   const rows = await db.all<Row>(`SELECT kind, key, input, tries FROM queue WHERE next_try <= ? AND kind IN ${kinds} ORDER BY next_try, kind LIMIT 1`, now);
   const row = rows[0];
   if (!row) return "idle";
   try {
     if (row.kind === "video") return await processVideos(db, f, env.YOUTUBE_API_KEY!, now);
     if (row.kind === "artist") await processArtist(db, f, env, pacer, row, now);
+    else if (row.kind === "mb") await processMb(db, f, pacer, row);
     else await processTrack(db, f, row, now);
     await dequeue(db, row.kind, [row.key]);
     return "done";
@@ -161,6 +180,12 @@ export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, 
     // temporary failures and bugs alike back off, so one bad item never spins the queue
     if (!(e instanceof SourceError)) console.log(JSON.stringify({ event: "queue-item-error", kind: row.kind, message: String(e).slice(0, 200) }));
     const tries = row.tries + 1;
+    if (row.kind === "mb") {
+      // the artist is already stored from the other sources; MusicBrainz just did not answer
+      if (tries >= MB_MAX_TRIES) await dequeue(db, row.kind, [row.key]);
+      else await db.run("UPDATE queue SET tries = ?, next_try = ? WHERE kind = ? AND key = ?", tries, now + Math.min(MB_RETRY_CAP, 2 ** (tries - 1) * MB_RETRY_BASE), row.kind, row.key);
+      return "done";
+    }
     if (tries >= MAX_TRIES) {
       await giveUp(db, row, now);
       await dequeue(db, row.kind, [row.key]);
@@ -196,8 +221,8 @@ export const trackTitleKey = (title: string) => normKey(cleanTitle(title));
 
 async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row: Row, now: number): Promise<void> {
   const input = JSON.parse(row.input) as ArtistInput;
-  // MusicBrainz often answers 503 under load. Earlier tries back off and retry
-  // for the full set; the last try keeps what the other sources gave.
+  // Wikidata and Last.fm: earlier tries back off and retry for the full set;
+  // the last try keeps what the other sources gave.
   const lastTry = row.tries + 1 >= MAX_TRIES;
   const soft = async <T>(call: () => Promise<T>): Promise<T | null> => {
     try {
@@ -209,7 +234,18 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
   };
   const dz = await deezerArtist(f, input.name, input.sampleTitles);
   const similar = dz ? await deezerSimilar(f, dz.id) : [];
-  const mb = await soft(() => mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles));
+  // MusicBrainz throttles per source IP: when it refuses (or is paused after
+  // refusing), store the rest now and ask it again later in an "mb" item.
+  let mbLater = pacer.paused("musicbrainz");
+  let mb: Awaited<ReturnType<typeof mbArtist>> = null;
+  if (!mbLater) {
+    try {
+      mb = await mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles);
+    } catch (e) {
+      if (!(e instanceof SourceError)) throw e;
+      mbLater = true;
+    }
+  }
   const wd = mb ? await soft(() => wdGenres(f, mb.mbid)) : null;
 
   let lf: { tag: string; count: number }[] | null = null;
@@ -250,6 +286,32 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
     for (const ch of input.channelIds) stmts.push(["INSERT OR REPLACE INTO channels (channel_id, artist_key) VALUES (?, ?)", [ch, row.key]]);
   }
   await db.batch(stmts);
+  if (mbLater) await enqueue(db, [{ kind: "mb", key: row.key, input }], now, now + MB_RETRY_BASE);
+}
+
+/** The deferred MusicBrainz + Wikidata part of an artist; a 503 throws and the item backs off. */
+async function processMb(db: Db, f: Fetch, pacer: Pacer, row: Row): Promise<void> {
+  if (pacer.paused("musicbrainz")) throw new SourceError("musicbrainz paused");
+  const input = JSON.parse(row.input) as ArtistInput;
+  const mb = await mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles);
+  if (!mb) return;
+  const wd = await wdGenres(f, mb.mbid);
+  const tags = new Map<string, [string, string]>();
+  for (const t of mb.tags) {
+    const c = cleanTag(t.tag, input.name);
+    if (c) tags.set(`musicbrainz\u0000${c}`, ["musicbrainz", c]);
+  }
+  for (const g of wd?.genres ?? []) {
+    const c = cleanTag(g.replace(/ music$/, ""), input.name);
+    if (c) tags.set(`wikidata\u0000${c}`, ["wikidata", c]);
+  }
+  await db.batch([
+    ["UPDATE artists SET mb_id = ?, country = ?, status = CASE WHEN status = 'not-found' THEN 'ok' ELSE status END WHERE key = ?", [mb.mbid, mb.country, row.key]],
+    ["DELETE FROM artist_tags WHERE artist_key = ? AND source IN ('musicbrainz', 'wikidata')", [row.key]],
+    ...[...tags.values()].map(([s, t]): [string, unknown[]] => ["INSERT OR IGNORE INTO artist_tags (artist_key, source, tag, weight) VALUES (?, ?, ?, 1)", [row.key, s, t]]),
+    // the answer cache was built without these tags
+    ["DELETE FROM artist_view WHERE artist_key = ?", [row.key]],
+  ]);
 }
 
 async function processTrack(db: Db, f: Fetch, row: Row, now: number): Promise<void> {

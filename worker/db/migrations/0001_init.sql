@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS channels (
 );
 
 CREATE TABLE IF NOT EXISTS queue (
-  kind TEXT NOT NULL,              -- artist | track | video
+  kind TEXT NOT NULL,              -- artist | track | video | mb (MusicBrainz asked again later)
   key TEXT NOT NULL,
   input TEXT NOT NULL,             -- JSON
   tries INTEGER NOT NULL DEFAULT 0,

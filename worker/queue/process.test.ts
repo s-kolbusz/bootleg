@@ -80,18 +80,61 @@ describe("processOne: artist", () => {
   });
 });
 
-describe("processOne: secondary source down", () => {
-  it("on the last try keeps the Deezer facts when MusicBrainz keeps failing", async () => {
+describe("processOne: MusicBrainz throttled (503 per shared IP)", () => {
+  const mbDown: Route[] = [["musicbrainz.org", {}, 503], ...artistRoutes];
+  const queue = (db: ReturnType<typeof sqliteDb>) => db.all("SELECT kind, key, tries FROM queue ORDER BY kind");
+
+  it("keeps the Deezer facts at once and asks MusicBrainz later in its own queue item", async () => {
     const db = sqliteDb();
     const c = clock();
-    const mbDown: Route[] = [["musicbrainz.org", {}, 503], ...artistRoutes];
+    await enqueue(db, [kizo], NOW);
+    expect(await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW)).toBe("done");
+    expect(await db.all("SELECT key, deezer_id, mb_id, status FROM artists")).toEqual([{ key: "kizo", deezer_id: 5, mb_id: null, status: "ok" }]);
+    expect(await queue(db)).toEqual([{ kind: "mb", key: "kizo", tries: 0 }]);
+    expect(await queueSize(db)).toBe(1);
+  });
+
+  it("pauses MusicBrainz after a 503: the next artist makes no MusicBrainz call and is queued for later", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const pacer = new Pacer(c.now, c.sleep);
+    const f = fakeFetch(mbDown);
+    await enqueue(db, [kizo, { ...kizo, key: "kizo2" }], NOW);
+    await processOne(db, f, ENV, pacer, NOW);
+    const mbCalls = f.calls.filter((u) => u.includes("musicbrainz.org")).length;
+    await processOne(db, f, ENV, pacer, NOW);
+    expect(f.calls.filter((u) => u.includes("musicbrainz.org")).length).toBe(mbCalls);
+    expect(await queue(db)).toEqual([{ kind: "mb", key: "kizo", tries: 0 }, { kind: "mb", key: "kizo2", tries: 0 }]);
+  });
+
+  it("the follow-up adds the MusicBrainz and Wikidata tags and drops the cached view", async () => {
+    const db = sqliteDb();
+    const c = clock();
     await enqueue(db, [kizo], NOW);
     await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
-    expect(await db.all("SELECT tries FROM queue")).toEqual([{ tries: 1 }]);
-    await db.run("UPDATE queue SET tries = 4, next_try = ?", NOW);
-    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
-    expect(await db.all("SELECT key, deezer_id, mb_id, status FROM artists")).toEqual([{ key: "kizo", deezer_id: 5, mb_id: null, status: "ok" }]);
+    await db.run("INSERT INTO artist_view VALUES ('kizo', 'v1', '{}')");
+    await db.run("UPDATE queue SET next_try = ?", NOW);
+    expect(await processOne(db, fakeFetch(artistRoutes), ENV, new Pacer(c.now, c.sleep), NOW + 3_600_000)).toBe("done");
+    expect(await db.all("SELECT mb_id, country, status FROM artists")).toEqual([{ mb_id: "mb-5", country: "PL", status: "ok" }]);
+    const sources = (await db.all<{ source: string }>("SELECT DISTINCT source FROM artist_tags ORDER BY source")).map((r) => r.source);
+    expect(sources).toEqual(["lastfm", "musicbrainz", "wikidata"]);
+    expect(await db.all("SELECT * FROM artist_view")).toEqual([]);
     expect(await db.all("SELECT * FROM queue")).toEqual([]);
+  });
+
+  it("the follow-up backs off for hours and gives up quietly after 8 tries, keeping the artist", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
+    await db.run("UPDATE queue SET next_try = ?", NOW);
+    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
+    const [{ next_try }] = await db.all<{ next_try: number }>("SELECT next_try FROM queue");
+    expect(next_try - NOW).toBeGreaterThanOrEqual(10 * 60_000);
+    await db.run("UPDATE queue SET tries = 7, next_try = ?", NOW);
+    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(await db.all("SELECT * FROM queue")).toEqual([]);
+    expect(await db.all("SELECT key, status FROM artists")).toEqual([{ key: "kizo", status: "ok" }]);
   });
 });
 
