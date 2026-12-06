@@ -45,6 +45,16 @@ export async function loadProgress(store: KvStore, createdAt: string): Promise<P
   return saved ?? { createdAt, taxonomyVersion: null, artists: {}, tracks: {}, doneVideos: [], durations: {} };
 }
 
+/** "Delete my data": the progress and the saved answers of the current export. */
+export async function clearEnrichment(store: KvStore): Promise<void> {
+  const current = (await store.get(CURRENT)) as string | undefined;
+  if (current !== undefined) {
+    await store.delete(progressKey(current));
+    await store.delete(enrichmentKey(current));
+  }
+  await store.delete(CURRENT);
+}
+
 export const saveProgress = (store: KvStore, p: Progress) => store.put(progressKey(p.createdAt), p);
 
 export const saveEnrichment = (store: KvStore, createdAt: string, e: SavedEnrichment) => store.put(enrichmentKey(createdAt), e);
