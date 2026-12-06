@@ -13,6 +13,7 @@
     "test": "vitest run",
     "check:real": "tsx scripts/real-data-check.ts",
     "extract": "tsx scripts/extract.ts",
+    "enrich": "tsx scripts/enrich.ts",
     "check:worker": "tsc -p tsconfig.worker.json"
   },
   "dependencies": {
