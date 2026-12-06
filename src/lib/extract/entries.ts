@@ -212,13 +212,21 @@ export function buildEntries(watch: WatchFile[], deviceZone: string): EntriesRes
   };
 }
 
-/** Search times in UTC, converted the same way as the history. Unreadable dates are dropped. */
+/**
+ * Search times in UTC, converted the same way as the history. Unreadable dates
+ * are dropped; the same query at the same UTC second (two exports) counts once.
+ */
 export function searchTimes(searches: RawSearch[], deviceZone: string): { query: string; t: number }[] {
   const times = toUtcList(searches, deviceZone, new Map());
   const out: { query: string; t: number }[] = [];
+  const seen = new Set<string>();
   searches.forEach((s, i) => {
     const t = times[i];
-    if (t !== null) out.push({ query: s.query, t });
+    if (t === null) return;
+    const key = `${t}|${s.query}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ query: s.query, t });
   });
   return out;
 }

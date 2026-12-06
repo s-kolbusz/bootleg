@@ -118,4 +118,16 @@ describe("searchTimes", () => {
     const j = searchTimes([{ query: "x", timeRaw: "2026-12-05T22:18:10.555Z", tzLabel: null, timeIsUtc: true }], Z);
     expect(j[0].t).toBe(Date.UTC(2026, 11, 5, 22, 18, 10));
   });
+
+  it("the same search from two exports counts once (query and UTC second)", () => {
+    const out = searchTimes(
+      [
+        { query: "fred again", timeRaw: "5 gru 2026, 23:18:10 CET", tzLabel: "CET", timeIsUtc: false },
+        { query: "fred again", timeRaw: "2026-12-05T22:18:10.555Z", tzLabel: null, timeIsUtc: true },
+        { query: "fred again", timeRaw: "2026-12-05T22:19:10.000Z", tzLabel: null, timeIsUtc: true },
+      ],
+      Z
+    );
+    expect(out.map((s) => s.t)).toEqual([Date.UTC(2026, 11, 5, 22, 18, 10), Date.UTC(2026, 11, 5, 22, 19, 10)]);
+  });
 });
