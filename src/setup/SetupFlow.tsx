@@ -21,9 +21,11 @@ import { useOnline } from "../hooks/useOnline";
 import { dict, type Dict } from "../i18n";
 import { fadeUp, slideIn } from "../lib/motion";
 import { warmForOffline } from "../lib/offlineWarmup";
+import { clearEnrichPending, markEnrichPending } from "../lib/enrich/pending";
 import { waiting, wizardStep } from "../lib/persist";
 import {
   coolTakeout,
+  loadKeptSession,
   parseTakeout,
   TakeoutError,
   type EnrichState,
@@ -48,8 +50,8 @@ export interface SetupResult {
 interface Props {
   lang: Lang;
   onChangeLang: (l: Lang) => void;
-  /** "resume": where the wizard was left; "upload": straight to the upload step. */
-  entry: "resume" | "upload";
+  /** "resume": where the wizard was left; "upload": straight to the upload step; "enrich": carry on enriching the kept upload (its tab closed while waiting). */
+  entry: "resume" | "upload" | "enrich";
   welcomeBack: boolean;
   coversEnabled: boolean;
   onCovers: (v: boolean) => void;
@@ -161,31 +163,55 @@ export default function SetupFlow(props: Props) {
     []
   );
 
-  const start = async () => {
+  const start = () => {
     if (!files.length) return;
-    releaseSession();
     const covers = props.coversEnabled && navigator.onLine;
-    setCoversUsed(covers);
-    const ac = new AbortController();
-    abortRef.current = ac;
-    setStep(5);
-    setPhase("processing");
-    setStage(files.some((f) => f.name.toLowerCase().endsWith(".zip")) ? "unzip" : "read");
-    setPct(0.02);
-    setEvents(null);
-    let session: TakeoutSession | null = null;
-    try {
-      session = await parseTakeout(files, {
+    void process(covers, files.some((f) => f.name.toLowerCase().endsWith(".zip")) ? "unzip" : "read", (ac) =>
+      parseTakeout(files, {
         signal: ac.signal,
         onProgress: (p) => {
           setStage(p.stage === "done" ? "compute" : p.stage);
           setPct(covers ? p.pct * 0.85 : p.pct);
           if (p.events) setEvents(p.events);
         },
-      });
+      })
+    );
+  };
+
+  // The tab closed while the first enrichment waited (limit, server queue): carry on from the kept upload.
+  useEffect(() => {
+    if (props.entry !== "enrich") return;
+    void process(true, "covers", async () => {
+      const s = await loadKeptSession();
+      if (!s) clearEnrichPending();
+      return s;
+    });
+    // once, on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const process = async (covers: boolean, firstStage: Stage, open: (ac: AbortController) => Promise<TakeoutSession | null>) => {
+    releaseSession();
+    setCoversUsed(covers);
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setStep(5);
+    setPhase("processing");
+    setStage(firstStage);
+    setPct(covers && firstStage === "covers" ? 0.85 : 0.02);
+    setEvents(null);
+    let session: TakeoutSession | null = null;
+    try {
+      session = await open(ac);
+      if (!session) {
+        setPhase("wizard");
+        setStep(4);
+        return;
+      }
       let dataset = session.dataset;
       if (covers) {
         setStage("covers");
+        markEnrichPending();
         dataset = await enrichToCards(session, ac.signal);
       }
       if (ac.signal.aborted) throw new TakeoutError("aborted");
@@ -260,6 +286,7 @@ export default function SetupFlow(props: Props) {
     });
 
   const cancel = () => {
+    clearEnrichPending();
     setEnrichState(null);
     if (limitTimer.current !== null) window.clearTimeout(limitTimer.current);
     abortRef.current?.abort();
@@ -290,6 +317,7 @@ export default function SetupFlow(props: Props) {
   const handOver = (r: SetupResult) => {
     sessionRef.current = null; // the player owns it now
     props.onDone(r);
+    clearEnrichPending(); // the player keeps the cards now
   };
 
   const busy = phase === "processing";

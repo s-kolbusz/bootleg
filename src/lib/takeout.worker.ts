@@ -28,6 +28,9 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
       post({ type: "parsed", id: msg.id, dataset: res.dataset, info: res.info });
       // titles of saved, never played videos from oEmbed: background work that does not change the cards
       engine.completeSaved().catch(() => {});
+    } else if (msg.type === "load") {
+      const r = await engine.load();
+      post(r ? { type: "parsed", id: msg.id, ...r } : { type: "none", id: msg.id });
     } else if (msg.type === "recompute") {
       post({ type: "recomputed", id: msg.id, dataset: await engine.recompute({ includeRegularYt: msg.includeRegularYt }) });
     } else if (msg.type === "enrich" || msg.type === "resume") {

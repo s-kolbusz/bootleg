@@ -237,6 +237,27 @@ function parseInWorker(files: File[], opts: ParseOptions): Promise<TakeoutSessio
 }
 
 /**
+ * The extract stored by an upload whose tab closed while enrichment waited,
+ * before any cards were kept: a session as if just parsed, so the setup can
+ * carry on enriching. null = nothing stored (or no worker).
+ */
+export async function loadKeptSession(): Promise<TakeoutSession | null> {
+  if (typeof Worker === "undefined") return null;
+  const w = connect();
+  try {
+    const res = await w.call({ type: "load" });
+    if (res.type !== "parsed") {
+      w.terminate(abortedError());
+      return null;
+    }
+    return { dataset: res.dataset, info: res.info, ...w.session };
+  } catch {
+    w.terminate(abortedError());
+    return null;
+  }
+}
+
+/**
  * App opened with a kept result (spec W10): a worker loads the stored
  * extraction and continues an unfinished enrichment, or re-fetches genres
  * after a taxonomy change. Resolves when that run ends; `ran` false = nothing

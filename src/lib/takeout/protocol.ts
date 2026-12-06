@@ -5,6 +5,8 @@ import type { TakeoutErrorCode } from "./errors";
 
 export type WorkerCall =
   | { type: "parse"; files: File[] }
+  /** The stored extract, answered like "parse" (or "none"). */
+  | { type: "load" }
   | { type: "recompute"; includeRegularYt: boolean }
   /** Enrichment (spec W10): states and datasets stream back with the same id until "enrich-end". */
   | { type: "enrich"; includeRegularYt: boolean; enabled: boolean }
@@ -19,5 +21,6 @@ export type WorkerResponse =
   | { type: "enrich-state"; id: number; state: EnrichState }
   | { type: "enriched"; id: number; dataset: WrappedDataset }
   | { type: "enrich-end"; id: number; ran: boolean }
+  | { type: "none"; id: number }
   | { type: "shown"; id: number; dataset: WrappedDataset | null }
   | { type: "error"; id: number; code: TakeoutErrorCode; message: string };

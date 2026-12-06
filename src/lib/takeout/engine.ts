@@ -70,6 +70,18 @@ interface ExtractStoreLike {
   loadExtract: () => Promise<ExtractResult | null>;
 }
 
+function infoOf(result: ExtractResult, built: ReturnType<typeof buildDataset>, historyEntriesFound: number): SessionInfo {
+  return {
+    year: built.dataset.meta.year,
+    ytmPlays: built.ytmPlays,
+    regularYtPlays: built.regularYtPlays,
+    sourceFiles: result.sources.filter((s) => s.role === "watch").map((s) => s.name),
+    historyEntriesFound,
+    coverage: built.coverage,
+    unparsedDates: result.report.skipped.badDate,
+  };
+}
+
 export class TakeoutEngine {
   private result: ExtractResult | null = null;
   private year: number | null = null;
@@ -139,18 +151,21 @@ export class TakeoutEngine {
     this.year = built.dataset.meta.year;
     onProgress?.({ stage: "done", pct: 1, events: events.length });
 
-    return {
-      dataset: built.dataset,
-      info: {
-        year: built.dataset.meta.year,
-        ytmPlays: built.ytmPlays,
-        regularYtPlays: built.regularYtPlays,
-        sourceFiles: result.sources.filter((s) => s.role === "watch").map((s) => s.name),
-        historyEntriesFound: ingested.watch.length,
-        coverage: built.coverage,
-        unparsedDates: result.report.skipped.badDate,
-      },
-    };
+    return { dataset: built.dataset, info: infoOf(result, built, ingested.watch.length) };
+  }
+
+  /**
+   * The stored extract as if just parsed (no enrichment applied): for a tab
+   * closed while enrichment waited, before any cards were kept. null = nothing stored.
+   */
+  async load(): Promise<{ dataset: WrappedDataset; info: SessionInfo } | null> {
+    const result = await this.store.loadExtract().catch(() => null);
+    if (!result) return null;
+    const built = buildDataset(toPlayEvents(result, null, { includeRegularYt: true }), { includeRegularYt: true, year: result.summaryYear });
+    this.result = result;
+    this.year = built.dataset.meta.year;
+    this.enrichment = null;
+    return { dataset: built.dataset, info: infoOf(result, built, result.sources.filter((s) => s.role === "watch").reduce((n, s) => n + s.entries, 0)) };
   }
 
   /**

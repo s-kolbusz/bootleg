@@ -142,6 +142,30 @@ describe("TakeoutEngine enrichment", () => {
     expect(third.calls).toEqual(["known"]);
   });
 
+  it("loads the stored extract after a tab closed before any cards, and carries on enriching", async () => {
+    const kv = createMemoryStore();
+    const store = createExtractStore(createMemoryStore());
+    const first = fakeApi({ limit: true });
+    const a = setup(first.api, kv, store);
+    const parsed = await a.parse([zipOf(40, 5)]);
+    await a.enrich(() => {}, () => {}, { includeRegularYt: true }); // limit, no cards; the tab closes
+
+    const second = fakeApi();
+    const b = setup(second.api, kv, store);
+    const loaded = await b.load();
+    expect(loaded?.info).toEqual({ ...parsed.info, historyEntriesFound: loaded!.info.historyEntriesFound });
+    expect(loaded?.dataset.meta.year).toBe(2026);
+    const datasets: unknown[] = [];
+    await b.enrich(() => {}, (d) => datasets.push(d), { includeRegularYt: true });
+    expect(second.calls).toContain("videos");
+    expect(second.calls).not.toContain("artists"); // already answered before the tab closed
+    expect(datasets.length).toBe(1);
+  });
+
+  it("load gives null when nothing is stored", async () => {
+    expect(await setup(fakeApi().api).load()).toBeNull();
+  });
+
   it("shows partial cards on request and rebuilds them with photos at the end", async () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => (open = r));

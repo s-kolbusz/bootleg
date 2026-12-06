@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { isEnrichPending } from "./lib/enrich/pending";
 import { MotionConfig } from "motion/react";
 import { LandingView } from "./components/LandingView";
 import { Toast } from "./components/shell/Toast";
@@ -43,7 +44,7 @@ const hasViewTransitions = typeof document !== "undefined" && "startViewTransiti
 export function App() {
   const [settings, setSettings] = useState<ShellSettings>(loadSettings);
   const [view, setView] = useState<View>("boot");
-  const [setupEntry, setSetupEntry] = useState<{ entry: "resume" | "upload"; welcomeBack: boolean }>({
+  const [setupEntry, setSetupEntry] = useState<{ entry: "resume" | "upload" | "enrich"; welcomeBack: boolean }>({
     entry: "resume",
     welcomeBack: false,
   });
@@ -140,7 +141,15 @@ export function App() {
           );
         }
       }
-      if (!comingBack) setView(saved ? "player" : "landing");
+      if (comingBack) return;
+      // an upload whose tab closed while its first enrichment waited: back to the waiting screen
+      const st = loadSettings();
+      if (!saved && isEnrichPending() && st.coversEnabled && navigator.onLine) {
+        setSetupEntry({ entry: "enrich", welcomeBack: false });
+        setView("setup");
+        return;
+      }
+      setView(saved ? "player" : "landing");
     });
     return () => {
       alive = false;
