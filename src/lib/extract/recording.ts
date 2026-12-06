@@ -87,36 +87,50 @@ export interface RecordingItem {
 const CLIP_RE = /official\s+(?:music\s+)?video/i;
 const SPLIT_GAP_SEC = 8;
 
-interface Group {
+/** Videos that share one recording key, before splitting. */
+export interface RecordingGroup {
   base: string;
   artistKey: string;
   title: string;
   version: string | null;
+  /** In order of first appearance. */
   videos: string[];
   plays: Map<string, number>;
-  clip: Map<string, boolean>;
-  guests: Set<string>;
+  clips: Set<string>;
+  guests: string[];
 }
 
-/** One item per music entry with an artist; `durations` holds only known (YouTube/Deezer) lengths. */
-export function groupRecordings(items: RecordingItem[], durations: Map<string, number>): RecordingDraft[] {
-  const groups = new Map<string, Group>();
+/** Groups by recording key; `itemBase[i]` is the key of items[i]. */
+export function buildGroups(items: RecordingItem[]): { groups: RecordingGroup[]; itemBase: string[] } {
+  const groups = new Map<string, RecordingGroup>();
+  const cleaned = new Map<string, { clean: string; version: string | null }>();
+  const itemBase: string[] = [];
   for (const it of items) {
-    const { clean, version } = cleanTitle(it.title);
+    let c = cleaned.get(it.title);
+    if (!c) {
+      c = cleanTitle(it.title);
+      cleaned.set(it.title, c);
+    }
+    const { clean, version } = c;
     const base = recordingKey(it.artistKey, clean, version);
+    itemBase.push(base);
     let g = groups.get(base);
     if (!g) {
-      g = { base, artistKey: it.artistKey, title: clean, version, videos: [], plays: new Map(), clip: new Map(), guests: new Set() };
+      g = { base, artistKey: it.artistKey, title: clean, version, videos: [], plays: new Map(), clips: new Set(), guests: [] };
       groups.set(base, g);
     }
     if (!g.plays.has(it.videoId)) g.videos.push(it.videoId);
     g.plays.set(it.videoId, (g.plays.get(it.videoId) ?? 0) + 1);
-    if (it.channelIsArtist && CLIP_RE.test(it.title)) g.clip.set(it.videoId, true);
-    for (const x of it.guests) g.guests.add(x);
+    if (it.channelIsArtist && CLIP_RE.test(it.title)) g.clips.add(it.videoId);
+    for (const x of it.guests) if (!g.guests.includes(x)) g.guests.push(x);
   }
+  return { groups: [...groups.values()], itemBase };
+}
 
+/** Split groups whose known lengths differ by more than 8 s (music videos excluded); the most-played cluster keeps the plain key. */
+export function splitGroups(groups: RecordingGroup[], durations: Map<string, number>): RecordingDraft[] {
   const out: RecordingDraft[] = [];
-  for (const g of groups.values()) {
+  for (const g of groups) {
     const draft = (key: string, videoIds: string[]): RecordingDraft => ({
       key,
       baseKey: g.base,
@@ -125,10 +139,10 @@ export function groupRecordings(items: RecordingItem[], durations: Map<string, n
       artistKey: g.artistKey,
       version: g.version,
       videoIds,
-      isVideoClip: videoIds.map((v) => g.clip.get(v) ?? false),
+      isVideoClip: videoIds.map((v) => g.clips.has(v)),
       guests: [...g.guests],
     });
-    const known = g.videos.filter((v) => durations.has(v) && !g.clip.get(v)).sort((a, b) => durations.get(a)! - durations.get(b)!);
+    const known = g.videos.filter((v) => durations.has(v) && !g.clips.has(v)).sort((a, b) => durations.get(a)! - durations.get(b)!);
     const clusters: string[][] = [];
     for (const v of known) {
       const last = clusters[clusters.length - 1];
@@ -147,4 +161,9 @@ export function groupRecordings(items: RecordingItem[], durations: Map<string, n
     clusters.slice(1).forEach((c, i) => out.push(draft(`${g.base}#${i + 2}`, g.videos.filter((v) => c.includes(v)))));
   }
   return out;
+}
+
+/** One item per music entry with an artist; `durations` holds only known (YouTube/Deezer) lengths. */
+export function groupRecordings(items: RecordingItem[], durations: Map<string, number>): RecordingDraft[] {
+  return splitGroups(buildGroups(items).groups, durations);
 }
