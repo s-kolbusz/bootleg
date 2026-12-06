@@ -37,7 +37,7 @@ Dziś tego brakuje na kartach. Sebastian 6.12: „nie widzę mikrogatunków, zdj
 
 | # | Decyzja |
 |---|---|
-| E1 | **Last.fm odpada.** API poza scrobblingiem wymaga konta Pro i jest tylko dla małych prywatnych projektów ([last.fm/api/tos](https://www.last.fm/api/tos)). |
+| E1 | ~~**Last.fm odpada.**~~ Zastąpione przez E11. API poza scrobblingiem wymaga konta Pro i jest tylko dla małych prywatnych projektów ([last.fm/api/tos](https://www.last.fm/api/tos)). |
 | E2 | **Pomiar źródeł przed wyborem** (rozdział 6): każde darmowe źródło, m.in. MusicBrainz, Deezer, Discogs, Wikidata, iTunes, YouTube Data API i Spotify. Zanim cokolwiek odpytamy, czytamy warunki na stronie źródła i cytujemy je. Do stosu wchodzą tylko źródła, które Sebastian zatwierdzi po pomiarze. |
 | E3 | **Taksonomia: wariant C.** Serwer pamięta surowe fakty, a taksonomię (tagi → mikrogatunek → scena → miasto) stosuje przy odpowiedzi. Poprawka działa od razu u wszystkich, bez przeliczania pamięci. Tabela z ręczną wiedzą nie trafia do kodu strony. |
 | E4 | **Pamięć: D1**, nie KV. KV ma darmowo tylko 1 000 zapisów dziennie, a D1 100 000 wierszy. |
@@ -45,6 +45,9 @@ Dziś tego brakuje na kartach. Sebastian 6.12: „nie widzę mikrogatunków, zdj
 | E6 | **Po wyczerpaniu dziennego limitu** (YouTube, Worker, D1) domyślnie **czekamy**: analiza dokończy się po północy UTC i wznowi sama. Mniej widoczny przycisk „pokaż teraz z częściową analizą” pokazuje karty z szacunkami i informacją, że minuty się poprawią. |
 | E7 | **Długie wzbogacanie** (wielu nieznanych artystów, MusicBrainz przyjmuje 1 zapytanie/s) działa tak samo jak E6: czekamy z paskiem postępu i wznawianiem, a przycisk „pokaż teraz” jest dostępny. |
 | E8 | **Gdy limity kończą się regularnie,** Sebastian decyduje, czy wstrzymujemy nowe analizy, czy przechodzimy na płatny plan pokrywający koszty API. Aplikacja sama nic w tej sprawie nie robi. |
+| E10 | **Deezer mimo regulaminu (6.12, po pomiarze źródeł).** Regulamin Deezera zakazuje budowania osobnej bazy z jego danych i lokalnych kopii (`docs/audit/pomiar-zrodel.md`). Sebastian świadomie to akceptuje: wspólna pamięć trzyma dane z Deezera tak, jak opisuje rozdział 7. Ryzyko: blokada Workera przez Deezer. |
+| E11 | **Last.fm na czas aktywnego konta Pro (6.12, po pomiarze 2).** Last.fm podnosi pokrycie gatunkiem z ok. 50% do 80–92% odsłuchów (`docs/audit/pomiar-zrodel.md`). Sebastian wykupił Pro na miesiąc. W tym czasie Last.fm zasila pamięć (pierwsze zasilenie z rozdziału 11) i obsługuje nowych artystów. Po wygaśnięciu Pro Worker przestaje pytać Last.fm, a tagi w pamięci zostają. To świadoma decyzja, jak przy Deezerze (E10), bo warunki pozwalają tylko na tymczasowe przechowywanie. Wymóg: logo „powered by Last.fm” z linkiem. Limit: średnio 2 zapytania/s i 50 000 zapytań miesięcznie. Klucz trzyma `~/.config/bootleg/env` lokalnie i sekret Workera na produkcji. |
+| E12 | **Stos źródeł po pomiarze:** Deezer (zdjęcia, okładki, albumy, długości, goście, podobni), MusicBrainz i Wikidata (tagi, gatunki, kraj), Last.fm (tagi, E11), YouTube Data API (długości filmów, przechowywane 30 dni zgodnie z warunkami YouTube). Odpadają: Spotify (konto Premium, najwyżej 5 użytkowników, zakaz baz danych) i iTunes (okładki tylko przy przycisku „Download on iTunes”). Discogs: warunków nie dało się przeczytać, więc nie wchodzi. |
 | E9 | **Wzorzec służy do porównania, a nie jest celem.** Kolejność miast i minuty liczymy z danych. Różnica względem wzorca jest dopuszczalna, jeśli ma uzasadnienie w danych. Nic nie dopasowujemy na siłę (rozdział 13). |
 
 **Poprawka szacunku z rozmowy:** przynęty (D27) prawie nie zwiększają kosztu API.
@@ -175,17 +178,17 @@ Tabele (szkic, ostateczny kształt w planie):
 | Tabela | Zawartość |
 |---|---|
 | `artists` | klucz, nazwa, źródłowe ID (Deezer, MusicBrainz, …), zdjęcie, fani, kraj, status, data sprawdzenia |
-| `artist_tags` | klucz artysty, źródło, tag, waga. **Surowe tagi**, bez taksonomii (E3) |
+| `artist_tags` | klucz artysty, źródło (musicbrainz, wikidata, lastfm), tag, waga. **Surowe tagi**, bez taksonomii (E3) |
 | `artist_similar` | klucz artysty, klucz podobnego, kolejność. Do gatunku z sąsiadów (D15) |
 | `tracks` | klucz artysty, tytuł, album, okładka, długość, goście |
 | `artist_view` | klucz artysty, `taxonomyVersion`, gotowe przypisanie (mikrogatunki, scena, miasto, przybliżony). **Pamięć podręczna**, nie źródło prawdy: zmiana wersji sama ją unieważnia, a liczy się leniwie przy pierwszym pytaniu. Zgodne z E3, bo nic nie trzeba przeliczać hurtem |
-| `videos` | ID filmu, długość w sekundach, data |
+| `videos` | ID filmu, długość w sekundach, data pobrania. Odświeżane albo usuwane po 30 dniach (E12) |
 | `channels` | ID kanału, klucz artysty. Spis kanałów wykonawców (D31) |
 | `queue` | klucz, rodzaj (artysta, film), dane wejściowe, próby, następna próba |
 | `usage` | dzień, jednostki YouTube, zapytania do źródeł |
 
 - **Nie zapisujemy,** kto pytał: bez IP, bez identyfikatora sesji i bez czasu zapytania przy wierszu.
-- **Odświeżanie:** wpisy `not-found` sprawdzamy ponownie po 30 dniach. Długości filmów się nie zmieniają.
+- **Odświeżanie:** wpisy `not-found` sprawdzamy ponownie po 30 dniach. Długości filmów z YouTube: po 30 dniach wpis wygasa i przy następnym pytaniu pobieramy go ponownie (E12; do potwierdzenia przez Sebastiana przy planie).
 - **Szacunek odczytów:**
   - użytkownik podobny do Sebastiana to ok. 2 000 artystów i 11 525 filmów, z przynętami ok. 30 tys. wierszy przy gotowym `artist_view`;
   - pierwsze liczenie przypisania z sąsiadami (D15) czyta tagi ok. 10 podobnych artystów, czyli kilkaset wierszy na artystę;
