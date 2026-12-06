@@ -92,6 +92,10 @@ export const en: Dict = {
     coversHelp:
       "Your history file stays in your browser and the year is counted on your device. We send our server selected artist names, track titles and video IDs, always mixed with decoys. You can turn enrichment off.",
     start: "Count my year",
+    consent: "By clicking “Count my year”, you accept {privacy} and, with enrichment on, the {youtube}.",
+    consentOff: "By clicking “Count my year”, you accept {privacy}.",
+    consentPrivacy: "Bootleg's privacy terms",
+    consentYoutube: "YouTube Terms of Service",
     phoneHint: "Got the ZIP on your phone? You can upload it there. It's processed on that device.",
     iosHint: "iPhone: in Mail, press and hold the attachment → Save to Files → come back and choose the file.",
     androidHint: "Android: the downloaded ZIP is in the Files app, under Downloads.",
