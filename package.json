@@ -11,7 +11,8 @@
     "build:release": "SITE_URL=https://bootleg.kolbusz.xyz pnpm build",
     "deploy": "pnpm build:release && wrangler deploy",
     "test": "vitest run",
-    "check:real": "tsx scripts/real-data-check.ts"
+    "check:real": "tsx scripts/real-data-check.ts",
+    "extract": "tsx scripts/extract.ts"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.2.5",
