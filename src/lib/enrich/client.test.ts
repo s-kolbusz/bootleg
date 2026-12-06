@@ -38,6 +38,8 @@ interface FakeOpts {
   afterCall?: (kind: Call["kind"], n: number) => void;
   noYoutube?: Set<string>;
   trackSec?: number;
+  /** Only this video batch hits the YouTube limit (the server still answers lengths it knows). */
+  videoLimitOnly?: number;
 }
 
 function fakeApi(o: FakeOpts = {}) {
@@ -81,7 +83,7 @@ function fakeApi(o: FakeOpts = {}) {
       })),
     videos: (ids: string[]) =>
       enter("videos", ids, () => {
-        if (o.videoLimitAt && count.videos >= o.videoLimitAt) {
+        if ((o.videoLimitAt && count.videos >= o.videoLimitAt) || o.videoLimitOnly === count.videos) {
           return { durations: {}, pending: ids, limit: { kind: "youtube" as const, resetsAt: "2026-12-07T08:00:00.000Z" } };
         }
         const durations: Record<string, { sec: number; source: "youtube" }> = {};
@@ -174,6 +176,15 @@ describe("createEnricher", () => {
     expect(last.resetsAt).toBe("2026-12-07T08:00:00.000Z");
     expect(done.result.recordings.some((rec) => rec.durationSource === "youtube")).toBe(true);
     expect(Object.keys(done.artists).length).toBe(r.artists.length);
+  });
+
+  it("after a YouTube limit still asks the remaining batches for lengths the memory already has", async () => {
+    const r = await makeResult();
+    const t = setup({ videoLimitOnly: 1 });
+    await t.enricher.run(r, t.onState);
+    const batches = Math.ceil(realIds(r).size / BATCH.videos);
+    expect(t.count.videos).toBe(batches);
+    expect(t.states.at(-1)!.phase).toBe("waiting-limit");
   });
 
   it("drops genre answers of an older taxonomy version", async () => {
@@ -281,6 +292,23 @@ describe("createEnricher: server queue", () => {
     expect(Object.keys(done.artists).length).toBe(r.artists.length);
     const askedAgain = t.calls.filter((c) => c.kind === "artists").at(-1)!.items.map((i) => (i as ArtistItem).key).filter((k) => !k.startsWith("decoy"));
     expect(askedAgain).toEqual([r.artists[0].key]);
+  });
+
+  it("never sleeps more than a minute at a time, whatever retryAfterSec says", async () => {
+    const r = await makeResult();
+    const t = setup();
+    const base = t.api.artists;
+    let first = true;
+    t.api.artists = async (items) => {
+      const res = await base(items);
+      if (!first) return res;
+      first = false;
+      const held = r.artists[0].key;
+      return { ...res, done: res.done.filter((d) => d.key !== held), pending: [held], retryAfterSec: 66_000 };
+    };
+    await t.enricher.run(r, t.onState);
+    expect(t.states.some((s) => s.phase === "waiting-queue" && s.etaSec === 66_000)).toBe(true);
+    expect(Math.max(...t.slept)).toBeLessThanOrEqual(60_000);
   });
 });
 

@@ -3,7 +3,7 @@ import type { Db } from "../db/db";
 import { nextPacificMidnight, nextUtcMidnight, pacificDay, queueSize, utcDay } from "../queue/process";
 import { sqliteDb } from "../test/sqlite";
 import { artists } from "./artists";
-import { known } from "./known";
+import { known, knownAll } from "./known";
 import { limitFor, recordReads } from "./limits";
 import { tracks } from "./tracks";
 import { videos } from "./videos";
@@ -95,6 +95,13 @@ describe("POST /api/enrich/artists", () => {
     expect(await queued(db)).toBe(0);
   });
 
+  it("lets the admin seed past the 20 000 cap", async () => {
+    const db = sqliteDb();
+    await db.run("INSERT INTO usage VALUES ('-', 'queue_size', 20000)");
+    await artists(db, { items: [item(0)] }, { ...opts, admin: true });
+    expect(await queued(db)).toBe(1);
+  });
+
   it("over the D1 read budget answers with a Cloudflare limit and touches nothing", async () => {
     const db = sqliteDb();
     await db.run("INSERT INTO usage VALUES (?, 'd1_rows_read', 4500001)", utcDay(NOW));
@@ -184,6 +191,21 @@ describe("GET /api/enrich/known", () => {
     const all: string[] = [];
     for (let p = 0; p < 16; p++) all.push(...((await known(db, p, { ...opts, maxBytes: 100 })).body as { artists: string[] }).artists);
     expect(all.sort()).toEqual(Array.from({ length: 40 }, (_, i) => `artist ${i}`).sort());
+  });
+});
+
+describe("knownAll", () => {
+  it("builds the index and all 16 parts from a single read of the tables", async () => {
+    const db = sqliteDb();
+    await seedArtists(db, 40);
+    const before = db.rowsRead();
+    const all = await knownAll(db, { ...opts, maxBytes: 100 });
+    const oneRead = db.rowsRead() - before;
+    expect(Object.keys(all).length).toBe(17);
+    expect(all[""]).toMatchObject({ parts: 16, artists: [] });
+    const keys = Array.from({ length: 16 }, (_, p) => all[String(p)].artists).flat();
+    expect(keys.sort()).toEqual(Array.from({ length: 40 }, (_, i) => `artist ${i}`).sort());
+    expect(oneRead).toBeLessThanOrEqual(40 + 5);
   });
 });
 

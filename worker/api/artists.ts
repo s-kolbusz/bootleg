@@ -110,9 +110,7 @@ export const artists = handler(async (db, body, opts) => {
     pending.map((k) => {
       const i = byKey.get(k)!;
       return { kind: "artist" as const, key: k, input: { name: i.name, channelIds: i.channelIds, sampleTitles: i.sampleTitles } satisfies ArtistInput };
-    }),
-    opts.now
-  );
+    }), opts);
   const res: ArtistsResponse = { taxonomyVersion: version, done, pending, limit };
   if (pending.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, pending.length > 0);

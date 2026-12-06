@@ -37,9 +37,7 @@ export const tracks = handler(async (db, body, opts) => {
   }
   const q = await queueMissing(
     db,
-    missing.map((i) => ({ kind: "track" as const, key: queueKey(i), input: { artistKey: i.artistKey, artistName: i.artistName, title: i.title } satisfies TrackInput })),
-    opts.now
-  );
+    missing.map((i) => ({ kind: "track" as const, key: queueKey(i), input: { artistKey: i.artistKey, artistName: i.artistName, title: i.title } satisfies TrackInput })), opts);
   const res: TracksResponse = { done, pending: [...new Set(missing.map(queueKey))], limit };
   if (missing.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, missing.length > 0);

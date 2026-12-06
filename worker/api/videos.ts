@@ -29,7 +29,7 @@ export const videos = handler(async (db, body, opts) => {
     }
   }
   const pending = ids.filter((id) => !seen.has(id));
-  const q = await queueMissing(db, pending.map((id) => ({ kind: "video" as const, key: id, input: {} })), opts.now);
+  const q = await queueMissing(db, pending.map((id) => ({ kind: "video" as const, key: id, input: {} })), opts);
   const res: VideosResponse = { durations, pending, limit };
   if (pending.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, pending.length > 0);

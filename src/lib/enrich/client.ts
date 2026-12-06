@@ -48,6 +48,8 @@ export interface EnricherDeps {
 
 const RETRY_MS = [2000, 4000, 8000];
 const RETIME_EVERY = 5;
+/** The server's retryAfterSec is an estimate for the whole queue; look again at least once a minute. */
+const MAX_WAIT_SEC = 60;
 const LOCK = "bootleg-enrich";
 
 class Stop {
@@ -103,7 +105,7 @@ export function createEnricher(deps: EnricherDeps) {
         if (left === 0 || aborted()) return;
         const eta = retryAfterSec ?? 30;
         onState({ phase: "waiting-queue", done: total - left, total, etaSec: eta });
-        await sleep(eta * 1000);
+        await sleep(Math.min(eta, MAX_WAIT_SEC) * 1000);
         if (aborted()) return;
         onState({ phase, done: total - left, total });
       }
@@ -189,6 +191,8 @@ export function createEnricher(deps: EnricherDeps) {
       let batches = 0;
       await untilSettled("videos", work.length, async () => {
         let retryAfterSec: number | undefined;
+        // past the YouTube limit the memory still answers lengths it has: ask every batch, then stop
+        let ytLimit: Limit | null = null;
         for (const batch of chunk(open(), size.videos)) {
           if (aborted()) return { left: 0 };
           const res = await call(() => deps.api.videos(mixWithDecoys(batch, videoPool, deps.rnd)));
@@ -199,10 +203,12 @@ export function createEnricher(deps: EnricherDeps) {
           await save();
           batches++;
           if (batches % RETIME_EVERY === 0) current = retime(result, merged());
-          stopOn(res.limit, ["youtube", "cloudflare"]);
+          stopOn(res.limit, ["cloudflare"]);
+          if (res.limit?.kind === "youtube") ytLimit = res.limit;
           if (batch.some((id) => pending.has(id))) retryAfterSec = Math.max(retryAfterSec ?? 0, res.retryAfterSec ?? 0);
           onState({ phase: "videos", done: work.length - open().length, total: work.length });
         }
+        if (open().length > 0) stopOn(ytLimit, ["youtube"]);
         return { left: open().length, retryAfterSec };
       });
 

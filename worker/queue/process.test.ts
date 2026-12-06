@@ -49,6 +49,14 @@ describe("processOne: artist", () => {
     expect((await db.all("SELECT title_key, release_year FROM tracks"))).toEqual([{ title_key: "hot", release_year: 2021 }]);
     expect(await db.all("SELECT * FROM queue")).toEqual([]);
   });
+  it("drops the cached view of a re-checked artist so the next answer uses the new facts", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    await db.run("INSERT INTO artist_view VALUES ('kizo', 'v1', '{}')");
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, fakeFetch(artistRoutes), ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(await db.all("SELECT * FROM artist_view")).toEqual([]);
+  });
   it("makes no Last.fm call without a key", async () => {
     const db = sqliteDb();
     const c = clock();

@@ -52,13 +52,14 @@ export function need(ok: boolean, what: string): void {
 export const ok = (body: unknown, enqueued = 0, wake = enqueued > 0): Result => ({ status: 200, body, enqueued, wake });
 
 /**
- * Queue what is missing unless 20 000 items already wait; returns the number
+ * Queue what is missing unless 20 000 items already wait (the admin token skips the cap); returns the number
  * added and the retry estimate for the caller.
  */
-export async function queueMissing(db: Db, items: QueueItem[], now: number): Promise<{ enqueued: number; retryAfterSec?: number }> {
+export async function queueMissing(db: Db, items: QueueItem[], opts: { now: number; admin: boolean }): Promise<{ enqueued: number; retryAfterSec?: number }> {
   if (items.length === 0) return { enqueued: 0 };
   const size = await queueSize(db);
-  const enqueued = size >= QUEUE_CAP ? 0 : await enqueue(db, items, now);
+  // the cap stops strangers flooding the queue; the admin seeding the memory is not held back
+  const enqueued = size >= QUEUE_CAP && !opts.admin ? 0 : await enqueue(db, items, opts.now);
   return { enqueued, retryAfterSec: Math.max(5, Math.ceil((size + enqueued) * SEC_PER_ITEM)) };
 }
 

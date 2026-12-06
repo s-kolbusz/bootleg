@@ -273,6 +273,8 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
     ["DELETE FROM artist_tags WHERE artist_key = ?", [row.key]],
     ...tags.map(([s, t, w]): [string, unknown[]] => ["INSERT INTO artist_tags (artist_key, source, tag, weight) VALUES (?, ?, ?, ?)", [row.key, s, t, w]]),
     ["DELETE FROM artist_similar WHERE artist_key = ?", [row.key]],
+    // the answer cache was built from the old facts
+    ["DELETE FROM artist_view WHERE artist_key = ?", [row.key]],
     ...similar.map((name, i): [string, unknown[]] => [
       "INSERT INTO artist_similar (artist_key, rank, similar_key, similar_name) VALUES (?, ?, ?, ?)",
       [row.key, i, artistKey(name), name],
