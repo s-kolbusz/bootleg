@@ -12,7 +12,8 @@
     "deploy": "pnpm build:release && wrangler deploy",
     "test": "vitest run",
     "check:real": "tsx scripts/real-data-check.ts",
-    "extract": "tsx scripts/extract.ts"
+    "extract": "tsx scripts/extract.ts",
+    "check:worker": "tsc -p tsconfig.worker.json"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.2.5",
