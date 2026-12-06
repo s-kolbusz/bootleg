@@ -104,12 +104,14 @@ export const artists = handler(async (db, body, opts) => {
   }));
 
   const doneKeys = new Set(done.map((d) => d.key));
+  // a known artist may come as a bare key (the client sends those like decoys): ask the sources under its stored name
+  const storedName = new Map(rows.map((r) => [r.key, r.name]));
   const pending = [...byKey.keys()].filter((k) => !doneKeys.has(k));
   const q = await queueMissing(
     db,
     pending.map((k) => {
       const i = byKey.get(k)!;
-      return { kind: "artist" as const, key: k, input: { name: i.name, channelIds: i.channelIds, sampleTitles: i.sampleTitles } satisfies ArtistInput };
+      return { kind: "artist" as const, key: k, input: { name: storedName.get(k) ?? i.name, channelIds: i.channelIds, sampleTitles: i.sampleTitles } satisfies ArtistInput };
     }), opts);
   const res: ArtistsResponse = { taxonomyVersion: version, done, pending, limit };
   if (pending.length > 0) res.retryAfterSec = q.retryAfterSec;

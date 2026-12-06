@@ -68,6 +68,14 @@ describe("POST /api/enrich/artists", () => {
     expect(await queued(db)).toBe(1);
   });
 
+  it("re-checks a stale artist under its stored name when asked by bare key", async () => {
+    const db = sqliteDb();
+    await seedArtists(db, 1, "not-found", NOW - 31 * DAY);
+    await artists(db, { items: [{ key: "artist 0", name: "artist 0", channelIds: [], sampleTitles: [] }] }, opts);
+    const [row] = await db.all<{ input: string }>("SELECT input FROM queue");
+    expect(JSON.parse(row.input).name).toBe("Artist 0");
+  });
+
   it("refuses a batch over 50 without the admin token", async () => {
     const db = sqliteDb();
     const body = { items: Array.from({ length: 51 }, (_, i) => item(i)) };

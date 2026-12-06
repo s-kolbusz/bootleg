@@ -4,7 +4,8 @@ import { createMemoryStore } from "../extract/store";
 import type { KnownDurations } from "../extract/timing";
 import type { ExtractResult } from "../extract/types";
 import { ApiError, type ArtistItem, type EnrichApi, type KnownResponse, type TrackItem } from "./api";
-import { videoWork } from "./batches";
+import { trackKey, videoWork } from "./batches";
+import { cleanTitle, normKey } from "../../../worker/enrich/match";
 import { createEnricher, type EnrichState, type Locks } from "./client";
 import { makeResult } from "./__fixtures__/result";
 
@@ -38,6 +39,7 @@ interface FakeOpts {
   afterCall?: (kind: Call["kind"], n: number) => void;
   noYoutube?: Set<string>;
   trackSec?: number;
+  known?: KnownResponse;
   /** Only this video batch hits the YouTube limit (the server still answers lengths it knows). */
   videoLimitOnly?: number;
 }
@@ -61,7 +63,7 @@ function fakeApi(o: FakeOpts = {}) {
     return res;
   };
   const api: EnrichApi = {
-    known: async () => KNOWN,
+    known: async () => o.known ?? KNOWN,
     artists: (items: ArtistItem[]) =>
       enter("artists", items, () => {
         const v = o.version?.(count.artists) ?? "v1";
@@ -309,6 +311,27 @@ describe("createEnricher: server queue", () => {
     await t.enricher.run(r, t.onState);
     expect(t.states.some((s) => s.phase === "waiting-queue" && s.etaSec === 66_000)).toBe(true);
     expect(Math.max(...t.slept)).toBeLessThanOrEqual(60_000);
+  });
+});
+
+describe("createEnricher: what the memory already knows", () => {
+  it("sends known artists and tracks as bare keys, exactly like decoys, and keeps the real titles", async () => {
+    const r = await makeResult();
+    const a0 = r.artists[0];
+    const rec = r.recordings.find((x) => x.artist === 0)!;
+    const titleKey = normKey(cleanTitle(rec.title));
+    const t = setup({ known: { ...KNOWN, artists: [...KNOWN.artists, a0.key], tracks: [...KNOWN.tracks, `${a0.key}|${titleKey}`] } });
+    const done = await t.enricher.run(r, t.onState);
+
+    const sentArtists = t.calls.filter((c) => c.kind === "artists").flatMap((c) => c.items as ArtistItem[]);
+    expect(sentArtists.find((i) => i.key === a0.key)).toEqual({ key: a0.key, name: a0.key, channelIds: [], sampleTitles: [] });
+    expect(sentArtists.find((i) => i.key === r.artists[1].key)!.name).toBe(r.artists[1].name);
+
+    const sentTracks = t.calls.filter((c) => c.kind === "tracks").flatMap((c) => c.items as TrackItem[]);
+    expect(sentTracks.some((i) => i.artistKey === a0.key && i.title === rec.title)).toBe(false);
+    expect(sentTracks).toContainEqual({ artistKey: a0.key, artistName: a0.key, title: titleKey });
+    expect(done.tracks[trackKey({ artistKey: a0.key, title: rec.title })]?.title).toBe(rec.title);
+    expect(t.states.at(-1)?.phase).toBe("done");
   });
 });
 

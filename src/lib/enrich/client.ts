@@ -12,6 +12,7 @@ import type { ExtractResult } from "../extract/types";
 import { ApiError, type ArtistInfo, type ArtistItem, type EnrichApi, type KnownResponse, type Limit, type TrackInfo, type TrackItem } from "./api";
 import { chunk, mixWithDecoys, shuffle, trackKey, trackWork, videoThumbnail, videoWork } from "./batches";
 import { loadProgress, saveEnrichment, saveProgress, type Progress } from "./store";
+import { cleanTitle, normKey } from "../../../worker/enrich/match";
 
 export interface EnrichState {
   phase: "artists" | "tracks" | "videos" | "waiting-limit" | "waiting-queue" | "error" | "done";
@@ -121,7 +122,10 @@ export function createEnricher(deps: EnricherDeps) {
       // ---- artists
       const candidates = result.enrichQueue;
       const realArtists = new Set(candidates.map((c) => c.key));
-      const artistPool: ArtistItem[] = known.artists.filter((k) => !realArtists.has(k)).map((k) => ({ key: k, name: k, channelIds: [], sampleTitles: [] }));
+      const bare = (key: string): ArtistItem => ({ key, name: key, channelIds: [], sampleTitles: [] });
+      const artistPool: ArtistItem[] = known.artists.filter((k) => !realArtists.has(k)).map(bare);
+      // what the memory already has goes as a bare key, exactly like a decoy; names and titles only for new artists
+      const knownArtists = new Set(known.artists);
       await untilSettled("artists", candidates.length, async () => {
         let retryAfterSec: number | undefined;
         for (let restart = true; restart; ) {
@@ -129,7 +133,7 @@ export function createEnricher(deps: EnricherDeps) {
           const todo = candidates.filter((c) => !p.artists[c.key]);
           for (const batch of chunk(todo, size.artists)) {
             if (aborted()) return { left: 0 };
-            const items = batch.map(({ key, name, channelIds, sampleTitles }) => ({ key, name, channelIds, sampleTitles }));
+            const items = batch.map(({ key, name, channelIds, sampleTitles }) => (knownArtists.has(key) ? bare(key) : { key, name, channelIds, sampleTitles }));
             const res = await call(() => deps.api.artists(mixWithDecoys(items, artistPool, deps.rnd)));
             if (p.taxonomyVersion !== res.taxonomyVersion) {
               const hadAnswers = p.taxonomyVersion !== null;
@@ -152,21 +156,33 @@ export function createEnricher(deps: EnricherDeps) {
       // ---- tracks
       const tracks = trackWork(result);
       const realTracks = new Set(tracks.map(trackKey));
-      const trackPool: TrackItem[] = known.tracks
-        .map((k) => {
-          const [artistKey, title] = k.split("|");
-          return { artistKey, artistName: artistKey, title: title ?? "" };
-        })
-        .filter((t) => t.title && !realTracks.has(trackKey(t)));
+      // known tracks go as artistKey + titleKey, exactly like decoys; the answer is mapped back to the real title
+      const memoryKey = (t: TrackItem) => `${t.artistKey}|${normKey(cleanTitle(t.title))}`;
+      const knownTracks = new Set(known.tracks);
+      const realKnown = new Set(tracks.map(memoryKey));
+      const bareTrack = (k: string): TrackItem => {
+        const [artistKey, title] = k.split("|");
+        return { artistKey, artistName: artistKey, title: title ?? "" };
+      };
+      const trackPool: TrackItem[] = known.tracks.filter((k) => !realKnown.has(k)).map(bareTrack).filter((t) => t.title && !realTracks.has(trackKey(t)));
       const videosOf = recordingVideos(result);
       await untilSettled("tracks", tracks.length, async () => {
         let retryAfterSec: number | undefined;
         for (const batch of chunk(tracks.filter((t) => !p.tracks[trackKey(t)]), size.tracks)) {
           if (aborted()) return { left: 0 };
-          const res = await call(() => deps.api.tracks(mixWithDecoys(batch, trackPool, deps.rnd)));
-          for (const d of res.done) {
-            const k = trackKey(d);
-            if (!realTracks.has(k)) continue;
+          const back = new Map<string, TrackItem>();
+          const sent = batch.map((t) => {
+            const m = memoryKey(t);
+            const item = knownTracks.has(m) ? bareTrack(m) : t;
+            back.set(trackKey(item), t);
+            return item;
+          });
+          const res = await call(() => deps.api.tracks(mixWithDecoys(sent, trackPool, deps.rnd)));
+          for (const answer of res.done) {
+            const real = back.get(trackKey(answer));
+            if (!real) continue;
+            const k = trackKey(real);
+            const d = { ...answer, title: real.title };
             p.tracks[k] = d;
             if (d.durationSec) {
               for (const v of videosOf.get(k) ?? []) if (p.durations[v]?.source !== "youtube") p.durations[v] = { sec: d.durationSec, source: "deezer" };
