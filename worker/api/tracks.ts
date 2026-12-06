@@ -4,7 +4,7 @@
  */
 import { trackTitleKey, type TrackInput } from "../queue/process";
 import { handler, isText, list, need, ok, queueMissing, STALE } from "./common";
-import { limitFor } from "./limits";
+import { limitFor, writeLimitFor } from "./limits";
 import type { TrackInfo, TrackItem, TracksResponse } from "./types";
 
 function parse(raw: unknown): TrackItem {
@@ -18,6 +18,7 @@ interface TrackRow { album: string | null; cover: string | null; duration_sec: n
 export const tracks = handler(async (db, body, opts) => {
   const items = list(body, "items", opts).map(parse);
   const limit = await limitFor(db, opts.now);
+  const writeLimit = await writeLimitFor(db, opts.now);
   const queueKey = (i: TrackItem) => `${i.artistKey}|${trackTitleKey(i.title)}`;
   if (limit?.kind === "cloudflare") return ok({ done: [], pending: items.map(queueKey), limit } satisfies TracksResponse);
 
@@ -37,8 +38,8 @@ export const tracks = handler(async (db, body, opts) => {
   }
   const q = await queueMissing(
     db,
-    missing.map((i) => ({ kind: "track" as const, key: queueKey(i), input: { artistKey: i.artistKey, artistName: i.artistName, title: i.title } satisfies TrackInput })), opts);
-  const res: TracksResponse = { done, pending: [...new Set(missing.map(queueKey))], limit };
+    missing.map((i) => ({ kind: "track" as const, key: queueKey(i), input: { artistKey: i.artistKey, artistName: i.artistName, title: i.title } satisfies TrackInput })), opts, writeLimit);
+  const res: TracksResponse = { done, pending: [...new Set(missing.map(queueKey))], limit: limit ?? q.limit ?? null };
   if (missing.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, missing.length > 0);
 });

@@ -16,6 +16,7 @@ import { lastfmTags } from "../sources/lastfm";
 import { mbArtist } from "../sources/musicbrainz";
 import { wdGenres } from "../sources/wikidata";
 import { ytDurations } from "../sources/youtube";
+import { TAXONOMY_VERSION } from "../taxonomy/data";
 
 /** "mb": MusicBrainz and Wikidata asked again for an artist already stored, after MusicBrainz said 503. */
 export type QueueKind = "artist" | "track" | "video" | "mb";
@@ -31,6 +32,9 @@ const LASTFM_MONTHLY = 49_000;
 const GAP = { musicbrainz: 1100, lastfm: 500 } as const;
 /** MusicBrainz limits each source IP to ~1 request/s and refuses everything while over it; Workers share egress IPs. */
 const MB_PAUSE = 60_000;
+/** Rows written today (UTC) at which the queue sleeps until midnight; requests may write up to 95 000 (api/limits.ts). */
+export const QUEUE_WRITE_LIMIT = 90_000;
+const STALE_NOT_FOUND = 30 * DAY;
 const MB_MAX_TRIES = 8;
 const MB_RETRY_BASE = 10 * MINUTE;
 const MB_RETRY_CAP = 12 * 60 * MINUTE;
@@ -162,7 +166,13 @@ async function dequeue(db: Db, kind: QueueKind, keys: string[]): Promise<void> {
 
 interface Row { kind: QueueKind; key: string; input: string; tries: number }
 
+/** The queue's share of the free 100 000 rows written a day is used up: sleep until 00:00 UTC. */
+export async function queueWritePaused(db: Db, now: number): Promise<boolean> {
+  return (await usage(db, utcDay(now), "d1_rows_written")) >= QUEUE_WRITE_LIMIT;
+}
+
 export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, now = Date.now()): Promise<"done" | "idle" | "limit"> {
+  if (await queueWritePaused(db, now)) return "limit";
   // a paused MusicBrainz must not burn the follow-ups' tries
   const list = ["artist", "track", ...(env.YOUTUBE_API_KEY ? ["video"] : []), ...(pacer.paused("musicbrainz") ? [] : ["mb"])];
   const kinds = `(${list.map((k) => `'${k}'`).join(",")})`;
@@ -366,6 +376,11 @@ async function processVideos(db: Db, f: Fetch, key: string, now: number): Promis
  */
 export async function cleanup(db: Db, now: number, log: (line: string) => void = console.log): Promise<void> {
   await db.run("DELETE FROM videos WHERE fetched_at < ?", now - 30 * DAY);
+  // views of older genre tables are never asked for again
+  await db.run("DELETE FROM artist_view WHERE taxonomy_version != ?", TAXONOMY_VERSION);
+  // a not-found older than 30 days is asked again anyway; until then the row only takes space
+  await db.run("DELETE FROM artists WHERE status = 'not-found' AND checked_at < ?", now - STALE_NOT_FOUND);
+  await db.run("DELETE FROM tracks WHERE status = 'not-found' AND checked_at < ?", now - STALE_NOT_FOUND);
   // daily recount keeps the queue size counter honest (one full read a day)
   await db.run("INSERT OR REPLACE INTO usage (day, metric, value) VALUES (?, ?, (SELECT COUNT(*) FROM queue))", ...SIZE);
   const streak = async (metric: string, dayOf: (t: number) => string) => {
@@ -374,4 +389,6 @@ export async function cleanup(db: Db, now: number, log: (line: string) => void =
   };
   if (await streak("youtube_limit", pacificDay)) log(JSON.stringify({ event: "limit-streak", kind: "youtube", days: 3 }));
   if (await streak("cloudflare_limit", utcDay)) log(JSON.stringify({ event: "limit-streak", kind: "cloudflare", days: 3 }));
+  const written = await usage(db, utcDay(now - DAY), "d1_rows_written");
+  log(JSON.stringify({ event: "d1-daily", sizeMb: db.sizeBytes() === null ? null : Math.round(db.sizeBytes()! / 1e5) / 10, writtenYesterday: written, freeSizeMb: 500 }));
 }

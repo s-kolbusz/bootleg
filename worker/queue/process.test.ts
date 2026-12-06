@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { sqliteDb } from "../test/sqlite";
+import { TAXONOMY_VERSION } from "../taxonomy/data";
 import { deezerArtistSearch, deezerTrackDetail, deezerTrackSearch, fakeFetch, type Route } from "../sources/__fixtures__/fake";
+import { utcDay } from "./process";
 import { cleanup, enqueue, kickAlarmAt, nextPacificMidnight, Pacer, processOne, queueSize } from "./process";
 
 const NOW = Date.parse("2026-12-06T20:00:00Z");
@@ -220,7 +222,30 @@ describe("enqueue", () => {
   });
 });
 
+describe("write budget", () => {
+  it("stops the queue at 90 000 rows written today, leaving the item queued", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    await enqueue(db, [kizo], NOW);
+    await db.run("INSERT INTO usage VALUES (?, 'd1_rows_written', 90000)", utcDay(NOW));
+    expect(await processOne(db, fakeFetch(artistRoutes), ENV, new Pacer(c.now, c.sleep), NOW)).toBe("limit");
+    expect(await db.all("SELECT key FROM queue")).toEqual([{ key: "kizo" }]);
+  });
+});
+
 describe("cleanup", () => {
+  it("drops views of other taxonomy versions and not-found rows older than 30 days", async () => {
+    const db = sqliteDb();
+    const day = 86_400_000;
+    await db.run("INSERT INTO artist_view VALUES ('a', 'old', '{}'), ('a', ?, '{}')", TAXONOMY_VERSION);
+    await db.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('gone', 'Gone', 'not-found', ?), ('recent', 'Recent', 'not-found', ?), ('ok', 'Ok', 'ok', ?)", NOW - 31 * day, NOW - day, NOW - 400 * day);
+    await db.run("INSERT INTO tracks (artist_key, title_key, title, status, checked_at) VALUES ('x', 'gone', 'Gone', 'not-found', ?)", NOW - 31 * day);
+    await cleanup(db, NOW, () => {});
+    expect(await db.all("SELECT taxonomy_version FROM artist_view")).toEqual([{ taxonomy_version: TAXONOMY_VERSION }]);
+    expect((await db.all<{ key: string }>("SELECT key FROM artists ORDER BY key")).map((r) => r.key)).toEqual(["ok", "recent"]);
+    expect(await db.all("SELECT * FROM tracks")).toEqual([]);
+  });
+
   it("deletes video lengths older than 30 days and logs a 3-day limit streak", async () => {
     const db = sqliteDb();
     const day = 86_400_000;
@@ -229,7 +254,9 @@ describe("cleanup", () => {
     const logs: string[] = [];
     await cleanup(db, NOW, (s) => logs.push(s));
     expect((await db.all<{ id: string }>("SELECT id FROM videos")).map((r) => r.id)).toEqual(["new00000000"]);
-    expect(logs.map((l) => JSON.parse(l))).toEqual([{ event: "limit-streak", kind: "youtube", days: 3 }]);
+    const events = logs.map((l) => JSON.parse(l));
+    expect(events.filter((e) => e.event === "limit-streak")).toEqual([{ event: "limit-streak", kind: "youtube", days: 3 }]);
+    expect(events.find((e) => e.event === "d1-daily")).toMatchObject({ freeSizeMb: 500 });
   });
 });
 

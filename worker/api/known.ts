@@ -10,7 +10,7 @@ import type { Db } from "../db/db";
 import type { Env } from "../env";
 import { TAXONOMY_VERSION } from "../taxonomy/data";
 import { ok, STALE, type Opts, type Result } from "./common";
-import { limitFor, recordReads } from "./limits";
+import { limitFor, recordUsage } from "./limits";
 import { d1Db } from "../db/db";
 import type { KnownResponse } from "./types";
 
@@ -74,6 +74,6 @@ export async function knownRoute(req: Request, env: Env, ctx: ExecutionContext):
       ctx.waitUntil(cache.put(new Request(`${url.origin}/api/enrich/known?v=${TAXONOMY_VERSION}${k === "" ? "" : `&part=${k}`}`), respond(body)));
     }
   }
-  ctx.waitUntil(recordReads(db, now, db.rowsRead()));
+  ctx.waitUntil(recordUsage(db, now));
   return respond(all[p === null ? "" : String(part)] ?? all[""]);
 }

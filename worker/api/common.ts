@@ -3,12 +3,13 @@
  * "Na co patrzeć" 6), the queue cap, the retry estimate, and the wrapper that
  * turns a handler into a Worker route (D1, rows-read counter, queue kick).
  */
+import type { Limit } from "./types";
 import { d1Db, type Db } from "../db/db";
 import type { Env } from "../env";
 import { enqueue, queueSize, type QueueItem } from "../queue/process";
 import { TAXONOMY_VERSION } from "../taxonomy/data";
 import { isAdmin } from "./guard";
-import { recordReads } from "./limits";
+import { recordUsage } from "./limits";
 
 export const MAX_TEXT = 200;
 export const MAX_TITLES = 3;
@@ -55,8 +56,15 @@ export const ok = (body: unknown, enqueued = 0, wake = enqueued > 0): Result => 
  * Queue what is missing unless 20 000 items already wait (the admin token skips the cap); returns the number
  * added and the retry estimate for the caller.
  */
-export async function queueMissing(db: Db, items: QueueItem[], opts: { now: number; admin: boolean }): Promise<{ enqueued: number; retryAfterSec?: number }> {
+export async function queueMissing(
+  db: Db,
+  items: QueueItem[],
+  opts: { now: number; admin: boolean },
+  writeLimit: Limit | null = null
+): Promise<{ enqueued: number; retryAfterSec?: number; limit?: Limit }> {
   if (items.length === 0) return { enqueued: 0 };
+  // over the day's write budget nothing is queued; the client waits for 00:00 UTC
+  if (writeLimit) return { enqueued: 0, limit: writeLimit };
   const size = await queueSize(db);
   // the cap stops strangers flooding the queue; the admin seeding the memory is not held back
   const enqueued = size >= QUEUE_CAP && !opts.admin ? 0 : await enqueue(db, items, opts.now);
@@ -87,7 +95,7 @@ export function route(handler: Handler) {
       throw e;
     }
     if (r.wake) ctx.waitUntil(env.QUEUE.get(env.QUEUE.idFromName("main")).kick());
-    ctx.waitUntil(recordReads(db, now, db.rowsRead()));
+    ctx.waitUntil(recordUsage(db, now));
     console.log(JSON.stringify({ event: "enrich", path: new URL(req.url).pathname, enqueued: r.enqueued, status: r.status }));
     return json(r.status, r.body, r.headers);
   };

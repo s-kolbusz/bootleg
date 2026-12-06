@@ -9,9 +9,29 @@ import { bumpUsage, nextPacificMidnight, nextUtcMidnight, pacificDay, utcDay } f
 import type { Limit } from "./types";
 
 export const D1_READ_LIMIT = 4_500_000;
+/** Of the free 100 000 rows written a day: requests stop writing here, the queue 5 000 earlier. */
+export const D1_WRITE_LIMIT = 95_000;
 
 export async function recordReads(db: Db, now: number, rows: number): Promise<void> {
   if (rows > 0) await bumpUsage(db, utcDay(now), "d1_rows_read", rows);
+}
+
+/** Reads and writes this Db object made, added to today's (UTC) counters. */
+export async function recordUsage(db: Db, now: number): Promise<void> {
+  const reads = db.rowsRead();
+  const writes = db.rowsWritten();
+  if (reads > 0) await bumpUsage(db, utcDay(now), "d1_rows_read", reads);
+  // +1: this counter's own row
+  if (writes > 0) await bumpUsage(db, utcDay(now), "d1_rows_written", writes + 1);
+}
+
+export async function writesToday(db: Db, now: number): Promise<number> {
+  return (await db.all<{ value: number }>("SELECT value FROM usage WHERE day = ? AND metric = 'd1_rows_written'", utcDay(now)))[0]?.value ?? 0;
+}
+
+/** Over the write budget: answers from memory still work, nothing new is cached or queued until 00:00 UTC. */
+export async function writeLimitFor(db: Db, now: number): Promise<Limit | null> {
+  return (await writesToday(db, now)) >= D1_WRITE_LIMIT ? { kind: "cloudflare", resetsAt: new Date(nextUtcMidnight(now)).toISOString() } : null;
 }
 
 export async function limitFor(db: Db, now: number): Promise<Limit | null> {

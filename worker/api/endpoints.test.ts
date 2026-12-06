@@ -4,7 +4,7 @@ import { nextPacificMidnight, nextUtcMidnight, pacificDay, queueSize, utcDay } f
 import { sqliteDb } from "../test/sqlite";
 import { artists } from "./artists";
 import { known, knownAll } from "./known";
-import { limitFor, recordReads } from "./limits";
+import { limitFor, recordReads, recordUsage } from "./limits";
 import { tracks } from "./tracks";
 import { videos } from "./videos";
 
@@ -19,6 +19,7 @@ async function seedArtists(db: Db, n: number, status = "ok", checkedAt = NOW) {
   }
 }
 const queued = async (db: Db) => (await db.all("SELECT * FROM queue")).length;
+type ArtistsBody = { done: { key: string }[]; pending: string[]; limit: unknown };
 
 describe("POST /api/enrich/artists", () => {
   it("answers known artists at once and queues the rest", async () => {
@@ -214,6 +215,32 @@ describe("knownAll", () => {
     const keys = Array.from({ length: 16 }, (_, p) => all[String(p)].artists).flat();
     expect(keys.sort()).toEqual(Array.from({ length: 40 }, (_, i) => `artist ${i}`).sort());
     expect(oneRead).toBeLessThanOrEqual(40 + 5);
+  });
+});
+
+describe("write budget", () => {
+  it("counts rows written per UTC day", async () => {
+    const db = sqliteDb();
+    await seedArtists(db, 3);
+    await recordUsage(db, NOW);
+    const [row] = await db.all<{ value: number }>("SELECT value FROM usage WHERE day = ? AND metric = 'd1_rows_written'", utcDay(NOW));
+    expect(row.value).toBeGreaterThanOrEqual(3);
+  });
+
+  it("above 95 000 rows written answers from memory but writes nothing and reports the limit", async () => {
+    const db = sqliteDb();
+    await seedArtists(db, 1);
+    await db.run("INSERT INTO usage VALUES (?, 'd1_rows_written', 95000)", utcDay(NOW));
+    const r = await artists(db, { items: [item(0), item(1)] }, opts);
+    const res = r.body as ArtistsBody;
+    expect(res.done.map((d) => d.key)).toEqual(["artist 0"]);
+    expect(res.pending).toEqual(["artist 1"]);
+    expect(res.limit).toEqual({ kind: "cloudflare", resetsAt: new Date(nextUtcMidnight(NOW)).toISOString() });
+    expect(await queued(db)).toBe(0);
+    expect(await db.all("SELECT * FROM artist_view")).toEqual([]);
+    const v = await videos(db, { ids: ["vid00000009"] }, opts);
+    expect((v.body as { limit: unknown }).limit).toMatchObject({ kind: "cloudflare" });
+    expect(await queued(db)).toBe(0);
   });
 });
 

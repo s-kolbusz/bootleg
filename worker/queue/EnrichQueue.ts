@@ -7,7 +7,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { d1Db } from "../db/db";
 import type { Env } from "../env";
-import { cleanup, kickAlarmAt, Pacer, processOne } from "./process";
+import { recordUsage } from "../api/limits";
+import { cleanup, kickAlarmAt, nextUtcMidnight, Pacer, processOne, queueWritePaused } from "./process";
 
 const DAY = 86_400_000;
 
@@ -33,6 +34,12 @@ export class EnrichQueue extends DurableObject<Env> {
       result = await processOne(db, (url, init) => fetch(url, init), this.env, this.pacer, now);
     } catch (e) {
       console.log(JSON.stringify({ event: "queue-error", message: e instanceof Error ? e.message.slice(0, 200) : "unknown" }));
+    }
+    await recordUsage(db, now).catch(() => {});
+    // over the day's write budget: sleep until a minute past 00:00 UTC instead of polling
+    if (result === "limit" && (await queueWritePaused(db, Date.now()))) {
+      await this.ctx.storage.setAlarm(nextUtcMidnight(Date.now()) + 60_000);
+      return;
     }
     if (result === "done") {
       await this.ctx.storage.setAlarm(Date.now() + 200);

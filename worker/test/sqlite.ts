@@ -14,6 +14,7 @@ export function sqliteDb(): Db {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   let read = 0;
+  let written = 0;
   const p = (params: unknown[]) => params.map((x) => (x === undefined ? null : x)) as SQLInputValue[];
   return {
     async all<T>(sql: string, ...params: unknown[]) {
@@ -22,12 +23,12 @@ export function sqliteDb(): Db {
       return rows;
     },
     async run(sql: string, ...params: unknown[]) {
-      db.prepare(sql).run(...p(params));
+      written += Number(db.prepare(sql).run(...p(params)).changes);
     },
     async batch(stmts) {
       db.exec("BEGIN");
       try {
-        for (const [sql, params] of stmts) db.prepare(sql).run(...p(params));
+        for (const [sql, params] of stmts) written += Number(db.prepare(sql).run(...p(params)).changes);
         db.exec("COMMIT");
       } catch (e) {
         db.exec("ROLLBACK");
@@ -35,5 +36,7 @@ export function sqliteDb(): Db {
       }
     },
     rowsRead: () => read,
+    rowsWritten: () => written,
+    sizeBytes: () => null,
   };
 }

@@ -5,7 +5,7 @@
  */
 import { inChunks } from "../db/db";
 import { handler, list, need, ok, placeholders, queueMissing, STALE, VIDEO_ID } from "./common";
-import { limitFor } from "./limits";
+import { limitFor, writeLimitFor } from "./limits";
 import type { VideosResponse } from "./types";
 
 export const videos = handler(async (db, body, opts) => {
@@ -13,6 +13,7 @@ export const videos = handler(async (db, body, opts) => {
   need(raw.every((id) => typeof id === "string" && VIDEO_ID.test(id)), "ids: 11-character YouTube ids");
   const ids = [...new Set(raw as string[])];
   const limit = await limitFor(db, opts.now);
+  const writeLimit = await writeLimitFor(db, opts.now);
   if (limit?.kind === "cloudflare") return ok({ durations: {}, pending: ids, limit } satisfies VideosResponse);
 
   const durations: VideosResponse["durations"] = {};
@@ -29,8 +30,8 @@ export const videos = handler(async (db, body, opts) => {
     }
   }
   const pending = ids.filter((id) => !seen.has(id));
-  const q = await queueMissing(db, pending.map((id) => ({ kind: "video" as const, key: id, input: {} })), opts);
-  const res: VideosResponse = { durations, pending, limit };
+  const q = await queueMissing(db, pending.map((id) => ({ kind: "video" as const, key: id, input: {} })), opts, writeLimit);
+  const res: VideosResponse = { durations, pending, limit: limit ?? q.limit ?? null };
   if (pending.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, pending.length > 0);
 });

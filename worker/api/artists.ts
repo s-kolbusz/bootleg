@@ -7,7 +7,7 @@ import { inChunks, type Db } from "../db/db";
 import type { ArtistInput } from "../queue/process";
 import { resolveArtist, type ArtistView } from "../taxonomy/resolve";
 import { handler, isText, list, need, ok, placeholders, queueMissing, STALE } from "./common";
-import { limitFor } from "./limits";
+import { limitFor, writeLimitFor } from "./limits";
 import type { ArtistInfo, ArtistItem, ArtistsResponse } from "./types";
 
 const CHANNEL = /^[A-Za-z0-9_-]{1,64}$/;
@@ -24,7 +24,8 @@ function parse(raw: unknown): ArtistItem {
 
 interface ArtistRow { key: string; name: string; image: string | null; fans: number | null; status: ArtistInfo["status"]; checked_at: number }
 
-async function viewsFor(db: Db, rows: ArtistRow[], version: string): Promise<Map<string, ArtistView>> {
+/** `cache` false over the write budget: views are computed but not stored. */
+async function viewsFor(db: Db, rows: ArtistRow[], version: string, cache = true): Promise<Map<string, ArtistView>> {
   const views = new Map<string, ArtistView>();
   for (const chunk of inChunks(rows.map((r) => r.key), 99)) {
     const got = await db.all<{ artist_key: string; view: string }>(
@@ -74,7 +75,7 @@ async function viewsFor(db: Db, rows: ArtistRow[], version: string): Promise<Map
     views.set(r.key, view);
     writes.push(["INSERT OR REPLACE INTO artist_view (artist_key, taxonomy_version, view) VALUES (?, ?, ?)", [r.key, version, JSON.stringify(view)]]);
   }
-  await db.batch(writes);
+  if (cache) await db.batch(writes);
   return views;
 }
 
@@ -82,6 +83,7 @@ export const artists = handler(async (db, body, opts) => {
   const version = opts.version!;
   const items = list(body, "items", opts).map(parse);
   const limit = await limitFor(db, opts.now);
+  const writeLimit = await writeLimitFor(db, opts.now);
   if (limit?.kind === "cloudflare") {
     return ok({ taxonomyVersion: version, done: [], pending: items.map((i) => i.key), limit } satisfies ArtistsResponse);
   }
@@ -93,7 +95,7 @@ export const artists = handler(async (db, body, opts) => {
   }
   // a not-found older than 30 days gets one more look (sources learn new artists)
   const fresh = rows.filter((r) => !(r.status === "not-found" && r.checked_at < opts.now - STALE));
-  const views = await viewsFor(db, fresh, version);
+  const views = await viewsFor(db, fresh, version, !writeLimit);
   const done: ArtistInfo[] = fresh.map((r) => ({
     key: r.key,
     name: r.name,
@@ -112,8 +114,8 @@ export const artists = handler(async (db, body, opts) => {
     pending.map((k) => {
       const i = byKey.get(k)!;
       return { kind: "artist" as const, key: k, input: { name: storedName.get(k) ?? i.name, channelIds: i.channelIds, sampleTitles: i.sampleTitles } satisfies ArtistInput };
-    }), opts);
-  const res: ArtistsResponse = { taxonomyVersion: version, done, pending, limit };
+    }), opts, writeLimit);
+  const res: ArtistsResponse = { taxonomyVersion: version, done, pending, limit: limit ?? q.limit ?? null };
   if (pending.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, pending.length > 0);
 });
