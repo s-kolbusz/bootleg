@@ -125,11 +125,16 @@ export function attribute(e: Entry, ctx: AttributionContext): Attribution {
   // 3. known artist channel
   if (ctx.topicKeys.has(channelKey) || (e.channelId && ctx.knownArtistChannels.has(e.channelId))) {
     let t = title;
+    let extra: string[] = [];
     if (sides) {
-      if (artistKey(sides[0]) === channelKey) t = sides[1] + tail;
-      else if (artistKey(sides[1]) === channelKey) t = sides[0] + tail;
+      // the artist side may carry guests: "Channel feat. X & Y - T"
+      const left = splitArtistPart(sides[0], ctx);
+      if (artistKey(left.artist) === channelKey) {
+        t = sides[1] + tail;
+        extra = left.guests;
+      } else if (artistKey(sides[1]) === channelKey) t = sides[0] + tail;
     }
-    return result(e.channelName, "channel", t, guests);
+    return result(e.channelName, "channel", t, [...extra, ...guests]);
   }
 
   // 4. "A - T" (or "T - A" when A is the channel)

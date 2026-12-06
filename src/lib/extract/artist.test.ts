@@ -53,6 +53,16 @@ describe("attribute", () => {
     expect(attribute(e("Pollo", "Anyone", { channelId: "UCknown" }), ctx([], ["UCknown"]))).toMatchObject({ artist: "Anyone", via: "channel" });
   });
 
+  it("known artist channel: 'Channel feat. X - T' keeps T and the guests", () => {
+    expect(attribute(e("NOVA FJORD feat. PAPER KITE & LUMEN - GLASS HOURS", "NOVA FJORD"), ctx(["NOVA FJORD"]))).toMatchObject({
+      artist: "NOVA FJORD",
+      via: "channel",
+      titleForRecording: "GLASS HOURS",
+      guests: ["PAPER KITE", "LUMEN"],
+    });
+    expect(attribute(e("NOVA FJORD FEAT. LUMEN - \"QUIET ROOMS\" (Official Video)", "NOVA FJORD"), ctx(["NOVA FJORD"])).titleForRecording).toBe("\"QUIET ROOMS\" (Official Video)");
+  });
+
   it("A - T: the side equal to the channel is the artist", () => {
     expect(attribute(e("Liebesbriefe - fyne (Official Video)", "fyne"), ctx())).toMatchObject({ artist: "fyne", via: "title", titleForRecording: "Liebesbriefe (Official Video)" });
     expect(attribute(e("Russ - Brooklyn Freestyle", "SwagyTracks"), ctx())).toMatchObject({ artist: "Russ", via: "title", titleForRecording: "Brooklyn Freestyle" });
