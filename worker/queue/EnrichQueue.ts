@@ -7,16 +7,17 @@
 import { DurableObject } from "cloudflare:workers";
 import { d1Db } from "../db/db";
 import type { Env } from "../env";
-import { cleanup, Pacer, processOne } from "./process";
+import { cleanup, kickAlarmAt, Pacer, processOne } from "./process";
 
 const DAY = 86_400_000;
 
 export class EnrichQueue extends DurableObject<Env> {
   private readonly pacer = new Pacer();
 
-  /** Start the alarm loop if it is not running. */
+  /** Start the alarm loop now unless it is already running (see kickAlarmAt). */
   async kick(): Promise<void> {
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now());
+    const at = kickAlarmAt(await this.ctx.storage.getAlarm(), Date.now());
+    if (at !== null) await this.ctx.storage.setAlarm(at);
   }
 
   async alarm(): Promise<void> {

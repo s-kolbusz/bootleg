@@ -8,7 +8,7 @@
  * quota resets.
  */
 import { artistKey } from "../../src/lib/extract/artist";
-import type { Db } from "../db/db";
+import { inChunks, type Db } from "../db/db";
 import { cleanTag, cleanTitle, normKey } from "../enrich/match";
 import { deezerArtist, deezerSimilar, deezerTrack } from "../sources/deezer";
 import { QuotaError, SourceError, type Fetch } from "../sources/http";
@@ -93,21 +93,55 @@ export async function bumpUsage(db: Db, day: string, metric: string, by = 1): Pr
   );
 }
 
-async function usage(db: Db, day: string, metric: string): Promise<number> {
+export async function usage(db: Db, day: string, metric: string): Promise<number> {
   const r = await db.all<{ value: number }>("SELECT value FROM usage WHERE day = ? AND metric = ?", day, metric);
   return r[0]?.value ?? 0;
 }
 
 // ---------------------------------------------------------------- queue
 
-export async function enqueue(db: Db, items: QueueItem[], now = Date.now()): Promise<void> {
-  if (items.length === 0) return;
-  await db.batch(
-    items.map((it) => [
+/**
+ * When kick() should set the alarm: now, unless one fires within a second
+ * (the loop is running). A later alarm (waiting for a retry) or an overdue one
+ * (lost after a restart) must not hold back new work.
+ */
+export function kickAlarmAt(current: number | null, now: number): number | null {
+  if (current !== null && current >= now - 60_000 && current <= now + 1000) return null;
+  return now;
+}
+
+/** Queue length lives in usage ('-', 'queue_size'): COUNT(*) would read every row (D1 bills rows read). */
+const SIZE = ["-", "queue_size"] as const;
+
+export async function queueSize(db: Db): Promise<number> {
+  return usage(db, SIZE[0], SIZE[1]);
+}
+
+/** Adds the items not yet queued; returns how many were new. */
+export async function enqueue(db: Db, items: QueueItem[], now = Date.now()): Promise<number> {
+  const fresh = new Map<string, QueueItem>();
+  for (const it of items) fresh.set(`${it.kind}\u0000${it.key}`, it);
+  for (const kind of ["artist", "track", "video"] as const) {
+    const keys = [...fresh.values()].filter((i) => i.kind === kind).map((i) => i.key);
+    for (const chunk of inChunks(keys, 99)) {
+      const rows = await db.all<{ key: string }>(`SELECT key FROM queue WHERE kind = ? AND key IN (${chunk.map(() => "?").join(",")})`, kind, ...chunk);
+      for (const r of rows) fresh.delete(`${kind}\u0000${r.key}`);
+    }
+  }
+  if (fresh.size === 0) return 0;
+  await db.batch([
+    ...[...fresh.values()].map((it): [string, unknown[]] => [
       "INSERT OR IGNORE INTO queue (kind, key, input, tries, next_try) VALUES (?, ?, ?, 0, ?)",
       [it.kind, it.key, JSON.stringify(it.input), now],
-    ])
-  );
+    ]),
+  ]);
+  await bumpUsage(db, SIZE[0], SIZE[1], fresh.size);
+  return fresh.size;
+}
+
+async function dequeue(db: Db, kind: QueueKind, keys: string[]): Promise<void> {
+  await db.batch(keys.map((k): [string, unknown[]] => ["DELETE FROM queue WHERE kind = ? AND key = ?", [kind, k]]));
+  await bumpUsage(db, SIZE[0], SIZE[1], -keys.length);
 }
 
 interface Row { kind: QueueKind; key: string; input: string; tries: number }
@@ -121,7 +155,7 @@ export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, 
     if (row.kind === "video") return await processVideos(db, f, env.YOUTUBE_API_KEY!, now);
     if (row.kind === "artist") await processArtist(db, f, env, pacer, row, now);
     else await processTrack(db, f, row, now);
-    await db.run("DELETE FROM queue WHERE kind = ? AND key = ?", row.kind, row.key);
+    await dequeue(db, row.kind, [row.key]);
     return "done";
   } catch (e) {
     // temporary failures and bugs alike back off, so one bad item never spins the queue
@@ -129,7 +163,7 @@ export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, 
     const tries = row.tries + 1;
     if (tries >= MAX_TRIES) {
       await giveUp(db, row, now);
-      await db.run("DELETE FROM queue WHERE kind = ? AND key = ?", row.kind, row.key);
+      await dequeue(db, row.kind, [row.key]);
     } else {
       await db.run("UPDATE queue SET tries = ?, next_try = ? WHERE kind = ? AND key = ?", tries, now + 2 ** tries * MINUTE, row.kind, row.key);
     }
@@ -162,15 +196,26 @@ export const trackTitleKey = (title: string) => normKey(cleanTitle(title));
 
 async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row: Row, now: number): Promise<void> {
   const input = JSON.parse(row.input) as ArtistInput;
+  // MusicBrainz often answers 503 under load. Earlier tries back off and retry
+  // for the full set; the last try keeps what the other sources gave.
+  const lastTry = row.tries + 1 >= MAX_TRIES;
+  const soft = async <T>(call: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await call();
+    } catch (e) {
+      if (lastTry && e instanceof SourceError) return null;
+      throw e;
+    }
+  };
   const dz = await deezerArtist(f, input.name, input.sampleTitles);
   const similar = dz ? await deezerSimilar(f, dz.id) : [];
-  const mb = await mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles);
-  const wd = mb ? await wdGenres(f, mb.mbid) : null;
+  const mb = await soft(() => mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles));
+  const wd = mb ? await soft(() => wdGenres(f, mb.mbid)) : null;
 
   let lf: { tag: string; count: number }[] | null = null;
   const month = utcDay(now).slice(0, 7);
   if (env.LASTFM_API_KEY && (await usage(db, month, "lastfm_calls")) < LASTFM_MONTHLY) {
-    lf = await lastfmTags(pacer.paced("lastfm", f), env.LASTFM_API_KEY, input.name);
+    lf = await soft(() => lastfmTags(pacer.paced("lastfm", f), env.LASTFM_API_KEY!, input.name));
     await bumpUsage(db, month, "lastfm_calls");
   }
 
@@ -243,8 +288,8 @@ async function processVideos(db: Db, f: Fetch, key: string, now: number): Promis
   // a video YouTube does not return (deleted, private) is stored as 0: known, without a length
   await db.batch([
     ...ids.map((id): [string, unknown[]] => ["INSERT OR REPLACE INTO videos (id, duration_sec, fetched_at) VALUES (?, ?, ?)", [id, found[id] ?? 0, now]]),
-    ...ids.map((id): [string, unknown[]] => ["DELETE FROM queue WHERE kind = 'video' AND key = ?", [id]]),
   ]);
+  await dequeue(db, "video", ids);
   return "done";
 }
 
@@ -256,6 +301,8 @@ async function processVideos(db: Db, f: Fetch, key: string, now: number): Promis
  */
 export async function cleanup(db: Db, now: number, log: (line: string) => void = console.log): Promise<void> {
   await db.run("DELETE FROM videos WHERE fetched_at < ?", now - 30 * DAY);
+  // daily recount keeps the queue size counter honest (one full read a day)
+  await db.run("INSERT OR REPLACE INTO usage (day, metric, value) VALUES (?, ?, (SELECT COUNT(*) FROM queue))", ...SIZE);
   const streak = async (metric: string, dayOf: (t: number) => string) => {
     for (let i = 0; i < 3; i++) if ((await usage(db, dayOf(now - i * DAY), metric)) === 0) return false;
     return true;

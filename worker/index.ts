@@ -10,16 +10,26 @@
  * /api/enrich/* is the enrichment service (docs/spec-wzbogacanie.md). Names travel only
  * in POST bodies and are never logged; only counts are.
  */
+import { artists } from "./api/artists";
+import { route } from "./api/common";
 import { guard } from "./api/guard";
+import { knownRoute } from "./api/known";
+import { tracks } from "./api/tracks";
+import { videos } from "./api/videos";
 import type { Env } from "./env";
 
 export { EnrichQueue } from "./queue/EnrichQueue";
 
 const BADGE = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#FF1E42"/><g transform="translate(5.5 4.4) scale(2.3)"><rect x="3.6" y="2" width="3.4" height="20" rx="1.4" fill="#fff"/><circle cx="12.4" cy="14.6" r="5.9" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="12.4" cy="14.6" r="1.5" fill="#fff"/></g></svg>`;
 
-/** Routes under /api/enrich/, filled in by plan task 6. */
+/** Routes under /api/enrich/ (spec W4). */
 export type ApiRoute = (req: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
-export const API_ROUTES: Record<string, ApiRoute> = {};
+export const API_ROUTES: Record<string, ApiRoute> = {
+  "/api/enrich/known": knownRoute,
+  "/api/enrich/artists": route(artists),
+  "/api/enrich/tracks": route(tracks),
+  "/api/enrich/videos": route(videos),
+};
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

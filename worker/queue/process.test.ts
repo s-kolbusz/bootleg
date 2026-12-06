@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sqliteDb } from "../test/sqlite";
 import { deezerArtistSearch, deezerTrackDetail, deezerTrackSearch, fakeFetch, type Route } from "../sources/__fixtures__/fake";
-import { cleanup, enqueue, nextPacificMidnight, Pacer, processOne } from "./process";
+import { cleanup, enqueue, kickAlarmAt, nextPacificMidnight, Pacer, processOne, queueSize } from "./process";
 
 const NOW = Date.parse("2026-12-06T20:00:00Z");
 
@@ -80,6 +80,21 @@ describe("processOne: artist", () => {
   });
 });
 
+describe("processOne: secondary source down", () => {
+  it("on the last try keeps the Deezer facts when MusicBrainz keeps failing", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const mbDown: Route[] = [["musicbrainz.org", {}, 503], ...artistRoutes];
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(await db.all("SELECT tries FROM queue")).toEqual([{ tries: 1 }]);
+    await db.run("UPDATE queue SET tries = 4, next_try = ?", NOW);
+    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(await db.all("SELECT key, deezer_id, mb_id, status FROM artists")).toEqual([{ key: "kizo", deezer_id: 5, mb_id: null, status: "ok" }]);
+    expect(await db.all("SELECT * FROM queue")).toEqual([]);
+  });
+});
+
 describe("processOne: unexpected errors", () => {
   it("backs off instead of retrying the same item at once", async () => {
     const db = sqliteDb();
@@ -140,6 +155,18 @@ describe("enqueue", () => {
     await enqueue(db, [kizo], NOW);
     expect((await db.all("SELECT * FROM queue")).length).toBe(1);
   });
+  it("keeps a queue size counter without counting rows", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    expect(await enqueue(db, [kizo, kizo], NOW)).toBe(1);
+    expect(await enqueue(db, [kizo, { kind: "video", key: "v0000000001", input: {} }], NOW)).toBe(1);
+    expect(await queueSize(db)).toBe(2);
+    await processOne(db, fakeFetch(artistRoutes), {}, new Pacer(c.now, c.sleep), NOW);
+    expect(await queueSize(db)).toBe(1);
+    await db.run("DELETE FROM usage");
+    await cleanup(db, NOW, () => {});
+    expect(await queueSize(db)).toBe(1);
+  });
 });
 
 describe("cleanup", () => {
@@ -152,5 +179,14 @@ describe("cleanup", () => {
     await cleanup(db, NOW, (s) => logs.push(s));
     expect((await db.all<{ id: string }>("SELECT id FROM videos")).map((r) => r.id)).toEqual(["new00000000"]);
     expect(logs.map((l) => JSON.parse(l))).toEqual([{ event: "limit-streak", kind: "youtube", days: 3 }]);
+  });
+});
+
+describe("kickAlarmAt", () => {
+  it("starts the loop now unless an alarm is already about to fire", () => {
+    expect(kickAlarmAt(null, NOW)).toBe(NOW);
+    expect(kickAlarmAt(NOW + 200, NOW)).toBeNull(); // loop running
+    expect(kickAlarmAt(NOW + 5 * 60_000, NOW)).toBe(NOW); // waiting for a later retry: new work must not wait
+    expect(kickAlarmAt(NOW - 2 * 60_000, NOW)).toBe(NOW); // overdue: lost after a restart
   });
 });
