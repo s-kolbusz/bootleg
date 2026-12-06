@@ -46,7 +46,7 @@ describe("processOne: artist", () => {
     expect(sources).toEqual(["lastfm", "musicbrainz", "wikidata"]);
     expect(await db.all("SELECT similar_key FROM artist_similar ORDER BY rank")).toEqual([{ similar_key: "bedoes 2115" }, { similar_key: "szpaku" }]);
     expect(await db.all("SELECT channel_id, artist_key FROM channels")).toEqual([{ channel_id: "UCkizo", artist_key: "kizo" }]);
-    expect((await db.all("SELECT title_key FROM tracks"))).toEqual([{ title_key: "hot" }]);
+    expect((await db.all("SELECT title_key, release_year FROM tracks"))).toEqual([{ title_key: "hot", release_year: 2021 }]);
     expect(await db.all("SELECT * FROM queue")).toEqual([]);
   });
   it("makes no Last.fm call without a key", async () => {

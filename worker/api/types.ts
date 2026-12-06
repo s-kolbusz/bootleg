@@ -36,6 +36,8 @@ export interface TrackInfo {
   album: string | null;
   cover: string | null;
   durationSec: number | null;
+  /** Release year from Deezer, for the listening age. */
+  year: number | null;
   guests: string[];
   status: "ok" | "not-found" | "ambiguous";
 }

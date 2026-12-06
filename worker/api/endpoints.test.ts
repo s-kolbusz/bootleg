@@ -110,7 +110,7 @@ describe("POST /api/enrich/tracks", () => {
   it("answers known tracks by artist and cleaned title, queues the rest", async () => {
     const db = sqliteDb();
     await db.run(
-      "INSERT INTO tracks (artist_key, title_key, title, album, cover, duration_sec, guests, status, checked_at) VALUES ('kizo', 'hot', 'Hot', 'Album', 'c.jpg', 180, '[\"Bedoes\"]', 'ok', ?)",
+      "INSERT INTO tracks (artist_key, title_key, title, album, cover, duration_sec, release_year, guests, status, checked_at) VALUES ('kizo', 'hot', 'Hot', 'Album', 'c.jpg', 180, 2019, '[\"Bedoes\"]', 'ok', ?)",
       NOW
     );
     const r = await tracks(db, { items: [
@@ -118,7 +118,7 @@ describe("POST /api/enrich/tracks", () => {
       { artistKey: "kizo", artistName: "Kizo", title: "Cold" },
     ] }, opts);
     const res = r.body as { done: unknown[]; pending: string[] };
-    expect(res.done).toEqual([{ artistKey: "kizo", title: "Hot (Official Video)", album: "Album", cover: "c.jpg", durationSec: 180, guests: ["Bedoes"], status: "ok" }]);
+    expect(res.done).toEqual([{ artistKey: "kizo", title: "Hot (Official Video)", album: "Album", cover: "c.jpg", durationSec: 180, year: 2019, guests: ["Bedoes"], status: "ok" }]);
     expect(res.pending.length).toBe(1);
     expect(await queued(db)).toBe(1);
   });

@@ -13,7 +13,7 @@ function parse(raw: unknown): TrackItem {
   return { artistKey: o.artistKey as string, artistName: o.artistName as string, title: o.title as string };
 }
 
-interface TrackRow { album: string | null; cover: string | null; duration_sec: number | null; guests: string; status: TrackInfo["status"]; checked_at: number }
+interface TrackRow { album: string | null; cover: string | null; duration_sec: number | null; release_year: number | null; guests: string; status: TrackInfo["status"]; checked_at: number }
 
 export const tracks = handler(async (db, body, opts) => {
   const items = list(body, "items", opts).map(parse);
@@ -25,7 +25,7 @@ export const tracks = handler(async (db, body, opts) => {
   const missing: TrackItem[] = [];
   for (const i of items) {
     const [r] = await db.all<TrackRow>(
-      "SELECT album, cover, duration_sec, guests, status, checked_at FROM tracks WHERE artist_key = ? AND title_key = ?",
+      "SELECT album, cover, duration_sec, release_year, guests, status, checked_at FROM tracks WHERE artist_key = ? AND title_key = ?",
       i.artistKey,
       trackTitleKey(i.title)
     );
@@ -33,7 +33,7 @@ export const tracks = handler(async (db, body, opts) => {
       missing.push(i);
       continue;
     }
-    done.push({ artistKey: i.artistKey, title: i.title, album: r.album, cover: r.cover, durationSec: r.duration_sec, guests: JSON.parse(r.guests), status: r.status });
+    done.push({ artistKey: i.artistKey, title: i.title, album: r.album, cover: r.cover, durationSec: r.duration_sec, year: r.release_year, guests: JSON.parse(r.guests), status: r.status });
   }
   const q = await queueMissing(
     db,

@@ -75,7 +75,7 @@ function fakeApi(o: FakeOpts = {}) {
       }),
     tracks: (items: TrackItem[]) =>
       enter("tracks", items, () => ({
-        done: items.map((i) => ({ artistKey: i.artistKey, title: i.title, album: "A", cover: null, durationSec: o.trackSec ?? 200, guests: [], status: "ok" as const })),
+        done: items.map((i) => ({ artistKey: i.artistKey, title: i.title, album: "A", cover: null, durationSec: o.trackSec ?? 200, year: 2020, guests: [], status: "ok" as const })),
         pending: [],
         limit: null,
       })),

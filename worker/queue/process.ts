@@ -242,8 +242,8 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
       [row.key, i, artistKey(name), name],
     ]),
     ...Object.entries(dz?.tracks ?? {}).map(([title, t]): [string, unknown[]] => [
-      "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, album, cover, duration_sec, guests, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'ok', ?)",
-      [row.key, trackTitleKey(title), title, t.album, t.cover, t.durationSec, JSON.stringify(t.guests), now],
+      "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, album, cover, duration_sec, release_year, guests, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ok', ?)",
+      [row.key, trackTitleKey(title), title, t.album, t.cover, t.durationSec, t.releaseYear, JSON.stringify(t.guests), now],
     ]),
   ];
   if (status === "ok") {
@@ -256,13 +256,14 @@ async function processTrack(db: Db, f: Fetch, row: Row, now: number): Promise<vo
   const t = JSON.parse(row.input) as TrackInput;
   const hit = await deezerTrack(f, t.artistName, t.title);
   await db.run(
-    "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, album, cover, duration_sec, guests, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, album, cover, duration_sec, release_year, guests, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     t.artistKey,
     trackTitleKey(t.title),
     t.title,
     hit?.album ?? null,
     hit?.cover ?? null,
     hit?.durationSec ?? null,
+    hit?.releaseYear ?? null,
     JSON.stringify(hit?.guests ?? []),
     hit ? "ok" : "not-found",
     now

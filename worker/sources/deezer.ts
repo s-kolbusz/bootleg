@@ -14,6 +14,7 @@ export interface DeezerTrack {
   album: string | null;
   cover: string | null;
   durationSec: number | null;
+  releaseYear: number | null;
   guests: string[];
 }
 
@@ -29,7 +30,12 @@ export interface DeezerArtist {
 
 interface ArtistHit { id: number; name: string; picture_xl?: string; picture_big?: string; nb_fan?: number }
 interface TrackHit { id: number; title: string; duration?: number; artist?: { id: number; name: string }; album?: { title?: string; cover_xl?: string } }
-interface TrackDetail extends TrackHit { contributors?: { id: number; name: string }[] }
+interface TrackDetail extends TrackHit { release_date?: string; album?: TrackHit["album"] & { release_date?: string }; contributors?: { id: number; name: string }[] }
+
+const yearOf = (date?: string) => {
+  const y = Number(date?.slice(0, 4));
+  return y >= 1900 && y <= 2100 ? y : null;
+};
 
 /** Deezer's placeholder picture has an empty hash: .../images/artist//... */
 const photo = (a: ArtistHit) => {
@@ -49,6 +55,7 @@ export async function deezerTrack(f: Fetch, artist: string, title: string): Prom
     album: detail.album?.title ?? hit.album?.title ?? null,
     cover: detail.album?.cover_xl ?? hit.album?.cover_xl ?? null,
     durationSec: detail.duration || hit.duration || null,
+    releaseYear: yearOf(detail.release_date) ?? yearOf(detail.album?.release_date),
     guests: (detail.contributors ?? []).filter((c) => c.id !== mainId).map((c) => c.name),
   };
 }

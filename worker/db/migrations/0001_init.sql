@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS tracks (
   album TEXT,
   cover TEXT,
   duration_sec INTEGER,
+  release_year INTEGER,            -- Deezer release_date, for the listening age
   guests TEXT NOT NULL DEFAULT '[]', -- JSON array of names
   status TEXT NOT NULL,
   checked_at INTEGER NOT NULL,

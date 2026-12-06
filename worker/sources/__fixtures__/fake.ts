@@ -41,6 +41,7 @@ export const deezerTrackSearch = (tracks: { id: number; title: string; artistId:
 export const deezerTrackDetail = (id: number, artistId: number, artist: string, guests: string[] = []) => ({
   id,
   duration: 201,
+  release_date: "2021-05-14",
   artist: { id: artistId, name: artist },
   album: { title: "Album", cover_xl: `https://e-cdns-images.dzcdn.net/images/cover/${id}/1000x1000.jpg` },
   contributors: [{ id: artistId, name: artist, role: "Main" }, ...guests.map((g, i) => ({ id: 9000 + i, name: g, role: "Main" }))],

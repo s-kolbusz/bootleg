@@ -25,6 +25,7 @@ describe("deezerArtist", () => {
     expect(a?.status).toBe("ok");
     expect(a?.image).toContain("/artist/2abc/");
     expect(a?.tracks["Pod wodą"]?.guests).toEqual(["Gość"]);
+    expect(a?.tracks["Pod wodą"]?.releaseYear).toBe(2021);
   });
   it("gives no photo when two namesakes match and no track decides", async () => {
     const f = fakeFetch([["search/artist", deezerArtistSearch([{ id: 1, name: "Igo" }, { id: 2, name: "IGO" }])]]);
@@ -59,6 +60,7 @@ describe("deezerTrack and deezerSimilar", () => {
       album: "Album",
       cover: "https://e-cdns-images.dzcdn.net/images/cover/10/1000x1000.jpg",
       durationSec: 201,
+      releaseYear: 2021,
       guests: ["Mr. Polska"],
     });
   });
