@@ -1,0 +1,265 @@
+/**
+ * Queue work (spec W5, W7): one item per call, raw facts into D1. The
+ * Durable Object (EnrichQueue.ts) calls processOne from its alarm.
+ *
+ * Pacing is service-wide because there is a single queue object:
+ * MusicBrainz ≥ 1.1 s between calls, Last.fm ≥ 0.5 s and ≤ 49 000 calls a
+ * calendar month (E11). YouTube units are counted per Pacific day, when its
+ * quota resets.
+ */
+import { artistKey } from "../../src/lib/extract/artist";
+import type { Db } from "../db/db";
+import { cleanTag, cleanTitle, normKey } from "../enrich/match";
+import { deezerArtist, deezerSimilar, deezerTrack } from "../sources/deezer";
+import { QuotaError, SourceError, type Fetch } from "../sources/http";
+import { lastfmTags } from "../sources/lastfm";
+import { mbArtist } from "../sources/musicbrainz";
+import { wdGenres } from "../sources/wikidata";
+import { ytDurations } from "../sources/youtube";
+
+export type QueueKind = "artist" | "track" | "video";
+export interface ArtistInput { name: string; channelIds: string[]; sampleTitles: string[] }
+export interface TrackInput { artistKey: string; artistName: string; title: string }
+export interface QueueItem { kind: QueueKind; key: string; input: unknown }
+export interface QueueEnv { LASTFM_API_KEY?: string; YOUTUBE_API_KEY?: string }
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+const MAX_TRIES = 5;
+const LASTFM_MONTHLY = 49_000;
+const GAP = { musicbrainz: 1100, lastfm: 500 } as const;
+
+export class Pacer {
+  private last: Record<string, number> = {};
+  constructor(
+    private readonly now: () => number = Date.now,
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
+  ) {}
+  async wait(source: keyof typeof GAP): Promise<void> {
+    const prev = this.last[source];
+    if (prev !== undefined) {
+      const left = prev + GAP[source] - this.now();
+      if (left > 0) await this.sleep(left);
+    }
+    this.last[source] = this.now();
+  }
+  /** A fetch that waits its turn before every call. */
+  paced(source: keyof typeof GAP, f: Fetch): Fetch {
+    return async (url, init) => {
+      await this.wait(source);
+      return f(url, init);
+    };
+  }
+}
+
+// ---------------------------------------------------------------- time
+
+function zoneParts(now: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(now));
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return { y: get("year"), m: get("month"), d: get("day"), h: get("hour"), mi: get("minute"), s: get("second") };
+}
+
+export function pacificDay(now: number): string {
+  const p = zoneParts(now, "America/Los_Angeles");
+  return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+}
+
+/** The next 00:00 in America/Los_Angeles, as UTC ms (when the YouTube quota resets). */
+export function nextPacificMidnight(now: number): number {
+  const p = zoneParts(now, "America/Los_Angeles");
+  const offset = Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(now / 1000) * 1000;
+  return Date.UTC(p.y, p.m - 1, p.d + 1) - offset;
+}
+
+export const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
+export const nextUtcMidnight = (now: number) => Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1);
+
+export async function bumpUsage(db: Db, day: string, metric: string, by = 1): Promise<void> {
+  await db.run(
+    "INSERT INTO usage (day, metric, value) VALUES (?, ?, ?) ON CONFLICT (day, metric) DO UPDATE SET value = value + excluded.value",
+    day,
+    metric,
+    by
+  );
+}
+
+async function usage(db: Db, day: string, metric: string): Promise<number> {
+  const r = await db.all<{ value: number }>("SELECT value FROM usage WHERE day = ? AND metric = ?", day, metric);
+  return r[0]?.value ?? 0;
+}
+
+// ---------------------------------------------------------------- queue
+
+export async function enqueue(db: Db, items: QueueItem[], now = Date.now()): Promise<void> {
+  if (items.length === 0) return;
+  await db.batch(
+    items.map((it) => [
+      "INSERT OR IGNORE INTO queue (kind, key, input, tries, next_try) VALUES (?, ?, ?, 0, ?)",
+      [it.kind, it.key, JSON.stringify(it.input), now],
+    ])
+  );
+}
+
+interface Row { kind: QueueKind; key: string; input: string; tries: number }
+
+export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, now = Date.now()): Promise<"done" | "idle" | "limit"> {
+  const kinds = env.YOUTUBE_API_KEY ? "('artist','track','video')" : "('artist','track')";
+  const rows = await db.all<Row>(`SELECT kind, key, input, tries FROM queue WHERE next_try <= ? AND kind IN ${kinds} ORDER BY next_try, kind LIMIT 1`, now);
+  const row = rows[0];
+  if (!row) return "idle";
+  try {
+    if (row.kind === "video") return await processVideos(db, f, env.YOUTUBE_API_KEY!, now);
+    if (row.kind === "artist") await processArtist(db, f, env, pacer, row, now);
+    else await processTrack(db, f, row, now);
+    await db.run("DELETE FROM queue WHERE kind = ? AND key = ?", row.kind, row.key);
+    return "done";
+  } catch (e) {
+    // temporary failures and bugs alike back off, so one bad item never spins the queue
+    if (!(e instanceof SourceError)) console.log(JSON.stringify({ event: "queue-item-error", kind: row.kind, message: String(e).slice(0, 200) }));
+    const tries = row.tries + 1;
+    if (tries >= MAX_TRIES) {
+      await giveUp(db, row, now);
+      await db.run("DELETE FROM queue WHERE kind = ? AND key = ?", row.kind, row.key);
+    } else {
+      await db.run("UPDATE queue SET tries = ?, next_try = ? WHERE kind = ? AND key = ?", tries, now + 2 ** tries * MINUTE, row.kind, row.key);
+    }
+    return "done";
+  }
+}
+
+async function giveUp(db: Db, row: Row, now: number): Promise<void> {
+  const input = JSON.parse(row.input);
+  if (row.kind === "artist") {
+    await db.run(
+      "INSERT OR REPLACE INTO artists (key, name, status, checked_at) VALUES (?, ?, 'not-found', ?)",
+      row.key,
+      (input as ArtistInput).name,
+      now
+    );
+  } else if (row.kind === "track") {
+    const t = input as TrackInput;
+    await db.run(
+      "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, status, checked_at) VALUES (?, ?, ?, 'not-found', ?)",
+      t.artistKey,
+      trackTitleKey(t.title),
+      t.title,
+      now
+    );
+  }
+}
+
+export const trackTitleKey = (title: string) => normKey(cleanTitle(title));
+
+async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row: Row, now: number): Promise<void> {
+  const input = JSON.parse(row.input) as ArtistInput;
+  const dz = await deezerArtist(f, input.name, input.sampleTitles);
+  const similar = dz ? await deezerSimilar(f, dz.id) : [];
+  const mb = await mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles);
+  const wd = mb ? await wdGenres(f, mb.mbid) : null;
+
+  let lf: { tag: string; count: number }[] | null = null;
+  const month = utcDay(now).slice(0, 7);
+  if (env.LASTFM_API_KEY && (await usage(db, month, "lastfm_calls")) < LASTFM_MONTHLY) {
+    lf = await lastfmTags(pacer.paced("lastfm", f), env.LASTFM_API_KEY, input.name);
+    await bumpUsage(db, month, "lastfm_calls");
+  }
+
+  const status = dz?.status ?? (mb ? "ok" : "not-found");
+  const tags: [string, string, number][] = [];
+  const add = (source: string, tag: string, weight: number) => {
+    const c = cleanTag(tag, input.name);
+    if (c && !tags.some(([s, t]) => s === source && t === c)) tags.push([source, c, weight]);
+  };
+  for (const t of mb?.tags ?? []) add("musicbrainz", t.tag, 1);
+  for (const g of wd?.genres ?? []) add("wikidata", g.replace(/ music$/, ""), 1);
+  for (const t of lf ?? []) add("lastfm", t.tag, t.count / 100);
+
+  const stmts: [string, unknown[]][] = [
+    [
+      "INSERT OR REPLACE INTO artists (key, name, deezer_id, mb_id, image, fans, country, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [row.key, dz?.name ?? input.name, dz?.id ?? null, mb?.mbid ?? null, dz?.image ?? null, dz?.fans ?? null, mb?.country ?? null, status, now],
+    ],
+    ["DELETE FROM artist_tags WHERE artist_key = ?", [row.key]],
+    ...tags.map(([s, t, w]): [string, unknown[]] => ["INSERT INTO artist_tags (artist_key, source, tag, weight) VALUES (?, ?, ?, ?)", [row.key, s, t, w]]),
+    ["DELETE FROM artist_similar WHERE artist_key = ?", [row.key]],
+    ...similar.map((name, i): [string, unknown[]] => [
+      "INSERT INTO artist_similar (artist_key, rank, similar_key, similar_name) VALUES (?, ?, ?, ?)",
+      [row.key, i, artistKey(name), name],
+    ]),
+    ...Object.entries(dz?.tracks ?? {}).map(([title, t]): [string, unknown[]] => [
+      "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, album, cover, duration_sec, guests, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'ok', ?)",
+      [row.key, trackTitleKey(title), title, t.album, t.cover, t.durationSec, JSON.stringify(t.guests), now],
+    ]),
+  ];
+  if (status === "ok") {
+    for (const ch of input.channelIds) stmts.push(["INSERT OR REPLACE INTO channels (channel_id, artist_key) VALUES (?, ?)", [ch, row.key]]);
+  }
+  await db.batch(stmts);
+}
+
+async function processTrack(db: Db, f: Fetch, row: Row, now: number): Promise<void> {
+  const t = JSON.parse(row.input) as TrackInput;
+  const hit = await deezerTrack(f, t.artistName, t.title);
+  await db.run(
+    "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, album, cover, duration_sec, guests, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    t.artistKey,
+    trackTitleKey(t.title),
+    t.title,
+    hit?.album ?? null,
+    hit?.cover ?? null,
+    hit?.durationSec ?? null,
+    JSON.stringify(hit?.guests ?? []),
+    hit ? "ok" : "not-found",
+    now
+  );
+}
+
+async function processVideos(db: Db, f: Fetch, key: string, now: number): Promise<"done" | "limit"> {
+  const rows = await db.all<{ key: string }>("SELECT key FROM queue WHERE kind = 'video' AND next_try <= ? ORDER BY next_try LIMIT 50", now);
+  const ids = rows.map((r) => r.key);
+  let found: Record<string, number>;
+  try {
+    found = await ytDurations(f, key, ids);
+  } catch (e) {
+    if (!(e instanceof QuotaError)) throw e;
+    const next = nextPacificMidnight(now);
+    await db.batch([
+      ...ids.map((id): [string, unknown[]] => ["UPDATE queue SET next_try = ? WHERE kind = 'video' AND key = ?", [next, id]]),
+    ]);
+    await db.run("INSERT OR IGNORE INTO usage (day, metric, value) VALUES (?, 'youtube_limit', 1)", pacificDay(now));
+    return "limit";
+  }
+  await bumpUsage(db, pacificDay(now), "youtube_units");
+  // a video YouTube does not return (deleted, private) is stored as 0: known, without a length
+  await db.batch([
+    ...ids.map((id): [string, unknown[]] => ["INSERT OR REPLACE INTO videos (id, duration_sec, fetched_at) VALUES (?, ?, ?)", [id, found[id] ?? 0, now]]),
+    ...ids.map((id): [string, unknown[]] => ["DELETE FROM queue WHERE kind = 'video' AND key = ?", [id]]),
+  ]);
+  return "done";
+}
+
+// ---------------------------------------------------------------- daily cleanup
+
+/**
+ * Once a day: delete video lengths older than 30 days (YouTube terms, E12) and
+ * log when a daily limit held three days in a row (E8: Sebastian decides).
+ */
+export async function cleanup(db: Db, now: number, log: (line: string) => void = console.log): Promise<void> {
+  await db.run("DELETE FROM videos WHERE fetched_at < ?", now - 30 * DAY);
+  const streak = async (metric: string, dayOf: (t: number) => string) => {
+    for (let i = 0; i < 3; i++) if ((await usage(db, dayOf(now - i * DAY), metric)) === 0) return false;
+    return true;
+  };
+  if (await streak("youtube_limit", pacificDay)) log(JSON.stringify({ event: "limit-streak", kind: "youtube", days: 3 }));
+  if (await streak("cloudflare_limit", utcDay)) log(JSON.stringify({ event: "limit-streak", kind: "cloudflare", days: 3 }));
+}

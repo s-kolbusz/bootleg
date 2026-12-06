@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import { sqliteDb } from "../test/sqlite";
+import { deezerArtistSearch, deezerTrackDetail, deezerTrackSearch, fakeFetch, type Route } from "../sources/__fixtures__/fake";
+import { cleanup, enqueue, nextPacificMidnight, Pacer, processOne } from "./process";
+
+const NOW = Date.parse("2026-12-06T20:00:00Z");
+
+function clock(start = NOW) {
+  let t = start;
+  const slept: number[] = [];
+  return {
+    now: () => t,
+    sleep: async (ms: number) => {
+      slept.push(ms);
+      t += ms;
+    },
+    slept,
+  };
+}
+
+const artistRoutes: Route[] = [
+  ["search/artist", deezerArtistSearch([{ id: 5, name: "Kizo" }])],
+  ["search/track", deezerTrackSearch([{ id: 50, title: "Hot", artistId: 5, artist: "Kizo" }])],
+  ["/track/50", deezerTrackDetail(50, 5, "Kizo")],
+  ["/related", { data: [{ name: "Bedoes 2115" }, { name: "Szpaku" }] }],
+  ["ws/2/recording", { recordings: [{ "artist-credit": [{ artist: { id: "mb-5", name: "Kizo" } }] }] }],
+  ["ws/2/artist/mb-5", { id: "mb-5", country: "PL", tags: [{ name: "polish hip hop", count: 2 }] }],
+  ["list=search", { query: { search: [{ title: "Q5" }] } }],
+  [/ids=Q5&props=claims/, { entities: { Q5: { claims: { P136: [{ mainsnak: { datavalue: { value: { id: "Q1" } } } }] } } } }],
+  [/ids=Q1&props=labels/, { entities: { Q1: { labels: { en: { value: "trap music" } } } } }],
+  ["artist.gettoptags", { toptags: { "@attr": { artist: "Kizo" }, tag: [{ name: "Polish Trap", count: 80 }] } }],
+];
+const kizo = { kind: "artist" as const, key: "kizo", input: { name: "Kizo", channelIds: ["UCkizo"], sampleTitles: ["Hot"] } };
+const ENV = { LASTFM_API_KEY: "k", YOUTUBE_API_KEY: "y" };
+
+describe("processOne: artist", () => {
+  it("stores raw facts from every source and empties the queue", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    await enqueue(db, [kizo], NOW);
+    expect(await processOne(db, fakeFetch(artistRoutes), ENV, new Pacer(c.now, c.sleep), NOW)).toBe("done");
+    expect(await db.all("SELECT key, deezer_id, mb_id, status, country FROM artists")).toEqual([
+      { key: "kizo", deezer_id: 5, mb_id: "mb-5", status: "ok", country: "PL" },
+    ]);
+    const sources = (await db.all<{ source: string }>("SELECT DISTINCT source FROM artist_tags ORDER BY source")).map((r) => r.source);
+    expect(sources).toEqual(["lastfm", "musicbrainz", "wikidata"]);
+    expect(await db.all("SELECT similar_key FROM artist_similar ORDER BY rank")).toEqual([{ similar_key: "bedoes 2115" }, { similar_key: "szpaku" }]);
+    expect(await db.all("SELECT channel_id, artist_key FROM channels")).toEqual([{ channel_id: "UCkizo", artist_key: "kizo" }]);
+    expect((await db.all("SELECT title_key FROM tracks"))).toEqual([{ title_key: "hot" }]);
+    expect(await db.all("SELECT * FROM queue")).toEqual([]);
+  });
+  it("makes no Last.fm call without a key", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const f = fakeFetch(artistRoutes);
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, f, { YOUTUBE_API_KEY: "y" }, new Pacer(c.now, c.sleep), NOW);
+    expect(f.calls.some((u) => u.includes("audioscrobbler"))).toBe(false);
+  });
+  it("stops asking Last.fm at 49 000 calls in a month", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const f = fakeFetch(artistRoutes);
+    await db.run("INSERT INTO usage (day, metric, value) VALUES ('2026-12', 'lastfm_calls', 49000)");
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(f.calls.some((u) => u.includes("audioscrobbler"))).toBe(false);
+  });
+  it("retries later on a temporary failure and gives up after 5 tries", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const broken = fakeFetch([["search/artist", {}, 503]]);
+    await enqueue(db, [kizo], NOW);
+    expect(await processOne(db, broken, ENV, new Pacer(c.now, c.sleep), NOW)).toBe("done");
+    expect(await db.all("SELECT tries, next_try FROM queue")).toEqual([{ tries: 1, next_try: NOW + 2 * 60_000 }]);
+    await db.run("UPDATE queue SET tries = 4, next_try = ?", NOW);
+    await processOne(db, broken, ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(await db.all("SELECT * FROM queue")).toEqual([]);
+    expect(await db.all("SELECT status FROM artists")).toEqual([{ status: "not-found" }]);
+  });
+});
+
+describe("processOne: unexpected errors", () => {
+  it("backs off instead of retrying the same item at once", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, fakeFetch([["search/artist", { data: "not a list" }]]), ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(await db.all("SELECT tries FROM queue")).toEqual([{ tries: 1 }]);
+  });
+});
+
+describe("Pacer", () => {
+  it("keeps MusicBrainz calls ≥ 1.1 s and Last.fm calls ≥ 0.5 s apart", async () => {
+    const c = clock();
+    const p = new Pacer(c.now, c.sleep);
+    await p.wait("musicbrainz");
+    await p.wait("musicbrainz");
+    await p.wait("lastfm");
+    await p.wait("lastfm");
+    expect(c.slept).toEqual([1100, 500]);
+  });
+});
+
+describe("processOne: videos", () => {
+  const ids = Array.from({ length: 120 }, (_, i) => `v${String(i).padStart(10, "0")}`);
+  it("asks YouTube 50 ids at a time and counts units by Pacific day", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const f = fakeFetch([[
+      "youtube/v3/videos",
+      { items: ids.map((id) => ({ id, contentDetails: { duration: "PT3M" } })) },
+    ]]);
+    await enqueue(db, ids.map((id) => ({ kind: "video" as const, key: id, input: {} })), NOW);
+    for (let i = 0; i < 3; i++) await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(f.calls.length).toBe(3);
+    expect(await db.all("SELECT day, value FROM usage WHERE metric = 'youtube_units'")).toEqual([{ day: "2026-12-06", value: 3 }]);
+    expect((await db.all("SELECT * FROM videos")).length).toBe(120);
+  });
+  it("on quotaExceeded keeps the ids queued until Pacific midnight", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const f = fakeFetch([["youtube/v3/videos", { error: { errors: [{ reason: "quotaExceeded" }] } }, 403]]);
+    await enqueue(db, ids.slice(0, 2).map((id) => ({ kind: "video" as const, key: id, input: {} })), NOW);
+    expect(await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW)).toBe("limit");
+    const next = Date.parse("2026-12-07T08:00:00Z");
+    expect(await db.all("SELECT next_try FROM queue")).toEqual([{ next_try: next }, { next_try: next }]);
+    expect(nextPacificMidnight(NOW)).toBe(next);
+  });
+  it("is idle with an empty queue", async () => {
+    const c = clock();
+    expect(await processOne(sqliteDb(), fakeFetch([]), ENV, new Pacer(c.now, c.sleep), NOW)).toBe("idle");
+  });
+});
+
+describe("enqueue", () => {
+  it("keeps one row per kind and key", async () => {
+    const db = sqliteDb();
+    await enqueue(db, [kizo, kizo], NOW);
+    await enqueue(db, [kizo], NOW);
+    expect((await db.all("SELECT * FROM queue")).length).toBe(1);
+  });
+});
+
+describe("cleanup", () => {
+  it("deletes video lengths older than 30 days and logs a 3-day limit streak", async () => {
+    const db = sqliteDb();
+    const day = 86_400_000;
+    await db.run("INSERT INTO videos VALUES ('old00000000', 100, ?), ('new00000000', 100, ?)", NOW - 31 * day, NOW - 29 * day);
+    for (const d of ["2026-12-04", "2026-12-05", "2026-12-06"]) await db.run("INSERT INTO usage VALUES (?, 'youtube_limit', 1)", d);
+    const logs: string[] = [];
+    await cleanup(db, NOW, (s) => logs.push(s));
+    expect((await db.all<{ id: string }>("SELECT id FROM videos")).map((r) => r.id)).toEqual(["new00000000"]);
+    expect(logs.map((l) => JSON.parse(l))).toEqual([{ event: "limit-streak", kind: "youtube", days: 3 }]);
+  });
+});
