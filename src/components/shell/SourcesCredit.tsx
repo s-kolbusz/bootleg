@@ -10,7 +10,7 @@ const SOURCES = [
   { name: "Wikidata", href: "https://www.wikidata.org" },
   { name: "Deezer", href: "https://www.deezer.com" },
   { name: "YouTube", href: "https://www.youtube.com" },
-  { name: "powered by AudioScrobbler · Last.fm", href: "https://www.last.fm" },
+  { name: "powered by AudioScrobbler and Last.fm", href: "https://www.last.fm" },
 ];
 
 export function SourcesCredit({ t, className = "" }: { t: Dict; className?: string }) {

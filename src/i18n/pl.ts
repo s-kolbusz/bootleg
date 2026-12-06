@@ -447,7 +447,7 @@ export const pl = {
       t: "Odczyt pliku",
       items: [
         "Odczytywana jest tylko historia oglądania YouTube i YouTube Music. Z każdego wpisu odczytywane są: tytuł, kanał lub wykonawca, link, data i godzina oraz informacja, czy była to reklama. Pozostałe pliki w ZIP-ie nie są otwierane.",
-        "Odczyt i obliczenia odbywają się w Twojej przeglądarce, w wątku działającym w tle (Web Worker). Plik nie jest przesyłany na żaden nasz serwer. Aplikacja nie ma serwera, na który mogłaby go przesłać.",
+        "Odczyt i obliczenia odbywają się w Twojej przeglądarce, w wątku działającym w tle (Web Worker). Plik historii ani wynik nie są wysyłane na nasz serwer. Serwer służy wyłącznie do wzbogacania danych.",
         "Odczytana historia pozostaje w pamięci, gdy ta karta jest otwarta, aby można było ponownie obliczyć wyniki. Znika po zamknięciu lub ponownym wczytaniu karty.",
         "Możesz to sprawdzić: wyłącz internet przed dodaniem pliku. Obliczenia nadal będą działać.",
       ],
@@ -464,12 +464,25 @@ export const pl = {
       ],
       switchHelp: "Zmiana zadziała przy następnym liczeniu roku, a zapisany wynik z danymi zostanie, dopóki go nie usuniesz.",
     },
+    sources: {
+      t: "Źródła danych i licencje",
+      items: [
+        "MusicBrainz: tagi są dostępne na licencji CC BY-NC-SA 3.0. Przypisania gatunków zbudowane z tych tagów udostępniamy na tej samej licencji.",
+        "Wikidata: dane są dostępne na licencji CC0.",
+        "Deezer: źródło zdjęć wykonawców, okładek, albumów, długości utworów, roku wydania i informacji o gościach.",
+        "Last.fm: źródło tagów. Materiały Last.fm są powered by AudioScrobbler and Last.fm.",
+        "YouTube: korzystamy z YouTube API Services, aby poznać prawdziwe długości filmów. Korzystając ze wzbogacania, akceptujesz Warunki korzystania z YouTube; obowiązuje Cię też Polityka prywatności Google.",
+      ],
+      ytTerms: "Warunki korzystania z YouTube",
+      googlePrivacy: "Polityka prywatności Google",
+    },
     stored: {
       t: "Dane w tej przeglądarce",
       items: [
         "Twój wynik: obliczone podsumowanie, na podstawie którego powstają karty i statystyki (sumy, rankingi, wykresy i ewentualne okładki). Jest przechowywane w IndexedDB tej przeglądarki, aby strona mogła je ponownie otworzyć. Sam plik historii nie jest zapisywany.",
         "Twoje ustawienia w localStorage: język, ton, paleta, wpisana nazwa, automatyczne przechodzenie dalej, format obrazu oraz opcje okładek i muzyki ze zwykłego YouTube.",
         "Miejsce w konfiguracji w localStorage: aktualny krok oraz czas poproszenia aplikacji o zapamiętanie, że czekasz na e-mail od Google.",
+        "Postęp wzbogacania zapisuje się w IndexedDB tej przeglądarki: odpowiedzi o wykonawcach i utworach oraz długości filmów. W localStorage zapisuje się znacznik „wzbogacanie w toku”; opcja „Usuń moje dane” usuwa oba te zapisy.",
         "Te dane nie są nigdzie wysyłane.",
       ],
       deleteBody: "Opcja „Usuń moje dane z tej przeglądarki” jest dostępna tutaj lub w menu ••• i wymaga jednego kliknięcia. Usuwa Twój wynik, nazwę i miejsce w konfiguracji. Ustawienia, takie jak język i paleta, pozostają. Usunięcie danych tej strony w ustawieniach przeglądarki usuwa wszystko.",
@@ -490,12 +503,12 @@ export const pl = {
         "Nie musisz się rejestrować. Aplikacja nie prosi o Twój adres e-mail.",
         "Aplikacja nie zapisuje plików cookie ani nie wczytuje skryptów analitycznych, reklamowych ani śledzących.",
         "Czcionki i ikony są dostarczane razem z aplikacją, a nie z zewnętrznego serwera.",
-        "Aplikacja wysyła do innych firm tylko opcjonalne zapytania o okładki opisane powyżej. Linki do Google Takeout i stron autora prowadzą do tych stron dopiero po ich kliknięciu.",
+        "Przy włączonym wzbogacaniu przeglądarka wysyła zapytania do naszego serwera, a zdjęcia wykonawców i okładki pobiera bezpośrednio z Deezera, zaś miniatury filmów z YouTube. Deezer i YouTube widzą wtedy Twój adres IP, tak jak przy pobieraniu każdego obrazka z internetu. Linki do Google Takeout i stron autora prowadzą do tych stron dopiero po ich kliknięciu.",
       ],
     },
     host: {
       t: "Logi serwera",
-      body: "Aplikacja składa się z plików statycznych. Firma hostingowa, jak w przypadku każdej strony, może przechowywać standardowe logi techniczne żądań: adres IP, czas i nazwę żądanego pliku. Logi te nie mogą zawierać pliku historii ani wyniku, ponieważ żadne z nich nie jest wysyłane.",
+      body: "Strona składa się z plików statycznych i serwera do wzbogacania. Cloudflare, jak każdy hosting, może przechowywać standardowe logi techniczne zapytań: adres IP, czas i adres zapytania. Nie zapisujemy treści zapytań, takich jak nazwy wykonawców i tytuły utworów; plik historii ani wynik nie trafiają na serwer.",
     },
     estimates: {
       t: "Wyniki szacunkowe",
@@ -503,7 +516,7 @@ export const pl = {
     },
     independent: {
       t: "Niezależny projekt",
-      body: `${BRAND.name} to niezależny projekt. Nie jest powiązany z Google, YouTube, Apple ani Spotify, nie jest przez te firmy popierany ani sponsorowany. YouTube, YouTube Music, Google Takeout, iTunes, Apple i Spotify są znakami towarowymi ich właścicieli.`,
+      body: `${BRAND.name} to niezależny projekt. Nie jest powiązany z Google, YouTube, Spotify, Deezerem, Last.fm, MusicBrainz ani Wikidatą. YouTube, YouTube Music, Google Takeout i Spotify są znakami towarowymi ich właścicieli.`,
     },
   },
 

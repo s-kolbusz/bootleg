@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { SourcesCredit } from "./shell/SourcesCredit";
 import {
+  Books,
   CloudSlash,
   Database,
   FileMagnifyingGlass,
@@ -64,6 +65,7 @@ export function PrivacyView(p: Props) {
     { id: "who", title: s.who.t },
     { id: "file", title: s.file.t },
     { id: "covers", title: s.covers.t },
+    { id: "sources", title: s.sources.t },
     { id: "stored", title: s.stored.t },
     { id: "link", title: s.link.t },
     { id: "none", title: s.none.t },
@@ -114,7 +116,6 @@ export function PrivacyView(p: Props) {
 
             <Section id="covers" icon={ImageSquare} title={s.covers.t}>
               <Bullets items={s.covers.items} />
-              <SourcesCredit t={t} className="mt-3" />
               <div className="mt-4 rounded-ui-m px-4 py-2 bg-white/[0.04] shadow-[inset_0_0_0_1px_var(--color-line)]">
                 <SwitchRow
                   checked={p.coversEnabled && p.online}
@@ -124,6 +125,20 @@ export function PrivacyView(p: Props) {
                   help={p.online ? s.covers.switchHelp : t.setup.coversOffline}
                 />
               </div>
+            </Section>
+
+            <Section id="sources" icon={Books} title={s.sources.t}>
+              <Bullets items={s.sources.items} />
+              <SourcesCredit t={t} className="mt-3" />
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                <a className="link-quiet" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">
+                  {s.sources.ytTerms}
+                </a>
+                {" · "}
+                <a className="link-quiet" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                  {s.sources.googlePrivacy}
+                </a>
+              </p>
             </Section>
 
             <Section id="stored" icon={Database} title={s.stored.t}>

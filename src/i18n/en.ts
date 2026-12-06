@@ -441,7 +441,7 @@ export const en: Dict = {
       t: "What is read from your file",
       items: [
         "Only your YouTube and YouTube Music watch history is read. For each entry that means the title, the channel or artist, the link, the date and time, and whether it was an ad. Anything else in the ZIP is left unopened.",
-        "Reading and counting happen in your browser, in a background thread (a Web Worker). The file is not uploaded to any server of ours. The app has nowhere to upload it to.",
+        "Reading and counting happen in your browser, in a background thread (Web Worker). Neither the history file nor the result is sent to our server. The server is used only for enrichment.",
         "The parsed history stays in memory while this tab is open, so the numbers can be recalculated. It is gone when you close or reload the tab.",
         "You can check this yourself: turn off your internet connection before you add the file. Counting still works.",
       ],
@@ -458,12 +458,25 @@ export const en: Dict = {
       ],
       switchHelp: "The change applies the next time your year is counted. Your saved result keeps its data until you delete it.",
     },
+    sources: {
+      t: "Data sources and licences",
+      items: [
+        "MusicBrainz: tags are available under the CC BY-NC-SA 3.0 licence. The genre assignments built from them are shared under the same licence.",
+        "Wikidata: data is available under the CC0 licence.",
+        "Deezer: the source of artist photos, covers, albums, track lengths, release years and featured artists.",
+        "Last.fm: the source of tags, powered by AudioScrobbler and Last.fm.",
+        "YouTube: we use YouTube API Services to get the real length of videos. By using enrichment you agree to the YouTube Terms of Service, and the Google Privacy Policy also applies to you.",
+      ],
+      ytTerms: "YouTube Terms of Service",
+      googlePrivacy: "Google Privacy Policy",
+    },
     stored: {
       t: "What stays in this browser",
       items: [
         "Your result: the computed summary behind the cards and stats (totals, rankings, charts and any covers). It is kept in this browser's IndexedDB so the page can reopen it. The history file itself is not saved.",
         "Your settings, in localStorage: language, tone, palette, the name you typed, auto-advance, image format, and the covers and regular-YouTube switches.",
         "Your place in the setup, in localStorage: which step you were on, and the time you asked the app to remember that you are waiting for Google's email.",
+        "Enrichment progress is saved in this browser's IndexedDB: the answers about artists and tracks, and video lengths. localStorage holds an \"enrichment in progress\" marker. \"Delete my data\" removes both.",
         "None of this is sent anywhere.",
       ],
       deleteBody: "“Delete my data from this browser” is one click, here or in the ••• menu. It removes your result, your name and your place in the setup. Preferences such as language and palette stay. Clearing this site's data in your browser settings removes everything.",
@@ -484,12 +497,12 @@ export const en: Dict = {
         "There is no sign-up, and the app does not ask for your email address.",
         "It sets no cookies and loads no analytics, advertising or tracking scripts.",
         "Fonts and icons are served together with the app, not from a third party.",
-        "The only requests the app makes to other companies are the optional cover lookups described above. Links to Google Takeout and to the author's sites take you there only when you click them.",
+        "With enrichment on, the browser sends requests to our server and downloads artist photos and covers straight from Deezer, and video thumbnails from YouTube. Deezer and YouTube then see your IP address, as with any image loaded from the internet. Links to Google Takeout and the author's pages only take you there when you click them.",
       ],
     },
     host: {
       t: "Server logs",
-      body: "The app is a set of static files. Like any website, the company that hosts it may keep standard technical logs of requests: IP address, time, and which file was asked for. Those logs cannot contain your history file or your result, because neither is sent.",
+      body: "The site is made of static files plus a server for enrichment. Cloudflare, like any host, may keep standard technical request logs: IP address, time and the requested address. We don't store the content of requests, such as artist names and track titles. The history file and the result never reach the server.",
     },
     estimates: {
       t: "What is an estimate",
@@ -497,7 +510,7 @@ export const en: Dict = {
     },
     independent: {
       t: "Independent project",
-      body: `${BRAND.name} is an independent project. It is not affiliated with, endorsed by or sponsored by Google, YouTube, Apple or Spotify. YouTube, YouTube Music, Google Takeout, iTunes, Apple and Spotify are trademarks of their respective owners.`,
+      body: `${BRAND.name} is an independent project. It is not affiliated with Google, YouTube, Spotify, Deezer, Last.fm, MusicBrainz or Wikidata. YouTube, YouTube Music, Google Takeout and Spotify are trademarks of their respective owners.`,
     },
   },
 
