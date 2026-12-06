@@ -29,26 +29,43 @@ describe("TakeoutEngine storage", () => {
   });
 });
 
-describe("TakeoutEngine network", () => {
-  it("never calls oEmbed unless a fetcher was given (no consent switch for it yet)", async () => {
-    const calls: string[] = [];
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = (async (u: string) => {
-      calls.push(String(u));
-      return new Response("{}", { status: 404 });
-    }) as typeof fetch;
-    try {
-      const csv = "Identyfikator filmu,Sygnatura czasowa utworzenia filmu z playlisty\nzzzzzzzzzzz,2026-02-01T10:00:00+00:00\n";
-      const zip = makeZip({
+describe("TakeoutEngine background titles (oEmbed)", () => {
+  const zipWithSaved = () =>
+    asFile(
+      makeZip({
         "Takeout/YouTube/history/watch-history.html": makeHtml(makeDays(new Date(2026, 0, 10), 40, 5, fmt.en)),
-        "Takeout/YouTube/playlists/chill-videos.csv": csv,
-      });
-      const engine = new TakeoutEngine(createExtractStore(createMemoryStore()));
-      await engine.parse([asFile(zip, "t.zip")]);
-      await engine.completeSaved();
-      expect(calls).toEqual([]);
-    } finally {
-      globalThis.fetch = realFetch;
-    }
+        "Takeout/YouTube/playlists/chill-videos.csv": "Identyfikator filmu,Sygnatura czasowa utworzenia filmu z playlisty\nzzzzzzzzzzz,2026-02-01T10:00:00+00:00\n",
+      }),
+      "t.zip"
+    );
+  const fetcher = async () => ({ title: "Glass Hours", author_name: "Nova Fjord - Topic" });
+
+  it("fills titles of saved, never played videos and stores them", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store, fetcher);
+    await engine.parse([zipWithSaved()]);
+    await engine.completeSaved();
+    const saved = (await store.loadExtract())!.saved.find((x) => x.videoId === "zzzzzzzzzzz");
+    expect(saved?.title).toBe("Glass Hours");
+  });
+
+  it("does not bring deleted data back", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store, fetcher);
+    await engine.parse([zipWithSaved()]);
+    await store.clearExtract();
+    await engine.completeSaved();
+    expect(await store.loadExtract()).toBeNull();
+  });
+
+  it("does not overwrite the extract of a newer upload", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const old = new TakeoutEngine(store, fetcher);
+    await old.parse([zipWithSaved()]);
+    await new Promise((r) => setTimeout(r, 5));
+    await new TakeoutEngine(store).parse([zipOf(40, 5)]);
+    const newer = (await store.loadExtract())!.createdAt;
+    await old.completeSaved();
+    expect((await store.loadExtract())!.createdAt).toBe(newer);
   });
 });

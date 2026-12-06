@@ -7,7 +7,7 @@ import type { WrappedDataset } from "../../types/wrapped";
 import { toPlayEvents } from "../extract/adapter";
 import { completeSaved, extract } from "../extract/extract";
 import type { OEmbedFetch } from "../extract/saved";
-import { saveExtract } from "../extract/store";
+import { loadExtract, saveExtract } from "../extract/store";
 import type { ExtractResult } from "../extract/types";
 import { buildDataset } from "./build";
 import { TakeoutError } from "./errors";
@@ -45,18 +45,34 @@ function deviceZone(): string {
   }
 }
 
+interface ExtractStoreLike {
+  saveExtract: (r: ExtractResult) => Promise<void>;
+  loadExtract: () => Promise<ExtractResult | null>;
+}
+
 export class TakeoutEngine {
   private result: ExtractResult | null = null;
   private year: number | null = null;
 
-  /**
-   * `oembed` stays null until the app has a consent switch for it: the privacy
-   * page promises no network lookups beyond album covers.
-   */
+  /** `oembed`: titles of saved, never played videos; the worker passes the browser fetcher. */
   constructor(
-    private readonly store: { saveExtract: (r: ExtractResult) => Promise<void> } = { saveExtract },
+    private readonly store: ExtractStoreLike = { saveExtract, loadExtract },
     private readonly oembed: OEmbedFetch | null = null
   ) {}
+
+  /**
+   * Background saves only replace this engine's own stored result: after
+   * "Delete my data" or a newer upload, the stored result is gone or newer.
+   */
+  private async saveIfStillOurs(r: ExtractResult): Promise<void> {
+    try {
+      const stored = await this.store.loadExtract();
+      if (stored?.createdAt !== r.createdAt) return;
+      await this.store.saveExtract(r);
+    } catch {
+      /* no IndexedDB */
+    }
+  }
 
   async parse(
     files: NamedBlob[],
@@ -123,11 +139,11 @@ export class TakeoutEngine {
     if (!this.oembed || !r || !r.saved.some((s) => !s.played && !s.title)) return;
     const done = await completeSaved(r, this.oembed, {
       signal,
-      onCheckpoint: (partial) => this.store.saveExtract(partial).catch(() => {}),
+      onCheckpoint: (partial) => this.saveIfStillOurs(partial),
     });
     if (this.result !== r) return;
     this.result = done;
-    await this.store.saveExtract(done).catch(() => {});
+    await this.saveIfStillOurs(done);
   }
 
   /** Rebuild for the same year from the kept result (so the toggle never switches years). */

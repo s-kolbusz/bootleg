@@ -190,10 +190,11 @@ export function App() {
   };
 
   const clearData = async () => {
+    // stop the worker first so no background save lands after the clear
+    result?.session?.dispose();
     await clearResult();
     waiting.clear();
     wizardStep.clear();
-    result?.session?.dispose();
     setResult(null);
     setHasSaved(false);
     patchSettings({ userName: "" });
