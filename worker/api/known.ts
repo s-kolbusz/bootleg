@@ -1,6 +1,7 @@
 /**
  * GET /api/enrich/known (spec W4.1): which artists, videos and artist
- * channels the shared memory knows or has queued. Keys and ids only, never
+ * channels the shared memory knows or has queued, plus track keys
+ * (artistKey|titleKey) so the client can draw decoy tracks too. Keys and ids only, never
  * genres, cities or photos (E3). Cached at the edge for an hour. Above ~1 MB
  * the list is split into 16 parts by the first hex digit of SHA-1 of the key
  * (letters in keys are unevenly spread, so the spec's "first character" is not used).
@@ -29,15 +30,16 @@ export async function known(db: Db, part: number | null, opts: Opts): Promise<Re
     opts.now - STALE
   );
   const channels = await col("SELECT channel_id AS k FROM channels ORDER BY k");
-  const all: KnownResponse = { taxonomyVersion: opts.version!, parts: 1, artists, videos, channels };
+  const tracks = await col("SELECT artist_key || '|' || title_key AS k FROM tracks UNION SELECT key AS k FROM queue WHERE kind = 'track' ORDER BY k");
+  const all: KnownResponse = { taxonomyVersion: opts.version!, parts: 1, artists, videos, channels, tracks };
   if (JSON.stringify(all).length <= (opts.maxBytes ?? MAX_BYTES)) return ok(all);
-  if (part === null) return ok({ taxonomyVersion: opts.version!, parts: PARTS, artists: [], videos: [], channels: [] } satisfies KnownResponse);
+  if (part === null) return ok({ taxonomyVersion: opts.version!, parts: PARTS, artists: [], videos: [], channels: [], tracks: [] } satisfies KnownResponse);
   const pick = async (keys: string[]) => {
     const out: string[] = [];
     for (const k of keys) if ((await partOf(k)) === part) out.push(k);
     return out;
   };
-  return ok({ taxonomyVersion: opts.version!, parts: PARTS, artists: await pick(artists), videos: await pick(videos), channels: await pick(channels) } satisfies KnownResponse);
+  return ok({ taxonomyVersion: opts.version!, parts: PARTS, artists: await pick(artists), videos: await pick(videos), channels: await pick(channels), tracks: await pick(tracks) } satisfies KnownResponse);
 }
 
 export async function knownRoute(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

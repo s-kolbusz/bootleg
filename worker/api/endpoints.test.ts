@@ -161,7 +161,8 @@ describe("GET /api/enrich/known", () => {
     await db.run("INSERT INTO artist_view VALUES ('artist 0', 'v1', '{\"city\":\"warsaw\"}')");
     await db.run("INSERT INTO channels VALUES ('UCx', 'artist 0')");
     await db.run("INSERT INTO videos VALUES ('vid00000001', 200, ?)", NOW);
-    await db.run("INSERT INTO queue (kind, key, input, next_try) VALUES ('artist', 'queued one', '{}', 0), ('video', 'vid00000002', '{}', 0)");
+    await db.run("INSERT INTO queue (kind, key, input, next_try) VALUES ('artist', 'queued one', '{}', 0), ('video', 'vid00000002', '{}', 0), ('track', 'kizo|cold', '{}', 0)");
+    await db.run("INSERT INTO tracks (artist_key, title_key, title, status, checked_at) VALUES ('kizo', 'hot', 'Hot', 'ok', 0)");
     const r = await known(db, null, opts);
     expect(r.body).toEqual({
       taxonomyVersion: "v1",
@@ -169,6 +170,7 @@ describe("GET /api/enrich/known", () => {
       artists: ["artist 0", "artist 1", "queued one"],
       videos: ["vid00000001", "vid00000002"],
       channels: ["UCx"],
+      tracks: ["kizo|cold", "kizo|hot"],
     });
     const text = JSON.stringify(r.body);
     for (const word of ["microgenres", "city", "image", "warsaw"]) expect(text).not.toContain(word);
@@ -178,7 +180,7 @@ describe("GET /api/enrich/known", () => {
     const db = sqliteDb();
     await seedArtists(db, 40);
     const first = (await known(db, null, { ...opts, maxBytes: 100 })).body as { parts: number; artists: string[] };
-    expect(first).toMatchObject({ parts: 16, artists: [] });
+    expect(first).toMatchObject({ parts: 16, artists: [], tracks: [] });
     const all: string[] = [];
     for (let p = 0; p < 16; p++) all.push(...((await known(db, p, { ...opts, maxBytes: 100 })).body as { artists: string[] }).artists);
     expect(all.sort()).toEqual(Array.from({ length: 40 }, (_, i) => `artist ${i}`).sort());

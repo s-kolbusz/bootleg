@@ -55,4 +55,6 @@ export interface KnownResponse {
   artists: string[];
   videos: string[];
   channels: string[];
+  /** artistKey|titleKey, for decoy tracks (plan task 7). */
+  tracks: string[];
 }
