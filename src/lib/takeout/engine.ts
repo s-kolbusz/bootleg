@@ -1,14 +1,17 @@
 /**
- * The whole pipeline (find history → parse → classify → build), independent of
- * where it runs: inside the Web Worker, inline in tests, or in a Node script.
- * Keeps the raw history blocks so a recompute never re-reads the file.
+ * The whole pipeline (read Takeout → extract → adapter → build), independent
+ * of where it runs: inside the Web Worker, inline in tests, or in a Node
+ * script. Keeps the extraction result so a recompute never re-reads the file.
  */
 import type { WrappedDataset } from "../../types/wrapped";
+import { toPlayEvents } from "../extract/adapter";
+import { completeSaved, extract } from "../extract/extract";
+import { browserOEmbed } from "../extract/saved";
+import { saveExtract } from "../extract/store";
+import type { ExtractResult } from "../extract/types";
 import { buildDataset } from "./build";
-import { classifyEvents } from "./classify";
 import { TakeoutError } from "./errors";
-import type { RawBlock } from "./history";
-import { ingestFiles } from "./ingest";
+import { ingestTakeout } from "./ingest";
 import type { NamedBlob } from "./zip";
 
 export type ParseStage = "unzip" | "read" | "compute" | "done";
@@ -30,13 +33,20 @@ export interface SessionInfo {
   unparsedDates: number;
 }
 
-const SPAN = { unzip: [0, 0.1], read: [0.1, 0.85], compute: [0.85, 1] } as const;
+const SPAN = { unzip: [0, 0.1], read: [0.1, 0.8], compute: [0.8, 1] } as const;
+/** Order of the extraction stages inside "compute". */
+const EXTRACT_STAGES = ["music", "artists", "timing", "saved", "searches", "save"];
 
-/** More than this share of unreadable dates means we don't understand the format. */
-const MAX_UNPARSED_SHARE = 0.2;
+function deviceZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
 
 export class TakeoutEngine {
-  private blocks: RawBlock[] | null = null;
+  private result: ExtractResult | null = null;
   private year: number | null = null;
 
   async parse(
@@ -44,7 +54,7 @@ export class TakeoutEngine {
     opts: { onProgress?: (p: ParseProgress) => void; signal?: AbortSignal } = {}
   ): Promise<{ dataset: WrappedDataset; info: SessionInfo }> {
     const { onProgress, signal } = opts;
-    const ingest = await ingestFiles(files, {
+    const ingested = await ingestTakeout(files, {
       signal,
       onProgress: (p) => {
         const [a, b] = SPAN[p.stage];
@@ -53,20 +63,32 @@ export class TakeoutEngine {
     });
     if (signal?.aborted) throw new TakeoutError("aborted", "Aborted");
 
-    onProgress?.({ stage: "compute", pct: SPAN.compute[0], events: ingest.blocks.length });
-    const cls = classifyEvents(ingest.blocks, true);
-    if (cls.videoEntries > 0 && cls.unparsedDates / cls.videoEntries > MAX_UNPARSED_SHARE) {
-      const sample = ingest.blocks.find((b) => b.url.includes("watch?v="))?.timeRaw ?? "";
-      throw new TakeoutError(
-        "unsupported-format",
-        `Could not read ${cls.unparsedDates}/${cls.videoEntries} timestamps (e.g. "${sample}")`
-      );
+    const [c0, c1] = SPAN.compute;
+    const computePct = (stage: string, f: number) => {
+      const i = Math.max(0, EXTRACT_STAGES.indexOf(stage));
+      return c0 + ((c1 - c0) * 0.9 * (i + Math.min(1, f))) / EXTRACT_STAGES.length;
+    };
+    let last: number = c0;
+    const report = (stage: string, f: number) => {
+      last = Math.max(last, computePct(stage, f));
+      onProgress?.({ stage: "compute", pct: last });
+    };
+    report("music", 0);
+    const result = await extract(ingested, { deviceZone: deviceZone(), signal, onProgress: report });
+    report("save", 0);
+    await saveExtract(result).catch(() => {
+      /* private mode or no IndexedDB: the cards still work, they just won't survive a reload */
+    });
+    report("save", 1);
+    this.result = result;
+
+    if (result.report.tooLittleMusic) {
+      throw new TakeoutError("too-few-plays", `Only a few plays in ${result.summaryYear}`);
     }
-    onProgress?.({ stage: "compute", pct: 0.9, events: cls.events.length });
-    const built = buildDataset(cls.events, { includeRegularYt: true });
-    this.blocks = ingest.blocks;
+    const events = toPlayEvents(result, null, { includeRegularYt: true });
+    const built = buildDataset(events, { includeRegularYt: true, year: result.summaryYear });
     this.year = built.dataset.meta.year;
-    onProgress?.({ stage: "done", pct: 1, events: cls.events.length });
+    onProgress?.({ stage: "done", pct: 1, events: events.length });
 
     return {
       dataset: built.dataset,
@@ -74,22 +96,37 @@ export class TakeoutEngine {
         year: built.dataset.meta.year,
         ytmPlays: built.ytmPlays,
         regularYtPlays: built.regularYtPlays,
-        sourceFiles: ingest.sourceFiles,
-        historyEntriesFound: ingest.historyEntriesFound,
+        sourceFiles: result.sources.filter((s) => s.role === "watch").map((s) => s.name),
+        historyEntriesFound: ingested.watch.length,
         coverage: built.coverage,
-        unparsedDates: cls.unparsedDates,
+        unparsedDates: result.report.skipped.badDate,
       },
     };
   }
 
-  /** Rebuild from kept blocks for the same year (so the toggle never switches years). */
+  /**
+   * Titles of saved but never played videos from oEmbed, after the cards are
+   * shown. Progress is stored every 25 items; nothing here changes the cards.
+   */
+  async completeSaved(signal?: AbortSignal): Promise<void> {
+    const r = this.result;
+    if (!r || !r.saved.some((s) => !s.played && !s.title)) return;
+    const done = await completeSaved(r, browserOEmbed(), {
+      signal,
+      onCheckpoint: (partial) => saveExtract(partial).catch(() => {}),
+    });
+    if (this.result !== r) return;
+    this.result = done;
+    await saveExtract(done).catch(() => {});
+  }
+
+  /** Rebuild for the same year from the kept result (so the toggle never switches years). */
   recompute(opts: { includeRegularYt: boolean }): WrappedDataset {
-    if (!this.blocks || this.year === null) throw new TakeoutError("read-failed", "Nothing parsed yet");
-    const cls = classifyEvents(this.blocks, opts.includeRegularYt);
-    return buildDataset(cls.events, { includeRegularYt: opts.includeRegularYt, year: this.year }).dataset;
+    if (!this.result || this.year === null) throw new TakeoutError("read-failed", "Nothing parsed yet");
+    return buildDataset(toPlayEvents(this.result, null, opts), { includeRegularYt: opts.includeRegularYt, year: this.year }).dataset;
   }
 
   dispose() {
-    this.blocks = null;
+    this.result = null;
   }
 }

@@ -496,3 +496,61 @@ export function retime(result: ExtractResult, durations: KnownDurations): Extrac
   const seedAll = false;
   return finishPart(core, timePart(core, durations), { ...result, report: result.report }, { summaryYear: result.summaryYear, seedAll });
 }
+
+/** Known (YouTube/Deezer) lengths already in a result, for a retime that must not lose them. */
+export function knownDurationsOf(result: ExtractResult): KnownDurations {
+  const m: KnownDurations = new Map();
+  for (const r of result.recordings) {
+    if ((r.durationSource === "youtube" || r.durationSource === "deezer") && r.durationSec !== null) {
+      for (const v of r.videoIds) m.set(v, { sec: r.durationSec, source: r.durationSource });
+    }
+  }
+  return m;
+}
+
+/**
+ * Saved but never played videos: title and channel from oEmbed, then the
+ * artist (S10). Runs after the cards are shown; `onCheckpoint` gets the
+ * partial result every 25 items so the work survives an interruption, and
+ * items that already have a title are skipped (resume).
+ */
+export async function completeSaved(
+  result: ExtractResult,
+  fetcher: OEmbedFetch,
+  opts: { signal?: AbortSignal; onCheckpoint?: (partial: ExtractResult) => void | Promise<void> } = {}
+): Promise<ExtractResult> {
+  const saved = result.saved.map((s) => ({ ...s }));
+  const skip = new Set(saved.filter((s) => s.title).map((s) => s.videoId));
+  const artists = result.artists.map((a) => ({ ...a }));
+  const index = new Map(artists.map((a, i) => [a.key, i]));
+  const ctx = { topicKeys: new Set(index.keys()), knownArtistChannels: new Set<string>() };
+  const attributeNew = () => {
+    for (const s of saved) {
+      if (s.artist >= 0 || !s.title) continue;
+      const a = attribute({ t: s.addedAt, videoId: s.videoId, source: "yt", title: s.title, channelName: s.channel ?? "", channelId: null, deleted: false }, ctx);
+      if (!a.artist || !a.artistKey) continue;
+      let i = index.get(a.artistKey);
+      if (i === undefined) {
+        i = artists.length;
+        artists.push({ key: a.artistKey, name: a.artist, channelIds: [], collective: false, firstSeen: s.addedAt, intent: 0 });
+        index.set(a.artistKey, i);
+      }
+      s.artist = i;
+    }
+  };
+  let pending: Promise<void> = Promise.resolve();
+  await fillFromOEmbed(saved, fetcher, {
+    concurrency: 4,
+    signal: opts.signal,
+    skip,
+    onProgress: (done) => {
+      if (done % 25 === 0 && opts.onCheckpoint) {
+        const partial = { ...result, saved: saved.map((s) => ({ ...s })) };
+        pending = pending.then(() => opts.onCheckpoint!(partial));
+      }
+    },
+  });
+  await pending;
+  attributeNew();
+  return retime({ ...result, artists, saved }, knownDurationsOf(result));
+}

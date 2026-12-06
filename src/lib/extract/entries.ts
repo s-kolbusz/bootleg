@@ -47,7 +47,7 @@ export interface WatchFile {
 /** More than this share of unreadable dates means we don't understand the format. */
 const MAX_BAD_DATE_SHARE = 0.2;
 
-const VIDEO_ID_RE = /(?:[?&]v=|\/shorts\/|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+const VIDEO_ID_RE = /(?:[?&]v=|\/shorts\/|youtu\.be\/)([A-Za-z0-9_-]{6,20})/;
 const CHANNEL_ID_RE = /\/channel\/(UC[A-Za-z0-9_-]+)/;
 
 export function videoIdOf(url: string): string | null {

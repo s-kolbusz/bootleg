@@ -17,6 +17,8 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     if (msg.type === "parse") {
       const res = await engine.parse(msg.files, { onProgress: (p) => post({ type: "progress", id: msg.id, progress: p }) });
       post({ type: "parsed", id: msg.id, dataset: res.dataset, info: res.info });
+      // titles of saved, never played videos: background work that does not change the cards
+      engine.completeSaved().catch(() => {});
     } else if (msg.type === "recompute") {
       post({ type: "recomputed", id: msg.id, dataset: engine.recompute({ includeRegularYt: msg.includeRegularYt }) });
     }

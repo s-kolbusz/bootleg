@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RawBlock, RawSearch } from "../takeout/history";
 import type { CsvFile, IngestTakeoutResult } from "../takeout/ingest";
-import { extract, retime } from "./extract";
+import { completeSaved, extract, retime } from "./extract";
 import type { ExtractResult } from "./types";
 
 const Z = "Europe/Warsaw";
@@ -242,5 +242,28 @@ describe("retime", () => {
     expect(r2.recordings[r2.events.recording[b]].key).toMatch(/#2$/);
     expect(new Set(red.map(({ x }) => x.songKey)).size).toBe(1);
     expect(r2.songs.find((s) => s.key === red[0].x.songKey)!.recordings.sort()).toEqual(red.map(({ k }) => k).sort());
+  });
+});
+
+describe("completeSaved", () => {
+  it("fills unplayed saved items in the background, checkpoints, and skips filled ones on resume", async () => {
+    const r = await run(fullTakeout());
+    const checkpoints: number[] = [];
+    const asked: string[] = [];
+    const fetcher = async (id: string) => {
+      asked.push(id);
+      return id === "bulk0000003" ? { title: "Paula Hartmann - Gespenst (Official Video)", author_name: "Paula Hartmann" } : { title: `Clip ${id}`, author_name: "Some Label Records" };
+    };
+    const done = await completeSaved(r, fetcher, { onCheckpoint: (p) => void checkpoints.push(p.saved.filter((s) => s.title).length) });
+    expect(asked).toHaveLength(12);
+    const item = done.saved.find((s) => s.videoId === "bulk0000003")!;
+    expect(done.artists[item.artist].name).toBe("Paula Hartmann");
+    expect(done.enrichQueue.map((c) => c.name)).toContain("Paula Hartmann");
+    expect(done.events).toEqual(r.events);
+    // resume: everything already has a title, nothing is asked again
+    asked.length = 0;
+    await completeSaved(done, fetcher);
+    expect(asked).toEqual([]);
+    expect(checkpoints).toEqual([]); // fewer than 25 items: no checkpoint
   });
 });
