@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeSearchHtml } from "../__fixtures__/synthetic";
-import { createSearchParser, jsonItemToBlock, parseHtmlBlock } from "./history";
+import { createSearchParser, jsonItemToBlock, looksLikeWatchHistory, parseHtmlBlock, sniffHistory } from "./history";
 
 const HTML_CELL =
   '<div class="mdl-grid"><div class="header-cell mdl-cell mdl-cell--12-col"><p class="mdl-typography--title">YouTube Music<br></p></div>' +
@@ -60,5 +60,20 @@ describe("search history parser", () => {
     const out = p.end();
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ query: "fred again", timeIsUtc: true, tzLabel: null });
+  });
+});
+
+describe("sniffing the real JSON export", () => {
+  // Google writes "=" in URLs as = inside the JSON text
+  it("finds search links written as \\u003d", () => {
+    const raw = '[{\n  "header": "YouTube",\n  "title": "Szukano: fred again",\n  "titleUrl": "https://www.youtube.com/results?search_query\\u003dfred+again",\n  "time": "2026-12-05T00:34:19.197Z"\n}]';
+    const s = sniffHistory(raw);
+    expect(s).toMatchObject({ kind: "json", searchLinks: 1, watchLinks: 0 });
+    expect(looksLikeWatchHistory(s, "historia_wyszukiwania.json")).toBe(false);
+  });
+
+  it("finds watch links written as \\u003d", () => {
+    const raw = '[{\n  "header": "YouTube Music",\n  "title": "Obejrzano: Song",\n  "titleUrl": "https://music.youtube.com/watch?v\\u003daaaaaaaaaaa",\n  "time": "2026-12-05T00:34:19.197Z"\n}]';
+    expect(sniffHistory(raw)).toMatchObject({ watchLinks: 1 });
   });
 });

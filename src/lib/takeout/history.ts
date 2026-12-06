@@ -53,8 +53,9 @@ export interface SniffResult {
  */
 export function sniffHistory(sample: string): SniffResult | null {
   const head = sample.replace(/^\uFEFF/, "").trimStart();
-  const watchLinks = (sample.match(/youtube\.com\/watch\?v=/g) || []).length;
-  const searchLinks = (sample.match(/youtube\.com\/results\?search_query=/g) || []).length;
+  // the JSON export writes "=" as =
+  const watchLinks = (sample.match(/youtube\.com\/watch\?v(?:=|\\u003d)/g) || []).length;
+  const searchLinks = (sample.match(/youtube\.com\/results\?search_query(?:=|\\u003d)/g) || []).length;
   if (head.startsWith("<")) {
     // My Activity HTML: Material Design Lite cells; an empty export has the shell only
     if (!sample.includes("outer-cell") && !sample.includes("mdl-typography")) return null;
