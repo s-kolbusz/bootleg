@@ -34,6 +34,8 @@ function bulkFlags(times: number[]): boolean[] {
 
 export function buildSaved(playlists: CsvFile[], playedVideoIds: Set<string>): SavedItem[] {
   const byId = new Map<string, SavedItem>();
+  // the same playlist can come from two exports: count playlist names, not files
+  const names = new Map<string, Set<string>>();
   for (const pl of playlists) {
     const rows = pl.rows
       .slice(1)
@@ -41,19 +43,20 @@ export function buildSaved(playlists: CsvFile[], playedVideoIds: Set<string>): S
       .filter((r) => r.id && !Number.isNaN(r.t))
       .sort((a, b) => a.t - b.t);
     const bulk = bulkFlags(rows.map((r) => r.t));
-    const seenHere = new Set<string>();
     rows.forEach((r, i) => {
       const prev = byId.get(r.id);
       if (!prev) {
         byId.set(r.id, { videoId: r.id, addedAt: r.t, playlists: 1, bulk: bulk[i], played: playedVideoIds.has(r.id), artist: -1 });
+        names.set(r.id, new Set([pl.name]));
       } else {
-        if (!seenHere.has(r.id)) prev.playlists += 1;
+        const seen = names.get(r.id)!;
+        seen.add(pl.name);
+        prev.playlists = seen.size;
         if (r.t < prev.addedAt) {
           prev.addedAt = r.t;
           prev.bulk = bulk[i];
         }
       }
-      seenHere.add(r.id);
     });
   }
   return [...byId.values()];

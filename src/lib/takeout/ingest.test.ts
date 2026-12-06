@@ -210,6 +210,11 @@ describe("ingestTakeout: history, searches and CSV files", () => {
     expect(await codeOf(ingestTakeout([asFile(zip, "t.zip")]))).toBe("no-history");
   });
 
+  it("the same zip twice gives each playlist once", async () => {
+    const r = await ingestTakeout([asFile(fullZip(), "a.zip"), asFile(fullZip(), "b.zip")]);
+    expect(r.playlists.map((p) => p.name)).toEqual(["chill-filmy.csv"]);
+  });
+
   it("keeps several histories apart, one per file", async () => {
     const a = makeZip({ [HIST + "h.html"]: makeHtml(history()) });
     const b = makeZip({ [HIST + "h.json"]: makeJson(history(fmt.iso)) });

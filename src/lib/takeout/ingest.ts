@@ -396,6 +396,7 @@ export async function ingestTakeout(
     }
 
     const out: IngestTakeoutResult = { watch: [], searches: [], library: null, playlists: [], playlistIndex: null };
+    const seenCsv = new Set<string>();
     const totalBytes = sources.reduce((s, x) => s + x.size, 0) || 1;
     let doneBytes = 0;
     for (const src of sources) {
@@ -417,6 +418,13 @@ export async function ingestTakeout(
         await readSource(src, (t) => (text += t), signal, onBytes);
         const rows = parseCsv(text);
         const csv = { name: src.name, rows };
+        // the same file from a second copy of the export is read once
+        const fingerprint = `${src.name}\u0000${text}`;
+        if (seenCsv.has(fingerprint)) {
+          doneBytes += src.size;
+          continue;
+        }
+        seenCsv.add(fingerprint);
         if (isLibrary(rows)) out.library ??= csv;
         else if (isPlaylistIndex(src.name, rows)) out.playlistIndex ??= csv;
         else if (isPlaylistShape(rows) && !isWatchLaterFile(src.name)) out.playlists.push(csv);

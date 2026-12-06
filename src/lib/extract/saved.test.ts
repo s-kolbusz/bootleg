@@ -15,6 +15,11 @@ describe("buildSaved", () => {
     expect(r).toEqual([{ videoId: "aaaaaaaaaaa", addedAt: T0, playlists: 2, bulk: false, played: false, artist: -1 }]);
   });
 
+  it("the same playlist from two exports counts as one playlist", () => {
+    const r = buildSaved([pl("a", [["aaaaaaaaaaa", T0]]), pl("a", [["aaaaaaaaaaa", T0], ["bbbbbbbbbbb", T0 + 60_000]])], new Set());
+    expect(r.map((x) => x.playlists)).toEqual([1, 1]);
+  });
+
   it("bulk import: at least 10 items, each at most 5 s apart", () => {
     expect(buildSaved([pl("a", run(12, 3))], new Set()).every((x) => x.bulk)).toBe(true);
     expect(buildSaved([pl("a", run(9, 3))], new Set()).some((x) => x.bulk)).toBe(false);
