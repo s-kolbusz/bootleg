@@ -160,6 +160,16 @@ describe("compact", () => {
     expect((await col(remote, "SELECT key AS k FROM artists ORDER BY key")).sort()).toEqual(first);
   });
 
+  it("raises the local memory's generation before each deploy", async () => {
+    const remote = sqliteDb();
+    const local = sqliteDb();
+    const seen: number[] = [];
+    const deploy = async () => void seen.push((await local.all<{ value: number }>("SELECT value FROM meta WHERE key = 'generation'"))[0].value);
+    await compact(remote, local, { ...opts(remote), deploy });
+    await compact(remote, local, { ...opts(remote), deploy });
+    expect(seen).toEqual([1, 2]);
+  });
+
   it("drops videos older than 30 days from the local memory before the backup", async () => {
     const remote = sqliteDb();
     const local = sqliteDb();

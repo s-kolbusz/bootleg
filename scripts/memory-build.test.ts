@@ -126,6 +126,35 @@ describe("memory:build CLI", () => {
   });
 });
 
+describe("generation", () => {
+  async function memory(generation: number | null) {
+    const path = join(tmp(), "memory.sqlite");
+    const db = sqliteDb(path, { plans: false });
+    db.exec(`INSERT INTO artists (key, name, status, checked_at) VALUES ${Array.from({ length: 1000 }, (_, i) => `('a${i}', 'A${i}', 'not-found', ${NOW})`).join(",")}`);
+    if (generation !== null) db.exec(`CREATE TABLE meta (key TEXT PRIMARY KEY, value); INSERT INTO meta VALUES ('generation', ${generation})`);
+    return path;
+  }
+  const live = (generation?: number): Manifest => ({ id: "x", taxonomyVersion: TAXONOMY_VERSION, builtAt: 0, counts: { artists: 1000, tracks: 0, videos: 0 }, ...(generation === undefined ? {} : { generation }) });
+
+  it("writes the local memory's generation into the manifest (0 when it has none)", async () => {
+    const out = tmp();
+    expect(await main(["--db", await memory(7), "--out", out], { live: async () => null, log: () => {}, now: NOW })).toBe(0);
+    expect(read(out, "current.json").generation).toBe(7);
+    expect(await buildSnapshot(sqliteDb(await memory(null), { plans: false }), out, NOW)).toMatchObject({ generation: 0 });
+  });
+
+  it("refuses an older memory than the live one unless --force, and allows a live manifest without a generation", async () => {
+    const path = await memory(3);
+    const lines: string[] = [];
+    const run = (m: Manifest, force = false) => main(["--db", path, "--out", tmp(), ...(force ? ["--force"] : [])], { live: async () => m, log: (s) => void lines.push(s), now: NOW });
+    expect(await run(live(4))).toBe(1);
+    expect(lines.join("\n")).toMatch(/starsza/);
+    expect(await run(live(4), true)).toBe(0);
+    expect(await run(live(3))).toBe(0);
+    expect(await run(live())).toBe(0);
+  });
+});
+
 describe("memoryPath and withLock", () => {
   it("takes --db, then BOOTLEG_MEMORY, then the default", () => {
     expect(memoryPath(["--db", "/x.sqlite"], { BOOTLEG_MEMORY: "/y.sqlite" }, "/home")).toBe("/x.sqlite");

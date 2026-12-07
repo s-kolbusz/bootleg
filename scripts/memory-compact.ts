@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import type { Db } from "../worker/db/db";
 import { utcDay } from "../worker/queue/process";
 import { sqliteDb } from "../worker/test/sqlite";
-import { SNAPSHOT_VIDEO_DAYS } from "./memory-build";
+import { bumpGeneration, SNAPSHOT_VIDEO_DAYS } from "./memory-build";
 import { memoryPath, withLock } from "./memoryPath";
 
 const MIN = 60_000;
@@ -167,6 +167,7 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
   }
   for (const c of channels) stmts.push(["INSERT OR REPLACE INTO channels (channel_id, artist_key) VALUES (?, ?)", [c.channel_id, c.artist_key]]);
   await local.batch(stmts);
+  await bumpGeneration(local);
 
   // ---- publish; a failed deploy throws here and D1 keeps everything
   await o.deploy();

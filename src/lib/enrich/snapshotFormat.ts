@@ -15,6 +15,8 @@ export interface Manifest {
   id: string;
   taxonomyVersion: string;
   builtAt: number;
+  /** Raised by every compaction; a deploy from an older copy of the memory is refused (absent before 2026-12-07 fixes). */
+  generation?: number;
   counts: { artists: number; tracks: number; videos: number };
 }
 

@@ -25,6 +25,19 @@ const LIVE_URL = "https://bootleg.kolbusz.xyz/memory/current.json";
 
 type ExecDb = Db & { exec(sql: string): void };
 
+const META = "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value)";
+/** The local memory's generation (meta table, local only, not in D1): 0 when never compacted. */
+export async function generationOf(db: Db): Promise<number> {
+  await db.run(META);
+  return Number((await db.all<{ value: number }>("SELECT value FROM meta WHERE key = 'generation'"))[0]?.value ?? 0);
+}
+/** Called by memory:compact before its deploy. */
+export async function bumpGeneration(db: Db): Promise<number> {
+  const next = (await generationOf(db)) + 1;
+  await db.run("INSERT OR REPLACE INTO meta (key, value) VALUES ('generation', ?)", next);
+  return next;
+}
+
 export interface BuildReport { manifest: Manifest; bytes: Record<Kind, { raw: number; gzip: number; largest: number }> }
 
 async function build(db: ExecDb, outDir: string, now: number): Promise<BuildReport> {
@@ -68,6 +81,7 @@ async function build(db: ExecDb, outDir: string, now: number): Promise<BuildRepo
     id: h.digest("hex").slice(0, 12),
     taxonomyVersion: TAXONOMY_VERSION,
     builtAt: now,
+    generation: await generationOf(db),
     counts: { artists: artists.length, tracks: tracks.length, videos: videos.length },
   };
 
@@ -123,6 +137,15 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
         return 1;
       }
       const live = await (deps.live ?? liveManifest)();
+      const generation = await generationOf(db);
+      // a machine with an older copy of the memory would publish a snapshot missing what later compactions moved
+      if (live && typeof live.generation === "number" && generation < live.generation) {
+        if (!force) {
+          log(`pamięć starsza niż na stronie: pokolenie ${generation}, na stronie ${live.generation}; --force, jeśli to zamierzone`);
+          return 1;
+        }
+        log(`--force: pokolenie ${generation}, na stronie ${live.generation}`);
+      }
       if (live && (a < live.counts.artists * 0.9 || t < live.counts.tracks * 0.9)) {
         const what = `wykonawcy ${a} (na stronie ${live.counts.artists}), utwory ${t} (na stronie ${live.counts.tracks})`;
         if (!force) {
