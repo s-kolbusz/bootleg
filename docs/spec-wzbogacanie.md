@@ -207,6 +207,10 @@ Tabele (szkic, ostateczny kształt w planie):
 - **Miasto** wynika z mikrogatunku i sceny, nie z miejsca urodzenia (Malik Montana → Warszawa, nie Hamburg).
 - **`taxonomyVersion`** to skrót z zawartości tabel. Przeglądarka zapisuje go przy wyniku i po zmianie wersji pobiera przypisania na nowo, bez ponownej ekstrakcji.
 - **Ważenie odsłuchami** (mikrogatunki ze wszystkich wzbogaconych artystów, nie tylko z top 15) dzieje się w przeglądarce, bo tylko ona zna odsłuchy. Należy do etapu 3. Etap 2 dostarcza przypisania.
+- **Etap 3, mikrogatunki (decyzja Sebastiana 7.12.2026, szczegóły w komentarzu SEB-507):**
+  - szeroka lista mikrogatunków bez sztucznego zawyżania: próg odsłuchów, zanim mikrogatunek liczy się do „ilu gatunków”;
+  - łączenie tagów tylko według danych (≥ ok. 90% wspólnych wykonawców), z listą par do zatwierdzenia przez Sebastiana; rap ≠ hip hop;
+  - szersze sceny dla gatunków spoza obecnego gustu.
 - **Uczciwie o ochronie:** reguły i ręczne tabele zostają na serwerze. Przypisania dla pytanych artystów (np. „Ski Aggu → berliński rap imprezowy”) i tak widać na kartach. Limit tempa z 4.5 utrudnia hurtowe wyciąganie.
 
 ## 9. Limity i blokada (E6, E7, E8)
