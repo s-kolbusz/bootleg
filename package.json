@@ -16,6 +16,7 @@
     "enrich": "tsx scripts/enrich.ts",
     "local-queue": "tsx scripts/local-queue.ts",
     "memory:build": "tsx scripts/memory-build.ts",
+    "memory:compact": "tsx scripts/memory-compact.ts",
     "check:worker": "tsc -p tsconfig.worker.json"
   },
   "dependencies": {

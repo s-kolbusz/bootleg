@@ -142,4 +142,12 @@ describe("memoryPath and withLock", () => {
     expect(await withLock(db, async () => readFileSync(join(dir, "memory.lock"), "utf8"))).toBe(String(process.pid));
     expect(existsSync(join(dir, "memory.lock"))).toBe(false);
   });
+
+  it("lets a child of the lock holder in (memory:build inside memory:compact's deploy) and leaves the lock to it", async () => {
+    const dir = tmp();
+    const db = join(dir, "memory.sqlite");
+    writeFileSync(join(dir, "memory.lock"), "4242");
+    expect(await withLock(db, async () => "in", { BOOTLEG_LOCK_HOLDER: "4242" })).toBe("in");
+    expect(readFileSync(join(dir, "memory.lock"), "utf8")).toBe("4242");
+  });
 });

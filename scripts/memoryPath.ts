@@ -23,9 +23,21 @@ function alive(pid: number): boolean {
   }
 }
 
-/** Runs fn holding memory.lock (a file with the PID) next to the database; a lock of a dead process is taken over. */
-export async function withLock<T>(dbPath: string, fn: () => Promise<T>): Promise<T> {
+/**
+ * Runs fn holding memory.lock (a file with the PID) next to the database; a lock of a dead process is taken over.
+ * A child run by the holder (memory:compact's deploy runs memory:build) gets BOOTLEG_LOCK_HOLDER and goes in under its lock.
+ */
+export async function withLock<T>(dbPath: string, fn: () => Promise<T>, env: Record<string, string | undefined> = process.env): Promise<T> {
   const lock = join(dirname(dbPath), "memory.lock");
+  if (env.BOOTLEG_LOCK_HOLDER) {
+    let held = "";
+    try {
+      held = readFileSync(lock, "utf8").trim();
+    } catch {
+      // no lock: take it as usual
+    }
+    if (held === env.BOOTLEG_LOCK_HOLDER) return fn();
+  }
   for (let attempt = 0; ; attempt++) {
     try {
       writeFileSync(lock, String(process.pid), { flag: "wx" });
