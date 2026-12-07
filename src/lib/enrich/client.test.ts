@@ -340,6 +340,18 @@ describe("createEnricher: what the memory already knows", () => {
 });
 
 describe("videoWork", () => {
+  it("puts the videos of the year's top tracks first (tier 0), once, even when they would be tier 3", async () => {
+    const r = await makeResult();
+    const rec = r.recordings[0];
+    const a0 = r.artists[rec.artist];
+    // without its artist in the queue, the video would only be a tier-3 video of the year
+    r.enrichQueue = r.enrichQueue.filter((c) => c.key !== a0.key);
+    const work = videoWork(r);
+    expect(work[0].tier).toBe(0);
+    expect(work[0].ids).toContain(rec.videoIds[0]);
+    expect(work.flatMap((w) => w.ids).filter((id) => id === rec.videoIds[0]).length).toBe(1);
+  });
+
   it("puts videos without an artist and saved videos without an artist in tier 3", async () => {
     const r = await makeResult();
     r.events.videoId[5] = "noartist001";
