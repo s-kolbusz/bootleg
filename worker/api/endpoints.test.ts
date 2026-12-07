@@ -138,6 +138,26 @@ describe("POST /api/enrich/tracks", () => {
     expect(res.pending.length).toBe(1);
     expect(await queued(db)).toBe(1);
   });
+
+  it("answers an admin batch of 1 000 tracks in well under 1 000 queries (Workers cap per request)", async () => {
+    const base = sqliteDb();
+    for (let i = 0; i < 500; i++) {
+      await base.run(
+        "INSERT INTO tracks (artist_key, title_key, title, album, cover, duration_sec, release_year, guests, status, checked_at) VALUES (?, 'song', 'Song', NULL, 'c.jpg', 180, 2019, '[]', 'ok', ?)",
+        `artist ${i}`, NOW
+      );
+    }
+    let calls = 0;
+    const db: Db = { ...base, all: (...a) => (calls++, base.all(...a)), run: (...a) => (calls++, base.run(...a)), batch: (s) => (calls++, base.batch(s)) };
+    const items = Array.from({ length: 1000 }, (_, i) => ({ artistKey: `artist ${i}`, artistName: `Artist ${i}`, title: "Song" }));
+    const r = await tracks(db, { items }, { ...opts, admin: true });
+    const res = r.body as { done: { artistKey: string; title: string; cover: string }[]; pending: string[] };
+    expect(res.done.length).toBe(500);
+    expect(res.done[0]).toMatchObject({ artistKey: "artist 0", title: "Song", cover: "c.jpg" });
+    expect(res.pending.length).toBe(500);
+    expect(await queued(base)).toBe(500);
+    expect(calls).toBeLessThan(100);
+  });
 });
 
 describe("POST /api/enrich/videos", () => {

@@ -2,6 +2,7 @@
  * POST /api/enrich/tracks (spec W4.3): album, cover, length and guests from
  * Deezer, matched by (artist key, cleaned title). Unknown ones are queued.
  */
+import { inChunks } from "../db/db";
 import { trackTitleKey, type TrackInput } from "../queue/process";
 import { handler, isText, list, need, ok, queueMissing, STALE } from "./common";
 import { limitFor, writeLimitFor } from "./limits";
@@ -13,7 +14,7 @@ function parse(raw: unknown): TrackItem {
   return { artistKey: o.artistKey as string, artistName: o.artistName as string, title: o.title as string };
 }
 
-interface TrackRow { album: string | null; cover: string | null; duration_sec: number | null; release_year: number | null; guests: string; status: TrackInfo["status"]; checked_at: number }
+interface TrackRow { artist_key: string; title_key: string; album: string | null; cover: string | null; duration_sec: number | null; release_year: number | null; guests: string; status: TrackInfo["status"]; checked_at: number }
 
 export const tracks = handler(async (db, body, opts) => {
   const items = list(body, "items", opts).map(parse);
@@ -24,12 +25,18 @@ export const tracks = handler(async (db, body, opts) => {
 
   const done: TrackInfo[] = [];
   const missing: TrackItem[] = [];
-  for (const i of items) {
-    const [r] = await db.all<TrackRow>(
-      "SELECT album, cover, duration_sec, release_year, guests, status, checked_at FROM tracks WHERE artist_key = ? AND title_key = ?",
-      i.artistKey,
-      trackTitleKey(i.title)
+  // one query per 49 pairs (98 parameters), not per track: a request may make at most 1 000 D1 calls
+  const rows = new Map<string, TrackRow>();
+  const pairs = [...new Map(items.map((i) => [queueKey(i), [i.artistKey, trackTitleKey(i.title)]])).values()];
+  for (const chunk of inChunks(pairs, 49)) {
+    const got = await db.all<TrackRow>(
+      `SELECT artist_key, title_key, album, cover, duration_sec, release_year, guests, status, checked_at FROM tracks WHERE (artist_key, title_key) IN (VALUES ${chunk.map(() => "(?, ?)").join(",")})`,
+      ...chunk.flat()
     );
+    for (const g of got) rows.set(`${g.artist_key}|${g.title_key}`, g);
+  }
+  for (const i of items) {
+    const r = rows.get(queueKey(i));
     if (!r || (r.status === "not-found" && r.checked_at < opts.now - STALE)) {
       missing.push(i);
       continue;
