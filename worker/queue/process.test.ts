@@ -132,6 +132,16 @@ describe("processOne: MusicBrainz throttled (503 per shared IP)", () => {
     expect(await db.all("SELECT * FROM queue")).toEqual([]);
   });
 
+  it("the follow-up marks the artist as checked now, so a compaction running meanwhile does not take the older row", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
+    await db.run("UPDATE queue SET next_try = ?", NOW);
+    expect(await processOne(db, fakeFetch(artistRoutes), ENV, new Pacer(c.now, c.sleep), NOW + 3_600_000)).toBe("done");
+    expect(await db.all("SELECT checked_at FROM artists")).toEqual([{ checked_at: NOW + 3_600_000 }]);
+  });
+
   it("the follow-up backs off for hours and gives up quietly after 8 tries, keeping the artist", async () => {
     const db = sqliteDb();
     const c = clock();
@@ -278,6 +288,32 @@ describe("cleanup", () => {
     const events = logs.map((l) => JSON.parse(l));
     expect(events.filter((e) => e.event === "limit-streak")).toEqual([{ event: "limit-streak", kind: "youtube", days: 3 }]);
     expect(events.find((e) => e.event === "d1-daily")).toMatchObject({ freeSizeMb: 500 });
+  });
+});
+
+describe("cleanup: snapshot guard", () => {
+  const day = 86_400_000;
+  const stale = async (db: ReturnType<typeof sqliteDb>) => {
+    const logs: string[] = [];
+    await cleanup(db, NOW, (s) => logs.push(s));
+    return logs.map((l) => JSON.parse(l)).filter((e) => e.event === "snapshot-stale");
+  };
+
+  it("logs snapshot-stale when an artist row without a pending MusicBrainz ask is older than 10 days", async () => {
+    const db = sqliteDb();
+    await db.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('old', 'Old', 'ok', ?), ('new', 'New', 'ok', ?)", NOW - 11 * day, NOW - day);
+    expect(await stale(db)).toEqual([{ event: "snapshot-stale", oldestDays: 11 }]);
+  });
+
+  it("stays quiet for rows waiting for MusicBrainz, for fresh rows, and right after a compaction", async () => {
+    const db = sqliteDb();
+    await db.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('waits', 'Waits', 'ok', ?), ('new', 'New', 'ok', ?)", NOW - 20 * day, NOW - day);
+    await db.run("INSERT INTO queue (kind, key, input, next_try) VALUES ('mb', 'waits', '{}', 0)");
+    expect(await stale(db)).toEqual([]);
+    // the decoy reserve and rows over the delete budget stay old in D1 after a compaction
+    await db.run("DELETE FROM queue");
+    await db.run("INSERT INTO usage VALUES (?, 'compacted', 1)", utcDay(NOW - 3 * day));
+    expect(await stale(db)).toEqual([]);
   });
 });
 

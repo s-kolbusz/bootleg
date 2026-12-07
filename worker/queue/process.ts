@@ -35,6 +35,8 @@ const MB_PAUSE = 60_000;
 /** Rows written today (UTC) at which the queue sleeps until midnight; requests may write up to 95 000 (api/limits.ts). */
 export const QUEUE_WRITE_LIMIT = 90_000;
 const STALE_NOT_FOUND = 30 * DAY;
+/** No compaction for this long while D1 holds older artist rows: the snapshot is falling behind. */
+const SNAPSHOT_STALE = 10 * DAY;
 const MB_MAX_TRIES = 8;
 const MB_RETRY_BASE = 10 * MINUTE;
 const MB_RETRY_CAP = 12 * 60 * MINUTE;
@@ -186,7 +188,7 @@ export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, 
   try {
     if (row.kind === "video") return await processVideos(db, f, env.YOUTUBE_API_KEY!, now);
     if (row.kind === "artist") await processArtist(db, f, env, pacer, row, now);
-    else if (row.kind === "mb") await processMb(db, f, pacer, row);
+    else if (row.kind === "mb") await processMb(db, f, pacer, row, now);
     else await processTrack(db, f, row, now);
     await dequeue(db, row.kind, [row.key]);
     return "done";
@@ -306,7 +308,7 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
 }
 
 /** The deferred MusicBrainz + Wikidata part of an artist; a 503 throws and the item backs off. */
-async function processMb(db: Db, f: Fetch, pacer: Pacer, row: Row): Promise<void> {
+async function processMb(db: Db, f: Fetch, pacer: Pacer, row: Row, now: number): Promise<void> {
   if (pacer.paused("musicbrainz")) throw new SourceError("musicbrainz paused");
   const input = JSON.parse(row.input) as ArtistInput;
   const mb = await mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles);
@@ -322,7 +324,8 @@ async function processMb(db: Db, f: Fetch, pacer: Pacer, row: Row): Promise<void
     if (c) tags.set(`wikidata\u0000${c}`, ["wikidata", c]);
   }
   await db.batch([
-    ["UPDATE artists SET mb_id = ?, country = ?, status = CASE WHEN status = 'not-found' THEN 'ok' ELSE status END WHERE key = ?", [mb.mbid, mb.country, row.key]],
+    // checked_at moves: a compaction that copied the row before this answer leaves it in D1 for the next one
+    ["UPDATE artists SET mb_id = ?, country = ?, status = CASE WHEN status = 'not-found' THEN 'ok' ELSE status END, checked_at = ? WHERE key = ?", [mb.mbid, mb.country, now, row.key]],
     ["DELETE FROM artist_tags WHERE artist_key = ? AND source IN ('musicbrainz', 'wikidata')", [row.key]],
     ...[...tags.values()].map(([s, t]): [string, unknown[]] => ["INSERT OR IGNORE INTO artist_tags (artist_key, source, tag, weight) VALUES (?, ?, ?, 1)", [row.key, s, t]]),
     // the answer cache was built without these tags
@@ -393,6 +396,13 @@ export async function cleanup(db: Db, now: number, log: (line: string) => void =
   };
   if (await streak("youtube_limit", pacificDay)) log(JSON.stringify({ event: "limit-streak", kind: "youtube", days: 3 }));
   if (await streak("cloudflare_limit", utcDay)) log(JSON.stringify({ event: "limit-streak", kind: "cloudflare", days: 3 }));
+  // the weekly compaction (scripts/memory-compact.ts) marks its run in usage; old artist rows and no mark = it stopped
+  const [g] = await db.all<{ last: string | null; oldest: number | null }>(
+    "SELECT (SELECT MAX(day) FROM usage WHERE metric = 'compacted') AS last, (SELECT MIN(checked_at) FROM artists WHERE key NOT IN (SELECT key FROM queue WHERE kind = 'mb')) AS oldest"
+  );
+  if (g?.oldest != null && g.oldest < now - SNAPSHOT_STALE && (g.last === null || g.last < utcDay(now - SNAPSHOT_STALE))) {
+    log(JSON.stringify({ event: "snapshot-stale", oldestDays: Math.floor((now - g.oldest) / DAY) }));
+  }
   const written = await usage(db, utcDay(now - DAY), "d1_rows_written");
   log(JSON.stringify({ event: "d1-daily", sizeMb: db.sizeBytes() === null ? null : Math.round(db.sizeBytes()! / 1e5) / 10, writtenYesterday: written, freeSizeMb: 500 }));
 }
