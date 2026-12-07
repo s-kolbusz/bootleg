@@ -51,7 +51,22 @@ describe("compact", () => {
     expect(await col(local, "SELECT title AS k FROM tracks")).toEqual(["Hot"]);
     expect(await col(local, "SELECT id AS k FROM videos")).toEqual(["v0000000001"]);
     for (const t of ["artists", "artist_tags", "artist_similar", "artist_view", "channels", "tracks", "videos"]) expect(await count(remote, t), t).toBe(0);
-    expect(await remote.all("SELECT metric FROM usage")).toEqual([{ metric: "compacted" }]);
+    expect(await remote.all("SELECT metric FROM usage WHERE metric = 'compacted'")).toEqual([{ metric: "compacted" }]);
+  });
+
+  it("adds its own deletes and the export's reads to today's usage, so the Worker's budget sees them", async () => {
+    const remote = sqliteDb();
+    const local = sqliteDb();
+    await kizo(remote);
+    await remote.run("INSERT INTO tracks (artist_key, title_key, title, status, checked_at) VALUES ('kizo', 'hot', 'Hot', 'ok', ?)", NOW - DAY);
+    await remote.run("INSERT INTO usage VALUES ('2026-12-07', 'd1_rows_written', 100), ('2026-12-07', 'd1_rows_read', 1000), ('2026-12-07', 'compacted', 1)");
+    await compact(remote, local, { ...opts(remote), reserve: NO_RESERVE, writtenToday: 100 });
+    const u = Object.fromEntries((await remote.all<{ metric: string; value: number }>("SELECT metric, value FROM usage WHERE day = '2026-12-07'")).map((r) => [r.metric, r.value]));
+    // artist + tag + similar + view + channel + track = 6 rows, the compacted mark and the two usage rows: 9 rows, 2 writes each
+    expect(u.d1_rows_written).toBe(100 + 18);
+    // the export read every row: 6 data rows and 3 usage rows
+    expect(u.d1_rows_read).toBe(1000 + 9);
+    expect(u.compacted).toBe(2);
   });
 
   it("leaves rows newer than the cutoff in D1 and out of the local memory", async () => {

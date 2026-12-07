@@ -105,6 +105,9 @@ const countBy = <T>(rows: T[], key: (r: T) => string) => {
 
 export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ moved: Counts; deleted: Counts; reserve: Counts }> {
   const cutoff = o.now - CUTOFF_MS;
+  // the export read every row of our tables; D1 bills them like the Worker's reads
+  let exportedRows = 0;
+  for (const t of TABLES) exportedRows += (await remote.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t}`))[0].n;
 
   // ---- what D1 has that the local memory lacks
   const artists = await remote.all<ArtistRow>(
@@ -174,7 +177,10 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
   const channelsOf = countBy(channels, (c) => c.artist_key);
   const del: MovedKeys = { artists: [], tracks: [], videos: [] };
   let deletedChannels = 0;
-  let left = Math.max(0, WRITE_BUDGET - o.writtenToday) - ROW_COST; // the "compacted" mark
+  // the "compacted" mark and the two usage counters written with the deletes
+  const overhead = 3 * ROW_COST;
+  const budget = Math.max(0, WRITE_BUDGET - o.writtenToday) - overhead;
+  let left = budget;
   let full = false;
   const take = (cost: number) => {
     if (full || cost > left) return (full = true), false;
@@ -198,7 +204,15 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
     if (!take(ROW_COST)) break;
     del.videos.push(v.id);
   }
-  const sql = [...deleteSql(del, cutoff), `INSERT OR REPLACE INTO usage (day, metric, value) VALUES (${lit(utcDay(o.now))}, 'compacted', 1)`];
+  // the Worker stops at its own write limit from usage: it must see what this run spends
+  const bump = (metric: string, n: number) =>
+    `INSERT INTO usage (day, metric, value) VALUES (${lit(utcDay(o.now))}, '${metric}', ${n}) ON CONFLICT(day, metric) DO UPDATE SET value = value + excluded.value`;
+  const sql = [
+    ...deleteSql(del, cutoff),
+    bump("compacted", 1),
+    bump("d1_rows_written", budget - left + overhead),
+    bump("d1_rows_read", exportedRows),
+  ];
   await o.deleteRemote(sql.join(";\n") + ";\n");
 
   return {
