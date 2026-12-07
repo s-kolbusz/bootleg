@@ -32,6 +32,8 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EnrichQueue"] }],
   // Per-IP request limit for /api/enrich/* (spec W4.5); the IP stays inside the limiter.
   "ratelimits": [{ "name": "RATE", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
+  // The first seeding runs locally (scripts/local-queue.ts); remove to restart the queue.
+  "vars": { "QUEUE_PAUSED": "1" },
   "observability": {
     "enabled": true,
   },

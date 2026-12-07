@@ -10,4 +10,6 @@ export interface Env {
   LASTFM_API_KEY?: string;
   YOUTUBE_API_KEY?: string;
   ADMIN_TOKEN?: string;
+  /** "1" stops the queue's alarm (seeding runs locally, scripts/local-queue.ts); API answers keep working. */
+  QUEUE_PAUSED?: string;
 }

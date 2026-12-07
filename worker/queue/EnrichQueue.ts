@@ -22,6 +22,8 @@ export class EnrichQueue extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
+    // paused: no work and no next alarm; a kick() after resuming starts it again
+    if (this.env.QUEUE_PAUSED === "1") return;
     const db = d1Db(this.env.DB);
     const now = Date.now();
     const lastCleanup = (await this.ctx.storage.get<number>("lastCleanup")) ?? 0;
