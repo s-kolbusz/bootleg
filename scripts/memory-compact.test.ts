@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sqliteDb } from "../worker/test/sqlite";
-import { backupMemory, compact, deleteSql, type CompactOpts } from "./memory-compact";
+import { backupMemory, compact, deleteSql, main, migrationNames, type CompactOpts } from "./memory-compact";
 
 const NOW = Date.parse("2026-12-07T03:00:00Z");
 const DAY = 86_400_000;
@@ -181,6 +181,26 @@ describe("compact", () => {
     await compact(remote, local, { ...opts(remote), reserve: NO_RESERVE });
     expect(await col(local, "SELECT id AS k FROM videos")).toEqual(["new00000000"]);
     expect(await col(remote, "SELECT id AS k FROM videos")).toEqual(["old00000000"]);
+  });
+});
+
+describe("main", () => {
+  it("refuses to run (exit 1, no wrangler call, nothing deleted) when D1 does not have migration 0002", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "compact-main-"));
+    const db = join(dir, "memory.sqlite");
+    sqliteDb(db, { plans: false });
+    const calls: string[][] = [];
+    const code = await main(["--db", db], {
+      remoteMigrations: async () => ["0001_init.sql"],
+      sh: (cmd, args) => void calls.push([cmd, ...args]),
+    });
+    expect(code).toBe(1);
+    expect(calls).toEqual([]);
+  });
+
+  it("reads migration names from wrangler d1 execute --json", () => {
+    const out = JSON.stringify([{ results: [{ name: "0001_init.sql" }, { name: "0002_compact_rows.sql" }], success: true, meta: {} }], null, 2);
+    expect(migrationNames(out)).toEqual(["0001_init.sql", "0002_compact_rows.sql"]);
   });
 });
 

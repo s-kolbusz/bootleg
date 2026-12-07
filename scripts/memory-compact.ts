@@ -224,15 +224,43 @@ export async function backupMemory(db: ExecDb, dir: string, now: number, keep = 
   return file;
 }
 
+/** The compaction reads and deletes rows in schema 0002's shape; on an older D1 it would delete what it did not move. */
+export const REQUIRED_MIGRATION = "0002_compact_rows.sql";
+
+export interface MainDeps {
+  /** Names of the migrations applied to the remote D1. */
+  remoteMigrations: () => Promise<string[]>;
+  sh: (cmd: string, args: string[], env?: NodeJS.ProcessEnv) => void;
+}
+
+/** `wrangler d1 execute --json` prints an array of { results, success, meta }, one per statement. */
+export function migrationNames(json: string): string[] {
+  const out = JSON.parse(json) as { results?: { name?: unknown }[] }[];
+  return out.flatMap((s) => s.results ?? []).map((r) => String(r.name));
+}
+
+const cliDeps: MainDeps = {
+  remoteMigrations: async () => {
+    const r = spawnSync("pnpm", ["exec", "wrangler", "d1", "execute", D1_NAME, "--remote", "--json", "--command", "SELECT name FROM d1_migrations"], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+    if (r.status !== 0) throw new Error(`wrangler d1 execute (d1_migrations) zakończone kodem ${r.status}`);
+    return migrationNames(r.stdout);
+  },
+  sh: (cmd, args, env) => sh(cmd, args, env),
+};
+
 function sh(cmd: string, args: string[], env: NodeJS.ProcessEnv = process.env): void {
   const r = spawnSync(cmd, args, { stdio: "inherit", env });
   if (r.status !== 0) throw new Error(`${cmd} ${args.slice(0, 4).join(" ")} … zakończone kodem ${r.status}`);
 }
 
-async function main(argv: string[]): Promise<number> {
+export async function main(argv: string[], deps: MainDeps = cliDeps): Promise<number> {
   const dbPath = memoryPath(argv);
   if (!existsSync(dbPath)) {
     console.error(`brak pamięci ${dbPath}: podaj --db albo BOOTLEG_MEMORY`);
+    return 1;
+  }
+  if (!(await deps.remoteMigrations()).includes(REQUIRED_MIGRATION)) {
+    console.error(`D1 nie ma migracji ${REQUIRED_MIGRATION}: najpierw ją zastosuj (plan, zadanie 8), kompaktowanie przerwane`);
     return 1;
   }
   return withLock(dbPath, async () => {
@@ -241,18 +269,18 @@ async function main(argv: string[]): Promise<number> {
     try {
       const exported = join(tmp, "d1.sql");
       // only our tables: the export would otherwise carry D1's own (d1_migrations, _cf_*)
-      sh("pnpm", ["exec", "wrangler", "d1", "export", D1_NAME, "--remote", "--no-schema", "--output", exported, ...TABLES.flatMap((t) => ["--table", t])]);
+      deps.sh("pnpm", ["exec", "wrangler", "d1", "export", D1_NAME, "--remote", "--no-schema", "--output", exported, ...TABLES.flatMap((t) => ["--table", t])]);
       const remote = sqliteDb(":memory:", { plans: false });
       remote.exec(readFileSync(exported, "utf8"));
       const [w] = await remote.all<{ value: number }>("SELECT value FROM usage WHERE day = ? AND metric = 'd1_rows_written'", utcDay(now));
       const local = sqliteDb(dbPath, { plans: false });
       const r = await compact(remote, local, {
         // memory:build in the deploy reads the same file, under this process's lock
-        deploy: async () => sh("pnpm", ["run", "deploy"], { ...process.env, BOOTLEG_MEMORY: dbPath, BOOTLEG_LOCK_HOLDER: String(process.pid) }),
+        deploy: async () => deps.sh("pnpm", ["run", "deploy"], { ...process.env, BOOTLEG_MEMORY: dbPath, BOOTLEG_LOCK_HOLDER: String(process.pid) }),
         deleteRemote: async (sql) => {
           const file = join(tmp, "delete.sql");
           writeFileSync(file, sql);
-          sh("pnpm", ["exec", "wrangler", "d1", "execute", D1_NAME, "--remote", "--file", file, "--yes"]);
+          deps.sh("pnpm", ["exec", "wrangler", "d1", "execute", D1_NAME, "--remote", "--file", file, "--yes"]);
         },
         backup: async () => void (await backupMemory(local, dirname(dbPath), now)),
         writtenToday: w?.value ?? 0,
