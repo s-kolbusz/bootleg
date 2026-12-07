@@ -316,14 +316,18 @@ Powód: pierwsza osoba z danej niszy nie powinna płacić za całą niszę. „G
 
 Bez zmian w kodzie.
 
-- [ ] **Krok 0:** migracja 0002 na produkcyjnej D1 (`wrangler d1 migrations apply --remote`) po północy UTC; `rows_written` zapisz w ledgerze.
-- [ ] **Krok 1:** lokalny przebieg (historia i zadanie 7b) skończony albo zostały w nim tylko dopytania `mb`. Zatrzymaj `local-queue` i przenieś bazę: `mkdir -p ~/.local/share/bootleg && mv ~/.cache/bootleg-seed/memory.sqlite ~/.local/share/bootleg/`. Pozostałe `mb` zostają w lokalnej kolejce na później.
-- [ ] **Krok 2:** `pnpm memory:compact`. Przenosi też wiersze z D1 z 7.12 i wdraża stronę ze zdjęciem.
+- [ ] **Krok 1:** lokalny przebieg (historia i zadanie 7b) skończony albo zostały w nim tylko dopytania `mb`. Zatrzymaj `local-queue`, wykonaj `pnpm memory:migrate` i przenieś bazę: `mkdir -p ~/.local/share/bootleg && mv ~/.cache/bootleg-seed/memory.sqlite ~/.local/share/bootleg/`. Pozostałe `mb` zostają w lokalnej kolejce na później.
+- [ ] **Krok 2:** po północy UTC, przy świeżym budżecie, **jednym ciągiem, bez przerwy**. Stary worker na żywo nie zna schematu 0002, więc między migracją a wdrożeniem `/api/enrich/artists` zwracałby 500:
+  1. `DELETE FROM queue WHERE kind != 'mb'` na produkcji, przed migracją, żeby migracja nie kopiowała kolejki, którą i tak wyrzucamy;
+  2. `wrangler d1 migrations apply bootleg-enrich --remote`;
+  3. od razu `pnpm memory:compact`: przenosi wiersze z D1 z 7.12 i wdraża nowy kod ze zdjęciem (`QUEUE_PAUSED` dalej ustawione).
+  - `rows_written` każdego kroku zapisz w ledgerze.
+  - Jeśli `memory:compact` się nie powiedzie, od razu `pnpm run deploy` (nowy kod pasuje do nowego schematu).
 - [ ] **Krok 3:** na żywo:
   - `/memory/current.json` zwraca JSON z `counts`;
   - eksport z 4.12 wgrany w przeglądarce: w zakładce sieci 48 części i zapytania `/api/enrich/*` tylko o pozycje spoza zdjęcia, z przynętami;
   - wynik ma gatunki i okładki.
-- [ ] **Krok 4:** po północy UTC: `DELETE FROM queue WHERE kind != 'mb'` na produkcji, z `rows_written` w ledgerze. Usuń `QUEUE_PAUSED` z `wrangler.jsonc` i wdróż.
+- [ ] **Krok 4:** usuń `QUEUE_PAUSED` z `wrangler.jsonc` i wdróż.
 - [ ] **Krok 5:** dzień później: odczyty i zapisy z `wrangler d1 info` w ledgerze.
 
 ### Zadanie 9: Harmonogram zagęszczania (za zgodą Sebastiana)
