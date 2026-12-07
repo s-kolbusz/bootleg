@@ -175,9 +175,13 @@ export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, 
   if (await queueWritePaused(db, now)) return "limit";
   // a paused MusicBrainz must not burn the follow-ups' tries
   const list = ["artist", "track", ...(env.YOUTUBE_API_KEY ? ["video"] : []), ...(pacer.paused("musicbrainz") ? [] : ["mb"])];
-  const kinds = `(${list.map((k) => `'${k}'`).join(",")})`;
-  const rows = await db.all<Row>(`SELECT kind, key, input, tries FROM queue WHERE next_try <= ? AND kind IN ${kinds} ORDER BY next_try, kind LIMIT 1`, now);
-  const row = rows[0];
+  // one due item per kind through the primary key (kind, key): D1 bills every row a query
+  // touches, and a scan or sort of a 47 000-item queue per pick would burn the day's reads
+  let row: (Row & { next_try: number }) | undefined;
+  for (const kind of [...list].sort()) {
+    const [r] = await db.all<Row & { next_try: number }>("SELECT kind, key, input, tries, next_try FROM queue WHERE kind = ? AND next_try <= ? LIMIT 1", kind, now);
+    if (r && (!row || r.next_try < row.next_try)) row = r;
+  }
   if (!row) return "idle";
   try {
     if (row.kind === "video") return await processVideos(db, f, env.YOUTUBE_API_KEY!, now);
@@ -345,7 +349,7 @@ async function processTrack(db: Db, f: Fetch, row: Row, now: number): Promise<vo
 }
 
 async function processVideos(db: Db, f: Fetch, key: string, now: number): Promise<"done" | "limit"> {
-  const rows = await db.all<{ key: string }>("SELECT key FROM queue WHERE kind = 'video' AND next_try <= ? ORDER BY next_try LIMIT 50", now);
+  const rows = await db.all<{ key: string }>("SELECT key FROM queue WHERE kind = 'video' AND next_try <= ? LIMIT 50", now);
   const ids = rows.map((r) => r.key);
   let found: Record<string, number>;
   try {

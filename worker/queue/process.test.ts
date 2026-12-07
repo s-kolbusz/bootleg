@@ -201,6 +201,27 @@ describe("processOne: videos", () => {
   });
 });
 
+describe("processOne: queue reads", () => {
+  // D1 bills every row a query touches (5M a day free); with 47 000 queued items a
+  // scan or a sort of the queue per pick would cap the queue at ~80 items a day
+  it("picks the next item and the next 50 videos through the primary key, without scanning or sorting the queue", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const items = Array.from({ length: 200 }, (_, i) => [
+      { kind: "video" as const, key: `v${String(i).padStart(10, "0")}`, input: {} },
+      { kind: "track" as const, key: `a${i}|t`, input: { artistKey: `a${i}`, artistName: `A${i}`, title: "t" } },
+    ]).flat();
+    await enqueue(db, items, NOW);
+    const f = fakeFetch([["youtube/v3/videos", { items: [] }], ["search/track", { data: [] }]]);
+    await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW);
+    await processOne(db, f, { LASTFM_API_KEY: "k" }, new Pacer(c.now, c.sleep), NOW);
+    expect(db.plans.length).toBeGreaterThan(0);
+    for (const plan of db.plans) {
+      expect(plan).not.toMatch(/SCAN queue|TEMP B-TREE/);
+    }
+  });
+});
+
 describe("enqueue", () => {
   it("keeps one row per kind and key", async () => {
     const db = sqliteDb();

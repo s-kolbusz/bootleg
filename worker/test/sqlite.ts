@@ -10,14 +10,21 @@ const SCHEMA = readdirSync(DIR)
   .map((f) => readFileSync(new URL(f, DIR), "utf8"))
   .join("\n");
 
-export function sqliteDb(): Db {
+/** Test Db; `plans` collects SQLite's query plan for every SELECT that reads the queue. */
+export function sqliteDb(): Db & { plans: string[] } {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   let read = 0;
   let written = 0;
   const p = (params: unknown[]) => params.map((x) => (x === undefined ? null : x)) as SQLInputValue[];
+  const plans: string[] = [];
   return {
+    plans,
     async all<T>(sql: string, ...params: unknown[]) {
+      if (/^\s*SELECT/i.test(sql) && /FROM queue\b/.test(sql)) {
+        const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...p(params)) as { detail: string }[];
+        plans.push(`${sql}\n  ${plan.map((r) => r.detail).join("\n  ")}`);
+      }
       const rows = db.prepare(sql).all(...p(params)) as T[];
       read += rows.length;
       return rows;
