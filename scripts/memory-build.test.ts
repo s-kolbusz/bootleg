@@ -16,7 +16,7 @@ const read = (dir: string, rel: string) => JSON.parse(readFileSync(join(dir, rel
 async function seeded(path = ":memory:") {
   const db = sqliteDb(path, { plans: false });
   await db.run("INSERT INTO artists (key, name, image, fans, status, checked_at) VALUES ('kizo', 'Kizo', 'img', 10, 'ok', ?)", NOW - 3 * DAY);
-  await db.run("INSERT INTO artist_tags VALUES ('kizo', 'lastfm', 'polish hip hop', 0.8), ('kizo', 'musicbrainz', 'trap', 1)");
+  await db.run("UPDATE artists SET tags = ? WHERE key = 'kizo'", JSON.stringify([["lastfm", "polish hip hop", 0.8], ["musicbrainz", "trap", 1]]));
   await db.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('nikt', 'Nikt', 'not-found', ?)", NOW - DAY);
   await db.run("INSERT INTO tracks (artist_key, title_key, title, album, cover, duration_sec, release_year, guests, status, checked_at) VALUES ('kizo', 'hot', 'Hot', 'A', 'c', 180, 2020, '[\"X\"]', 'ok', ?)", NOW - DAY);
   await db.run("INSERT INTO videos VALUES ('new00000000', 200, ?), ('old00000000', 300, ?)", NOW - 2 * DAY, NOW - 17 * DAY);
@@ -78,12 +78,12 @@ describe("buildSnapshot", () => {
   it("computes views afresh, ignoring and keeping a cached view", async () => {
     const db = await seeded();
     const stale = JSON.stringify({ microgenres: [{ id: "stale", pl: "x", en: "x", weight: 1 }], scene: null, city: null, approximate: false });
-    await db.run("INSERT INTO artist_view VALUES ('kizo', ?, ?)", TAXONOMY_VERSION, stale);
+    await db.run("UPDATE artists SET view = ?, view_version = ? WHERE key = 'kizo'", stale, TAXONOMY_VERSION);
     const out = tmp();
     await buildSnapshot(db, out, NOW);
     const kizo = read(out, partPath("a", await partOf("kizo")))["kizo"];
     expect(kizo.microgenres.map((g: { id: string }) => g.id)).not.toContain("stale");
-    expect(await db.all("SELECT view FROM artist_view")).toEqual([{ view: stale }]);
+    expect(await db.all("SELECT view FROM artists WHERE key = 'kizo'")).toEqual([{ view: stale }]);
   });
 });
 

@@ -30,7 +30,7 @@ export async function knownAll(db: Db, opts: Opts): Promise<Record<string, Known
   const col = async (sql: string, ...p: unknown[]) => (await db.all<{ k: string }>(sql, ...p)).map((r) => r.k);
   const artists = await col("SELECT key AS k FROM artists UNION SELECT key AS k FROM queue WHERE kind = 'artist' ORDER BY k");
   const videos = await col(
-    "SELECT id AS k FROM videos WHERE fetched_at >= ? UNION SELECT key AS k FROM queue WHERE kind = 'video' ORDER BY k",
+    "SELECT id AS k FROM videos WHERE fetched_at >= ? UNION SELECT j.value AS k FROM queue q, json_each(q.input) j WHERE q.kind = 'videos' ORDER BY k",
     opts.now - STALE
   );
   const channels = await col("SELECT channel_id AS k FROM channels ORDER BY k");

@@ -1,11 +1,12 @@
 /**
  * POST /api/enrich/artists (spec W4.2): known artists answer at once with the
  * view for the current taxonomy version (computed from raw facts on first
- * ask, then cached in artist_view); the rest go to the queue.
+ * ask, then cached in the artist row: view, view_version); the rest go to the queue.
  */
 import { inChunks, type Db } from "../db/db";
 import type { ArtistInput } from "../queue/process";
-import { resolveArtist, type ArtistView } from "../taxonomy/resolve";
+import type { ArtistView } from "../taxonomy/resolve";
+import { computeViews } from "../taxonomy/view";
 import { handler, isText, list, need, ok, placeholders, queueMissing, STALE } from "./common";
 import { limitFor, writeLimitFor } from "./limits";
 import type { ArtistInfo, ArtistItem, ArtistsResponse } from "./types";
@@ -22,60 +23,31 @@ function parse(raw: unknown): ArtistItem {
   return { key: o.key as string, name: o.name as string, channelIds: channelIds as string[], sampleTitles: sampleTitles as string[] };
 }
 
-export interface ArtistRow { key: string; name: string; image: string | null; fans: number | null; status: ArtistInfo["status"]; checked_at: number }
+export interface ArtistRow {
+  key: string;
+  name: string;
+  image: string | null;
+  fans: number | null;
+  status: ArtistInfo["status"];
+  checked_at: number;
+  tags: string;
+  similar: string;
+  view: string | null;
+  view_version: string | null;
+}
+export const ARTIST_COLUMNS = "key, name, image, fans, status, checked_at, tags, similar, view, view_version";
 
-/** `cache` false over the write budget: views are computed but not stored. */
+/** The view cached in the row when it is of this version, else computed; `cache` false over the write budget. */
 export async function viewsFor(db: Db, rows: ArtistRow[], version: string, cache = true): Promise<Map<string, ArtistView>> {
   const views = new Map<string, ArtistView>();
-  for (const chunk of inChunks(rows.map((r) => r.key), 99)) {
-    const got = await db.all<{ artist_key: string; view: string }>(
-      `SELECT artist_key, view FROM artist_view WHERE taxonomy_version = ? AND artist_key IN (${placeholders(chunk.length)})`,
-      version,
-      ...chunk
-    );
-    for (const g of got) views.set(g.artist_key, JSON.parse(g.view));
-  }
+  for (const r of rows) if (r.view && r.view_version === version) views.set(r.key, JSON.parse(r.view));
   const missing = rows.filter((r) => !views.has(r.key));
   if (missing.length === 0) return views;
-
-  const keys = missing.map((r) => r.key);
-  const tags = new Map<string, { source: string; tag: string; count: number }[]>();
-  const similar = new Map<string, string[]>();
-  for (const chunk of inChunks(keys, 99)) {
-    for (const t of await db.all<{ artist_key: string; source: string; tag: string; weight: number }>(
-      `SELECT artist_key, source, tag, weight FROM artist_tags WHERE artist_key IN (${placeholders(chunk.length)})`,
-      ...chunk
-    )) {
-      // stored weight is count/100 for Last.fm (task 4); resolveArtist expects the raw count
-      const count = t.source === "lastfm" ? t.weight * 100 : t.weight;
-      tags.set(t.artist_key, [...(tags.get(t.artist_key) ?? []), { source: t.source, tag: t.tag, count }]);
-    }
-    for (const s of await db.all<{ artist_key: string; similar_key: string }>(
-      `SELECT artist_key, similar_key FROM artist_similar WHERE artist_key IN (${placeholders(chunk.length)}) ORDER BY rank`,
-      ...chunk
-    )) similar.set(s.artist_key, [...(similar.get(s.artist_key) ?? []), s.similar_key]);
+  const fresh = await computeViews(db, missing);
+  for (const [k, v] of fresh) views.set(k, v);
+  if (cache) {
+    await db.batch(missing.map((r): [string, unknown[]] => ["UPDATE artists SET view = ?, view_version = ? WHERE key = ?", [JSON.stringify(fresh.get(r.key)), version, r.key]]));
   }
-  const simKeys = [...new Set([...similar.values()].flat())];
-  const simTags = new Map<string, { tag: string; count: number }[]>();
-  for (const chunk of inChunks(simKeys, 99)) {
-    for (const t of await db.all<{ artist_key: string; tag: string; weight: number }>(
-      `SELECT artist_key, tag, weight FROM artist_tags WHERE artist_key IN (${placeholders(chunk.length)})`,
-      ...chunk
-    )) simTags.set(t.artist_key, [...(simTags.get(t.artist_key) ?? []), { tag: t.tag, count: t.weight }]);
-  }
-
-  const writes: [string, unknown[]][] = [];
-  for (const r of missing) {
-    const view = resolveArtist({
-      key: r.key,
-      name: r.name,
-      tags: tags.get(r.key) ?? [],
-      similar: (similar.get(r.key) ?? []).map((k) => ({ tags: simTags.get(k) ?? [] })).filter((s) => s.tags.length > 0),
-    });
-    views.set(r.key, view);
-    writes.push(["INSERT OR REPLACE INTO artist_view (artist_key, taxonomy_version, view) VALUES (?, ?, ?)", [r.key, version, JSON.stringify(view)]]);
-  }
-  if (cache) await db.batch(writes);
   return views;
 }
 
@@ -91,7 +63,7 @@ export const artists = handler(async (db, body, opts) => {
   const byKey = new Map(items.map((i) => [i.key, i]));
   const rows: ArtistRow[] = [];
   for (const chunk of inChunks([...byKey.keys()], 99)) {
-    rows.push(...(await db.all<ArtistRow>(`SELECT key, name, image, fans, status, checked_at FROM artists WHERE key IN (${placeholders(chunk.length)})`, ...chunk)));
+    rows.push(...(await db.all<ArtistRow>(`SELECT ${ARTIST_COLUMNS} FROM artists WHERE key IN (${placeholders(chunk.length)})`, ...chunk)));
   }
   // a not-found older than 30 days gets one more look (sources learn new artists)
   const fresh = rows.filter((r) => !(r.status === "not-found" && r.checked_at < opts.now - STALE));

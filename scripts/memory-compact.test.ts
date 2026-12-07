@@ -19,10 +19,12 @@ const col = async (db: T, sql: string) => (await db.all<{ k: string }>(sql)).map
 const count = async (db: T, table: string) => (await db.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))[0].n;
 
 async function kizo(db: T, checkedAt = NOW - DAY) {
-  await db.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('kizo', 'Kizo', 'ok', ?)", checkedAt);
-  await db.run("INSERT INTO artist_tags VALUES ('kizo', 'lastfm', 'trap', 0.8)");
-  await db.run("INSERT INTO artist_similar VALUES ('kizo', 0, 'bedoes', 'Bedoes')");
-  await db.run("INSERT INTO artist_view VALUES ('kizo', 'v1', '{}')");
+  await db.run(
+    "INSERT INTO artists (key, name, status, checked_at, tags, similar, view, view_version) VALUES ('kizo', 'Kizo', 'ok', ?, ?, ?, '{}', 'v1')",
+    checkedAt,
+    JSON.stringify([["lastfm", "trap", 0.8]]),
+    JSON.stringify([["bedoes", "Bedoes"]])
+  );
   await db.run("INSERT INTO channels VALUES ('UCkizo', 'kizo')");
 }
 
@@ -36,12 +38,12 @@ describe("compact", () => {
     const r = await compact(remote, local, { ...opts(remote), reserve: NO_RESERVE });
     expect(r.moved).toEqual({ artists: 1, tracks: 1, videos: 1, channels: 1 });
     expect(await col(local, "SELECT key AS k FROM artists")).toEqual(["kizo"]);
-    expect(await col(local, "SELECT tag AS k FROM artist_tags")).toEqual(["trap"]);
-    expect(await col(local, "SELECT similar_key AS k FROM artist_similar")).toEqual(["bedoes"]);
+    expect(await col(local, "SELECT j.value ->> 1 AS k FROM artists, json_each(artists.tags) j")).toEqual(["trap"]);
+    expect(await col(local, "SELECT j.value ->> 0 AS k FROM artists, json_each(artists.similar) j")).toEqual(["bedoes"]);
     expect(await col(local, "SELECT channel_id AS k FROM channels")).toEqual(["UCkizo"]);
     expect(await col(local, "SELECT title AS k FROM tracks")).toEqual(["Hot"]);
     expect(await col(local, "SELECT id AS k FROM videos")).toEqual(["v0000000001"]);
-    for (const t of ["artists", "artist_tags", "artist_similar", "artist_view", "channels", "tracks", "videos"]) expect(await count(remote, t), t).toBe(0);
+    for (const t of ["artists", "channels", "tracks", "videos"]) expect(await count(remote, t), t).toBe(0);
     expect(await remote.all("SELECT metric FROM usage WHERE metric = 'compacted'")).toEqual([{ metric: "compacted" }]);
   });
 
@@ -53,10 +55,10 @@ describe("compact", () => {
     await remote.run("INSERT INTO usage VALUES ('2026-12-07', 'd1_rows_written', 100), ('2026-12-07', 'd1_rows_read', 1000), ('2026-12-07', 'compacted', 1)");
     await compact(remote, local, { ...opts(remote), reserve: NO_RESERVE, writtenToday: 100 });
     const u = Object.fromEntries((await remote.all<{ metric: string; value: number }>("SELECT metric, value FROM usage WHERE day = '2026-12-07'")).map((r) => [r.metric, r.value]));
-    // artist + tag + similar + view + channel + track = 6 rows, the compacted mark and the two usage rows: 9 rows, 2 writes each
-    expect(u.d1_rows_written).toBe(100 + 18);
-    // the export read every row: 6 data rows and 3 usage rows
-    expect(u.d1_rows_read).toBe(1000 + 9);
+    // artist + channel + track = 3 rows (tags, similar and view live in the artist row), the compacted mark and the two usage rows: 6 rows, 2 writes each
+    expect(u.d1_rows_written).toBe(100 + 12);
+    // the export read every row: 3 data rows and 3 usage rows
+    expect(u.d1_rows_read).toBe(1000 + 6);
     expect(u.compacted).toBe(2);
   });
 
@@ -69,7 +71,6 @@ describe("compact", () => {
     expect(await count(local, "artists")).toBe(0);
     expect(await count(local, "tracks")).toBe(0);
     expect(await count(remote, "artists")).toBe(1);
-    expect(await count(remote, "artist_tags")).toBe(1);
     expect(await count(remote, "tracks")).toBe(1);
   });
 
@@ -81,7 +82,6 @@ describe("compact", () => {
     await compact(remote, local, { ...opts(remote), reserve: NO_RESERVE });
     expect(await count(local, "artists")).toBe(0);
     expect(await count(remote, "artists")).toBe(1);
-    expect(await count(remote, "artist_tags")).toBe(1);
   });
 
   it("touches nothing in D1 when the deploy fails, and a second run finishes without duplicates", async () => {
@@ -90,26 +90,21 @@ describe("compact", () => {
     await kizo(remote);
     await expect(compact(remote, local, { ...opts(remote), reserve: NO_RESERVE, deploy: async () => { throw new Error("deploy failed"); } })).rejects.toThrow("deploy failed");
     expect(await count(remote, "artists")).toBe(1);
-    expect(await count(remote, "artist_tags")).toBe(1);
     expect(await count(remote, "usage")).toBe(0);
     await compact(remote, local, { ...opts(remote), reserve: NO_RESERVE });
     expect(await count(remote, "artists")).toBe(0);
     expect(await count(local, "artists")).toBe(1);
-    expect(await count(local, "artist_tags")).toBe(1);
-    expect(await count(local, "artist_similar")).toBe(1);
     expect(await count(local, "channels")).toBe(1);
   });
 
   it("replaces the tags of an artist already in the local memory and drops its cached view", async () => {
     const remote = sqliteDb();
     const local = sqliteDb();
-    await local.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('kizo', 'Kizo', 'ok', ?)", NOW - 30 * DAY);
-    await local.run("INSERT INTO artist_tags VALUES ('kizo', 'lastfm', 'old tag', 1)");
-    await local.run("INSERT INTO artist_view VALUES ('kizo', 'v1', '{}')");
+    await local.run("INSERT INTO artists (key, name, status, checked_at, tags, view, view_version) VALUES ('kizo', 'Kizo', 'ok', ?, ?, '{\"old\":1}', 'v0')", NOW - 30 * DAY, JSON.stringify([["lastfm", "old tag", 1]]));
     await kizo(remote);
     await compact(remote, local, { ...opts(remote), reserve: NO_RESERVE });
-    expect(await col(local, "SELECT tag AS k FROM artist_tags")).toEqual(["trap"]);
-    expect(await count(local, "artist_view")).toBe(0);
+    expect(await col(local, "SELECT j.value ->> 1 AS k FROM artists, json_each(artists.tags) j")).toEqual(["trap"]);
+    expect(await col(local, "SELECT view AS k FROM artists")).not.toContain('{"old":1}');
     expect((await local.all<{ checked_at: number }>("SELECT checked_at FROM artists"))[0].checked_at).toBe(NOW - DAY);
   });
 
@@ -194,7 +189,6 @@ describe("deleteSql", () => {
     const db = sqliteDb();
     const long = "x".repeat(200);
     await db.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('rock''n''roll', 'R', 'ok', 1), (?, 'L', 'ok', 1), ('keep', 'K', 'ok', 1)", long);
-    await db.run("INSERT INTO artist_tags VALUES ('rock''n''roll', 'lastfm', 't', 1)");
     await db.run("INSERT INTO tracks (artist_key, title_key, title, status, checked_at) VALUES ('rock''n''roll', 'it''s', 'T', 'ok', 1)");
     const many = Array.from({ length: 300 }, (_, i) => `${long}${i}'`);
     await db.run("INSERT INTO channels VALUES ('UC''rock', 'rock''n''roll'), ('UCkeep', 'keep')");
@@ -206,7 +200,6 @@ describe("deleteSql", () => {
     expect(stmts.filter((s) => s.startsWith("DELETE FROM artists ")).length).toBe(Math.ceil(302 / 90));
     db.exec(stmts.join(";\n"));
     expect(await col(db, "SELECT key AS k FROM artists")).toEqual(["keep"]);
-    expect(await count(db, "artist_tags")).toBe(0);
     expect(await count(db, "tracks")).toBe(0);
     expect(await col(db, "SELECT channel_id AS k FROM channels")).toEqual(["UCkeep"]);
   });

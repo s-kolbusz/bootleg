@@ -44,14 +44,14 @@ describe("POST /api/enrich/artists", () => {
     expect(await queueSize(db)).toBe(25);
   });
 
-  it("caches one view per taxonomy version and ignores views of other versions", async () => {
+  it("caches the view in the artist's row and ignores a view of another taxonomy version", async () => {
     const db = sqliteDb();
     await seedArtists(db, 1);
-    await db.run("INSERT INTO artist_view VALUES ('artist 0', 'v1', ?)", JSON.stringify({ microgenres: [{ id: "stale", pl: "x", en: "x", weight: 1 }], scene: null, city: null, approximate: false }));
+    await db.run("UPDATE artists SET view = ?, view_version = 'v1'", JSON.stringify({ microgenres: [{ id: "stale", pl: "x", en: "x", weight: 1 }], scene: null, city: null, approximate: false }));
     const r = await artists(db, { items: [item(0)] }, { ...opts, version: "v2" });
     const done = (r.body as { done: { microgenres: { id: string }[] }[] }).done;
     expect(done[0].microgenres.map((m) => m.id)).not.toContain("stale");
-    expect(await db.all("SELECT taxonomy_version FROM artist_view ORDER BY taxonomy_version")).toEqual([{ taxonomy_version: "v1" }, { taxonomy_version: "v2" }]);
+    expect(await db.all("SELECT view_version FROM artists")).toEqual([{ view_version: "v2" }]);
   });
 
   it("uses the shared genre tables for a known artist", async () => {
@@ -169,7 +169,10 @@ describe("POST /api/enrich/videos", () => {
     const res = r.body as { durations: Record<string, unknown>; pending: string[] };
     expect(res.durations).toEqual({ [id(1)]: { sec: 200, source: "youtube" } });
     expect(res.pending.sort()).toEqual([id(2), id(3)]);
-    expect(await queued(db)).toBe(2);
+    // one queue row holds up to 50 ids (schema 0002)
+    expect(await db.all("SELECT kind, input FROM queue")).toEqual([{ kind: "videos", input: JSON.stringify([id(2), id(3)]) }]);
+    await videos(db, { ids: [id(3), id(4)] }, opts);
+    expect(await db.all("SELECT input FROM queue ORDER BY input")).toEqual([{ input: JSON.stringify([id(2), id(3)]) }, { input: JSON.stringify([id(4)]) }]);
   });
 
   it("reports the YouTube limit with Pacific midnight, keeping known lengths", async () => {
@@ -194,10 +197,10 @@ describe("GET /api/enrich/known", () => {
   it("lists keys and ids only, never genres, cities or photos", async () => {
     const db = sqliteDb();
     await seedArtists(db, 2);
-    await db.run("INSERT INTO artist_view VALUES ('artist 0', 'v1', '{\"city\":\"warsaw\"}')");
+    await db.run("UPDATE artists SET view = '{\"city\":\"warsaw\"}', view_version = 'v1' WHERE key = 'artist 0'");
     await db.run("INSERT INTO channels VALUES ('UCx', 'artist 0')");
     await db.run("INSERT INTO videos VALUES ('vid00000001', 200, ?)", NOW);
-    await db.run("INSERT INTO queue (kind, key, input, next_try) VALUES ('artist', 'queued one', '{}', 0), ('video', 'vid00000002', '{}', 0), ('track', 'kizo|cold', '{}', 0)");
+    await db.run("INSERT INTO queue (kind, key, input, next_try) VALUES ('artist', 'queued one', '{}', 0), ('videos', 'b1', '[\"vid00000002\"]', 0), ('track', 'kizo|cold', '{}', 0)");
     await db.run("INSERT INTO tracks (artist_key, title_key, title, status, checked_at) VALUES ('kizo', 'hot', 'Hot', 'ok', 0)");
     const r = await known(db, null, opts);
     expect(r.body).toEqual({
@@ -257,7 +260,7 @@ describe("write budget", () => {
     expect(res.pending).toEqual(["artist 1"]);
     expect(res.limit).toEqual({ kind: "cloudflare", resetsAt: new Date(nextUtcMidnight(NOW)).toISOString() });
     expect(await queued(db)).toBe(0);
-    expect(await db.all("SELECT * FROM artist_view")).toEqual([]);
+    expect(await db.all("SELECT key FROM artists WHERE view IS NOT NULL")).toEqual([]);
     const v = await videos(db, { ids: ["vid00000009"] }, opts);
     expect((v.body as { limit: unknown }).limit).toMatchObject({ kind: "cloudflare" });
     expect(await queued(db)).toBe(0);

@@ -7,7 +7,7 @@ describe("sqliteDb", () => {
     const db = sqliteDb();
     const rows = await db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name");
     expect(rows.map((r) => r.name)).toEqual(
-      ["artist_similar", "artist_tags", "artist_view", "artists", "channels", "queue", "tracks", "usage", "videos"].sort()
+      ["artists", "channels", "queue", "tracks", "usage", "videos"].sort()
     );
   });
   it("counts rows read", async () => {

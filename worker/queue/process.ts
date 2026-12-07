@@ -17,9 +17,11 @@ import { mbArtist } from "../sources/musicbrainz";
 import { wdGenres } from "../sources/wikidata";
 import { ytDurations } from "../sources/youtube";
 import { TAXONOMY_VERSION } from "../taxonomy/data";
+import { computeViews, sortTags, type Similar, type Tag } from "../taxonomy/view";
 
 /** "mb": MusicBrainz and Wikidata asked again for an artist already stored, after MusicBrainz said 503. */
-export type QueueKind = "artist" | "track" | "video" | "mb";
+/** "videos": up to 50 video ids in one row (input = the list), keyed by the SHA-1 of the sorted ids. */
+export type QueueKind = "artist" | "track" | "videos" | "mb";
 export interface ArtistInput { name: string; channelIds: string[]; sampleTitles: string[] }
 export interface TrackInput { artistKey: string; artistName: string; title: string }
 export interface QueueItem { kind: QueueKind; key: string; input: unknown }
@@ -143,7 +145,7 @@ export async function queueSize(db: Db): Promise<number> {
 export async function enqueue(db: Db, items: QueueItem[], now = Date.now(), at = now): Promise<number> {
   const fresh = new Map<string, QueueItem>();
   for (const it of items) fresh.set(`${it.kind}\u0000${it.key}`, it);
-  for (const kind of ["artist", "track", "video", "mb"] as const) {
+  for (const kind of ["artist", "track", "videos", "mb"] as const) {
     const keys = [...fresh.values()].filter((i) => i.kind === kind).map((i) => i.key);
     for (const chunk of inChunks(keys, 99)) {
       const rows = await db.all<{ key: string }>(`SELECT key FROM queue WHERE kind = ? AND key IN (${chunk.map(() => "?").join(",")})`, kind, ...chunk);
@@ -176,7 +178,7 @@ export async function queueWritePaused(db: Db, now: number): Promise<boolean> {
 export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, now = Date.now()): Promise<"done" | "idle" | "limit"> {
   if (await queueWritePaused(db, now)) return "limit";
   // a paused MusicBrainz must not burn the follow-ups' tries
-  const list = ["artist", "track", ...(env.YOUTUBE_API_KEY ? ["video"] : []), ...(pacer.paused("musicbrainz") ? [] : ["mb"])];
+  const list = ["artist", "track", ...(env.YOUTUBE_API_KEY ? ["videos"] : []), ...(pacer.paused("musicbrainz") ? [] : ["mb"])];
   // one due item per kind through the primary key (kind, key): D1 bills every row a query
   // touches, and a scan or sort of a 47 000-item queue per pick would burn the day's reads
   let row: (Row & { next_try: number }) | undefined;
@@ -186,7 +188,7 @@ export async function processOne(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, 
   }
   if (!row) return "idle";
   try {
-    if (row.kind === "video") return await processVideos(db, f, env.YOUTUBE_API_KEY!, now);
+    if (row.kind === "videos") return await processVideos(db, f, env.YOUTUBE_API_KEY!, row, now);
     if (row.kind === "artist") await processArtist(db, f, env, pacer, row, now);
     else if (row.kind === "mb") await processMb(db, f, pacer, row, now);
     else await processTrack(db, f, row, now);
@@ -272,7 +274,7 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
   }
 
   const status = dz?.status ?? (mb ? "ok" : "not-found");
-  const tags: [string, string, number][] = [];
+  const tags: Tag[] = [];
   const add = (source: string, tag: string, weight: number) => {
     const c = cleanTag(tag, input.name);
     if (c && !tags.some(([s, t]) => s === source && t === c)) tags.push([source, c, weight]);
@@ -280,21 +282,16 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
   for (const t of mb?.tags ?? []) add("musicbrainz", t.tag, 1);
   for (const g of wd?.genres ?? []) add("wikidata", g.replace(/ music$/, ""), 1);
   for (const t of lf ?? []) add("lastfm", t.tag, t.count / 100);
+  const name = dz?.name ?? input.name;
+  const facts = { key: row.key, name, tags: JSON.stringify(sortTags(tags)), similar: JSON.stringify(similar.map((n): Similar => [artistKey(n), n])) };
+  // the view is computed now and stored in the same row: one written row per artist (schema 0002)
+  const view = (await computeViews(db, [facts])).get(row.key)!;
 
   const stmts: [string, unknown[]][] = [
     [
-      "INSERT OR REPLACE INTO artists (key, name, deezer_id, mb_id, image, fans, country, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [row.key, dz?.name ?? input.name, dz?.id ?? null, mb?.mbid ?? null, dz?.image ?? null, dz?.fans ?? null, mb?.country ?? null, status, now],
+      "INSERT OR REPLACE INTO artists (key, name, deezer_id, mb_id, image, fans, country, status, checked_at, tags, similar, view, view_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [row.key, name, dz?.id ?? null, mb?.mbid ?? null, dz?.image ?? null, dz?.fans ?? null, mb?.country ?? null, status, now, facts.tags, facts.similar, JSON.stringify(view), TAXONOMY_VERSION],
     ],
-    ["DELETE FROM artist_tags WHERE artist_key = ?", [row.key]],
-    ...tags.map(([s, t, w]): [string, unknown[]] => ["INSERT INTO artist_tags (artist_key, source, tag, weight) VALUES (?, ?, ?, ?)", [row.key, s, t, w]]),
-    ["DELETE FROM artist_similar WHERE artist_key = ?", [row.key]],
-    // the answer cache was built from the old facts
-    ["DELETE FROM artist_view WHERE artist_key = ?", [row.key]],
-    ...similar.map((name, i): [string, unknown[]] => [
-      "INSERT INTO artist_similar (artist_key, rank, similar_key, similar_name) VALUES (?, ?, ?, ?)",
-      [row.key, i, artistKey(name), name],
-    ]),
     ...Object.entries(dz?.tracks ?? {}).map(([title, t]): [string, unknown[]] => [
       "INSERT OR REPLACE INTO tracks (artist_key, title_key, title, album, cover, duration_sec, release_year, guests, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ok', ?)",
       [row.key, trackTitleKey(title), title, t.album, t.cover, t.durationSec, t.releaseYear, JSON.stringify(t.guests), now],
@@ -314,23 +311,32 @@ async function processMb(db: Db, f: Fetch, pacer: Pacer, row: Row, now: number):
   const mb = await mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles);
   if (!mb) return;
   const wd = await wdGenres(f, mb.mbid);
-  const tags = new Map<string, [string, string]>();
+  const fresh: Tag[] = [];
   for (const t of mb.tags) {
     const c = cleanTag(t.tag, input.name);
-    if (c) tags.set(`musicbrainz\u0000${c}`, ["musicbrainz", c]);
+    if (c && !fresh.some(([s, x]) => s === "musicbrainz" && x === c)) fresh.push(["musicbrainz", c, 1]);
   }
   for (const g of wd?.genres ?? []) {
     const c = cleanTag(g.replace(/ music$/, ""), input.name);
-    if (c) tags.set(`wikidata\u0000${c}`, ["wikidata", c]);
+    if (c && !fresh.some(([s, x]) => s === "wikidata" && x === c)) fresh.push(["wikidata", c, 1]);
   }
-  await db.batch([
-    // checked_at moves: a compaction that copied the row before this answer leaves it in D1 for the next one
-    ["UPDATE artists SET mb_id = ?, country = ?, status = CASE WHEN status = 'not-found' THEN 'ok' ELSE status END, checked_at = ? WHERE key = ?", [mb.mbid, mb.country, now, row.key]],
-    ["DELETE FROM artist_tags WHERE artist_key = ? AND source IN ('musicbrainz', 'wikidata')", [row.key]],
-    ...[...tags.values()].map(([s, t]): [string, unknown[]] => ["INSERT OR IGNORE INTO artist_tags (artist_key, source, tag, weight) VALUES (?, ?, ?, 1)", [row.key, s, t]]),
-    // the answer cache was built without these tags
-    ["DELETE FROM artist_view WHERE artist_key = ?", [row.key]],
-  ]);
+  const [cur] = await db.all<{ name: string; tags: string; similar: string }>("SELECT name, tags, similar FROM artists WHERE key = ?", row.key);
+  if (!cur) return;
+  const kept = (JSON.parse(cur.tags) as Tag[]).filter(([s]) => s !== "musicbrainz" && s !== "wikidata");
+  const tags = JSON.stringify(sortTags([...kept, ...fresh]));
+  // the cached view was built without these tags
+  const view = (await computeViews(db, [{ key: row.key, name: cur.name, tags, similar: cur.similar }])).get(row.key)!;
+  // checked_at moves: a compaction that copied the row before this answer leaves it in D1 for the next one
+  await db.run(
+    "UPDATE artists SET mb_id = ?, country = ?, status = CASE WHEN status = 'not-found' THEN 'ok' ELSE status END, checked_at = ?, tags = ?, view = ?, view_version = ? WHERE key = ?",
+    mb.mbid,
+    mb.country,
+    now,
+    tags,
+    JSON.stringify(view),
+    TAXONOMY_VERSION,
+    row.key
+  );
 }
 
 async function processTrack(db: Db, f: Fetch, row: Row, now: number): Promise<void> {
@@ -351,28 +357,41 @@ async function processTrack(db: Db, f: Fetch, row: Row, now: number): Promise<vo
   );
 }
 
-async function processVideos(db: Db, f: Fetch, key: string, now: number): Promise<"done" | "limit"> {
-  const rows = await db.all<{ key: string }>("SELECT key FROM queue WHERE kind = 'video' AND next_try <= ? LIMIT 50", now);
-  const ids = rows.map((r) => r.key);
+async function processVideos(db: Db, f: Fetch, key: string, row: Row, now: number): Promise<"done" | "limit"> {
+  const ids = JSON.parse(row.input) as string[];
   let found: Record<string, number>;
   try {
     found = await ytDurations(f, key, ids);
   } catch (e) {
     if (!(e instanceof QuotaError)) throw e;
-    const next = nextPacificMidnight(now);
-    await db.batch([
-      ...ids.map((id): [string, unknown[]] => ["UPDATE queue SET next_try = ? WHERE kind = 'video' AND key = ?", [next, id]]),
-    ]);
+    await db.run("UPDATE queue SET next_try = ? WHERE kind = 'videos' AND key = ?", nextPacificMidnight(now), row.key);
     await db.run("INSERT OR IGNORE INTO usage (day, metric, value) VALUES (?, 'youtube_limit', 1)", pacificDay(now));
     return "limit";
   }
   await bumpUsage(db, pacificDay(now), "youtube_units");
   // a video YouTube does not return (deleted, private) is stored as 0: known, without a length
-  await db.batch([
-    ...ids.map((id): [string, unknown[]] => ["INSERT OR REPLACE INTO videos (id, duration_sec, fetched_at) VALUES (?, ?, ?)", [id, found[id] ?? 0, now]]),
-  ]);
-  await dequeue(db, "video", ids);
+  await db.batch(ids.map((id): [string, unknown[]] => ["INSERT OR REPLACE INTO videos (id, duration_sec, fetched_at) VALUES (?, ?, ?)", [id, found[id] ?? 0, now]]));
+  await dequeue(db, "videos", [row.key]);
   return "done";
+}
+
+/** Queue rows for video ids: 50 to a row, keyed by the SHA-1 of the sorted ids; ids already queued are skipped. */
+export async function videoBatches(db: Db, ids: string[]): Promise<QueueItem[]> {
+  const queued = new Set<string>();
+  for (const chunk of inChunks(ids, 99)) {
+    const rows = await db.all<{ id: string }>(
+      `SELECT j.value AS id FROM queue q, json_each(q.input) j WHERE q.kind = 'videos' AND j.value IN (${chunk.map(() => "?").join(",")})`,
+      ...chunk
+    );
+    for (const r of rows) queued.add(r.id);
+  }
+  const todo = [...new Set(ids)].filter((id) => !queued.has(id)).sort();
+  const out: QueueItem[] = [];
+  for (const batch of inChunks(todo, 50)) {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(batch.join(","))));
+    out.push({ kind: "videos", key: [...h].map((b) => b.toString(16).padStart(2, "0")).join(""), input: batch });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- daily cleanup
@@ -383,8 +402,6 @@ async function processVideos(db: Db, f: Fetch, key: string, now: number): Promis
  */
 export async function cleanup(db: Db, now: number, log: (line: string) => void = console.log): Promise<void> {
   await db.run("DELETE FROM videos WHERE fetched_at < ?", now - 30 * DAY);
-  // views of older genre tables are never asked for again
-  await db.run("DELETE FROM artist_view WHERE taxonomy_version != ?", TAXONOMY_VERSION);
   // a not-found older than 30 days is asked again anyway; until then the row only takes space
   await db.run("DELETE FROM artists WHERE status = 'not-found' AND checked_at < ?", now - STALE_NOT_FOUND);
   await db.run("DELETE FROM tracks WHERE status = 'not-found' AND checked_at < ?", now - STALE_NOT_FOUND);

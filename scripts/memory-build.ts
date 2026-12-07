@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { viewsFor, type ArtistRow } from "../worker/api/artists";
+import { ARTIST_COLUMNS, viewsFor, type ArtistRow } from "../worker/api/artists";
 import type { Db } from "../worker/db/db";
 import { TAXONOMY_VERSION } from "../worker/taxonomy/data";
 import { sqliteDb } from "../worker/test/sqlite";
@@ -44,16 +44,9 @@ async function build(db: ExecDb, outDir: string, now: number): Promise<BuildRepo
   const parts: Record<Kind, Record<string, unknown>[]> = { a: [], t: [], v: [] };
   for (const k of KINDS) for (let i = 0; i < PARTS; i++) parts[k].push({});
 
-  const artists = await db.all<ArtistRow>("SELECT key, name, image, fans, status, checked_at FROM artists ORDER BY key");
-  // views from the raw facts of today: cached views may predate new tags, so they are hidden and the change rolled back
-  db.exec("BEGIN");
-  let views;
-  try {
-    db.exec("DELETE FROM artist_view");
-    views = await viewsFor(db, artists, TAXONOMY_VERSION, false);
-  } finally {
-    db.exec("ROLLBACK");
-  }
+  const artists = await db.all<ArtistRow>(`SELECT ${ARTIST_COLUMNS} FROM artists ORDER BY key`);
+  // views from the raw facts of today: a cached view may predate new tags or another taxonomy version
+  const views = await viewsFor(db, artists.map((r) => ({ ...r, view: null })), TAXONOMY_VERSION, false);
   for (const r of artists) {
     const a: SnapArtist = { name: r.name, image: r.image, fans: r.fans, ...views.get(r.key)!, status: r.status, checkedAt: weekFloor(r.checked_at) };
     parts.a[await partOf(r.key)][r.key] = a;

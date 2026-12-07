@@ -3,7 +3,8 @@ import { sqliteDb } from "../test/sqlite";
 import { TAXONOMY_VERSION } from "../taxonomy/data";
 import { deezerArtistSearch, deezerTrackDetail, deezerTrackSearch, fakeFetch, type Route } from "../sources/__fixtures__/fake";
 import { utcDay } from "./process";
-import { cleanup, enqueue, kickAlarmAt, nextPacificMidnight, Pacer, processOne, queueSize } from "./process";
+import { videos } from "../api/videos";
+import { cleanup, enqueue, kickAlarmAt, nextPacificMidnight, Pacer, processOne, queueSize, videoBatches } from "./process";
 
 const NOW = Date.parse("2026-12-06T20:00:00Z");
 
@@ -44,20 +45,21 @@ describe("processOne: artist", () => {
     expect(await db.all("SELECT key, deezer_id, mb_id, status, country FROM artists")).toEqual([
       { key: "kizo", deezer_id: 5, mb_id: "mb-5", status: "ok", country: "PL" },
     ]);
-    const sources = (await db.all<{ source: string }>("SELECT DISTINCT source FROM artist_tags ORDER BY source")).map((r) => r.source);
-    expect(sources).toEqual(["lastfm", "musicbrainz", "wikidata"]);
-    expect(await db.all("SELECT similar_key FROM artist_similar ORDER BY rank")).toEqual([{ similar_key: "bedoes 2115" }, { similar_key: "szpaku" }]);
+    const [a] = await db.all<{ tags: string; similar: string; view_version: string }>("SELECT tags, similar, view_version FROM artists");
+    expect([...new Set((JSON.parse(a.tags) as string[][]).map((t) => t[0]))]).toEqual(["lastfm", "musicbrainz", "wikidata"]);
+    expect((JSON.parse(a.similar) as string[][]).map((x) => x[0])).toEqual(["bedoes 2115", "szpaku"]);
+    expect(a.view_version).toBe(TAXONOMY_VERSION);
     expect(await db.all("SELECT channel_id, artist_key FROM channels")).toEqual([{ channel_id: "UCkizo", artist_key: "kizo" }]);
     expect((await db.all("SELECT title_key, release_year FROM tracks"))).toEqual([{ title_key: "hot", release_year: 2021 }]);
     expect(await db.all("SELECT * FROM queue")).toEqual([]);
   });
-  it("drops the cached view of a re-checked artist so the next answer uses the new facts", async () => {
+  it("replaces the cached view of a re-checked artist so the next answer uses the new facts", async () => {
     const db = sqliteDb();
     const c = clock();
-    await db.run("INSERT INTO artist_view VALUES ('kizo', 'v1', '{}')");
+    await db.run("INSERT INTO artists (key, name, status, checked_at, view, view_version) VALUES ('kizo', 'Kizo', 'ok', 0, '{\"stale\":1}', ?)", TAXONOMY_VERSION);
     await enqueue(db, [kizo], NOW);
     await processOne(db, fakeFetch(artistRoutes), ENV, new Pacer(c.now, c.sleep), NOW);
-    expect(await db.all("SELECT * FROM artist_view")).toEqual([]);
+    expect((await db.all<{ view: string }>("SELECT view FROM artists"))[0].view).not.toContain("stale");
   });
   it("makes no Last.fm call without a key", async () => {
     const db = sqliteDb();
@@ -122,13 +124,13 @@ describe("processOne: MusicBrainz throttled (503 per shared IP)", () => {
     const c = clock();
     await enqueue(db, [kizo], NOW);
     await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
-    await db.run("INSERT INTO artist_view VALUES ('kizo', 'v1', '{}')");
+    await db.run("UPDATE artists SET view = '{\"stale\":1}'");
     await db.run("UPDATE queue SET next_try = ?", NOW);
     expect(await processOne(db, fakeFetch(artistRoutes), ENV, new Pacer(c.now, c.sleep), NOW + 3_600_000)).toBe("done");
     expect(await db.all("SELECT mb_id, country, status FROM artists")).toEqual([{ mb_id: "mb-5", country: "PL", status: "ok" }]);
-    const sources = (await db.all<{ source: string }>("SELECT DISTINCT source FROM artist_tags ORDER BY source")).map((r) => r.source);
-    expect(sources).toEqual(["lastfm", "musicbrainz", "wikidata"]);
-    expect(await db.all("SELECT * FROM artist_view")).toEqual([]);
+    const [a] = await db.all<{ tags: string; view: string }>("SELECT tags, view FROM artists");
+    expect([...new Set((JSON.parse(a.tags) as string[][]).map((t) => t[0]))]).toEqual(["lastfm", "musicbrainz", "wikidata"]);
+    expect(a.view).not.toContain("stale");
     expect(await db.all("SELECT * FROM queue")).toEqual([]);
   });
 
@@ -189,7 +191,8 @@ describe("processOne: videos", () => {
       "youtube/v3/videos",
       { items: ids.map((id) => ({ id, contentDetails: { duration: "PT3M" } })) },
     ]]);
-    await enqueue(db, ids.map((id) => ({ kind: "video" as const, key: id, input: {} })), NOW);
+    await enqueue(db, await videoBatches(db, ids), NOW);
+    expect((await db.all("SELECT * FROM queue")).length).toBe(3);
     for (let i = 0; i < 3; i++) await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW);
     expect(f.calls.length).toBe(3);
     expect(await db.all("SELECT day, value FROM usage WHERE metric = 'youtube_units'")).toEqual([{ day: "2026-12-06", value: 3 }]);
@@ -199,15 +202,45 @@ describe("processOne: videos", () => {
     const db = sqliteDb();
     const c = clock();
     const f = fakeFetch([["youtube/v3/videos", { error: { errors: [{ reason: "quotaExceeded" }] } }, 403]]);
-    await enqueue(db, ids.slice(0, 2).map((id) => ({ kind: "video" as const, key: id, input: {} })), NOW);
+    await enqueue(db, await videoBatches(db, ids.slice(0, 2)), NOW);
     expect(await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW)).toBe("limit");
     const next = Date.parse("2026-12-07T08:00:00Z");
-    expect(await db.all("SELECT next_try FROM queue")).toEqual([{ next_try: next }, { next_try: next }]);
+    expect(await db.all("SELECT next_try, input FROM queue")).toEqual([{ next_try: next, input: JSON.stringify(ids.slice(0, 2)) }]);
     expect(nextPacificMidnight(NOW)).toBe(next);
   });
   it("is idle with an empty queue", async () => {
     const c = clock();
     expect(await processOne(sqliteDb(), fakeFetch([]), ENV, new Pacer(c.now, c.sleep), NOW)).toBe("idle");
+  });
+});
+
+describe("rows written per item (schema 0002)", () => {
+  it("processing an artist with 4 tags and 10 similar artists changes at most 5 rows", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const ten = Array.from({ length: 10 }, (_, i) => ({ name: `Similar ${i}` }));
+    const routes: Route[] = artistRoutes.map((r): Route => (r[0] === "/related" ? ["/related", { data: ten }] : r));
+    routes.unshift(["artist.gettoptags", { toptags: { "@attr": { artist: "Kizo" }, tag: [{ name: "Polish Trap", count: 80 }, { name: "Polish Hip Hop", count: 60 }] } }]);
+    await enqueue(db, [{ ...kizo, input: { ...kizo.input, channelIds: [] } }], NOW);
+    const before = db.rowsWritten();
+    expect(await processOne(db, fakeFetch(routes), ENV, new Pacer(c.now, c.sleep), NOW)).toBe("done");
+    const [a] = await db.all<{ tags: string; similar: string }>("SELECT tags, similar FROM artists");
+    expect(JSON.parse(a.tags).length).toBe(4);
+    expect(JSON.parse(a.similar).length).toBe(10);
+    expect(db.rowsWritten() - before).toBeLessThanOrEqual(5);
+  });
+
+  it("storing 50 queued videos changes at most 55 rows", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const ids = Array.from({ length: 50 }, (_, i) => `w${String(i).padStart(10, "0")}`);
+    await videos(db, { ids }, { now: NOW, admin: true });
+    const f = fakeFetch([["youtube/v3/videos", { items: ids.map((id) => ({ id, contentDetails: { duration: "PT3M" } })) }]]);
+    const before = db.rowsWritten();
+    expect(await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW)).toBe("done");
+    expect((await db.all("SELECT * FROM videos")).length).toBe(50);
+    expect(await db.all("SELECT * FROM queue")).toEqual([]);
+    expect(db.rowsWritten() - before).toBeLessThanOrEqual(55);
   });
 });
 
@@ -218,7 +251,7 @@ describe("processOne: queue reads", () => {
     const db = sqliteDb();
     const c = clock();
     const items = Array.from({ length: 200 }, (_, i) => [
-      { kind: "video" as const, key: `v${String(i).padStart(10, "0")}`, input: {} },
+      { kind: "videos" as const, key: `b${i}`, input: [`v${String(i).padStart(10, "0")}`] },
       { kind: "track" as const, key: `a${i}|t`, input: { artistKey: `a${i}`, artistName: `A${i}`, title: "t" } },
     ]).flat();
     await enqueue(db, items, NOW);
@@ -243,7 +276,7 @@ describe("enqueue", () => {
     const db = sqliteDb();
     const c = clock();
     expect(await enqueue(db, [kizo, kizo], NOW)).toBe(1);
-    expect(await enqueue(db, [kizo, { kind: "video", key: "v0000000001", input: {} }], NOW)).toBe(1);
+    expect(await enqueue(db, [kizo, { kind: "videos", key: "b1", input: ["v0000000001"] }], NOW)).toBe(1);
     expect(await queueSize(db)).toBe(2);
     await processOne(db, fakeFetch(artistRoutes), {}, new Pacer(c.now, c.sleep), NOW);
     expect(await queueSize(db)).toBe(1);
@@ -265,14 +298,12 @@ describe("write budget", () => {
 });
 
 describe("cleanup", () => {
-  it("drops views of other taxonomy versions and not-found rows older than 30 days", async () => {
+  it("drops not-found rows older than 30 days", async () => {
     const db = sqliteDb();
     const day = 86_400_000;
-    await db.run("INSERT INTO artist_view VALUES ('a', 'old', '{}'), ('a', ?, '{}')", TAXONOMY_VERSION);
     await db.run("INSERT INTO artists (key, name, status, checked_at) VALUES ('gone', 'Gone', 'not-found', ?), ('recent', 'Recent', 'not-found', ?), ('ok', 'Ok', 'ok', ?)", NOW - 31 * day, NOW - day, NOW - 400 * day);
     await db.run("INSERT INTO tracks (artist_key, title_key, title, status, checked_at) VALUES ('x', 'gone', 'Gone', 'not-found', ?)", NOW - 31 * day);
     await cleanup(db, NOW, () => {});
-    expect(await db.all("SELECT taxonomy_version FROM artist_view")).toEqual([{ taxonomy_version: TAXONOMY_VERSION }]);
     expect((await db.all<{ key: string }>("SELECT key FROM artists ORDER BY key")).map((r) => r.key)).toEqual(["ok", "recent"]);
     expect(await db.all("SELECT * FROM tracks")).toEqual([]);
   });

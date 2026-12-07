@@ -32,7 +32,7 @@ const MAX_STATEMENT_BYTES = 90_000;
 const VIDEO_MAX_AGE = 30 * DAY;
 export const RESERVE = { artists: 2000, tracks: 2000, videos: 10_000 };
 const D1_NAME = "bootleg-enrich";
-const TABLES = ["artists", "artist_tags", "artist_similar", "artist_view", "tracks", "videos", "channels", "queue", "usage"];
+const TABLES = ["artists", "tracks", "videos", "channels", "queue", "usage"];
 
 type ExecDb = Db & { exec(sql: string): void };
 export interface Counts { artists: number; tracks: number; videos: number; channels: number }
@@ -47,9 +47,10 @@ export interface CompactOpts {
   reserve?: { artists: number; tracks: number; videos: number };
 }
 
-interface ArtistRow { key: string; name: string; deezer_id: number | null; mb_id: string | null; image: string | null; fans: number | null; country: string | null; status: string; checked_at: number }
-interface TagRow { artist_key: string; source: string; tag: string; weight: number }
-interface SimilarRow { artist_key: string; rank: number; similar_key: string; similar_name: string }
+interface ArtistRow {
+  key: string; name: string; deezer_id: number | null; mb_id: string | null; image: string | null; fans: number | null; country: string | null;
+  status: string; checked_at: number; tags: string; similar: string; view: string | null; view_version: string | null;
+}
 interface TrackRow { artist_key: string; title_key: string; title: string; album: string | null; cover: string | null; duration_sec: number | null; release_year: number | null; guests: string; status: string; checked_at: number }
 interface VideoRow { id: string; duration_sec: number; fetched_at: number }
 interface ChannelRow { channel_id: string; artist_key: string }
@@ -79,15 +80,12 @@ function groups<T>(items: T[], render: (t: T) => string): string[] {
 /**
  * DELETE statements with the keys as literals (D1 allows 100 bound parameters, a
  * statement up to 100 000 bytes). A row checked again after the cutoff stays; an
- * artist's tags, similar artists, cached views and channels go only once its row is gone.
+ * artist's channels go only once its row is gone.
  */
 export function deleteSql(keys: MovedKeys, cutoff: number): string[] {
   const out: string[] = [];
   for (const list of groups(keys.artists, lit)) {
     out.push(`DELETE FROM artists WHERE key IN (${list}) AND checked_at <= ${cutoff}`);
-    for (const t of ["artist_tags", "artist_similar", "artist_view"]) {
-      out.push(`DELETE FROM ${t} WHERE artist_key IN (${list}) AND artist_key NOT IN (SELECT key FROM artists)`);
-    }
   }
   // channels by channel_id (their primary key; artist_key has no index), still only once their artist is gone
   for (const list of groups(keys.channels, lit)) {
@@ -106,12 +104,6 @@ function reserveOf(keys: string[], n: number): Set<string> {
   return new Set(keys.map((k) => [sha(k), k] as const).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).slice(0, n).map(([, k]) => k));
 }
 
-const countBy = <T>(rows: T[], key: (r: T) => string) => {
-  const m = new Map<string, number>();
-  for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1);
-  return m;
-};
-
 export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ moved: Counts; deleted: Counts; reserve: Counts }> {
   const cutoff = o.now - CUTOFF_MS;
   // the export read every row of our tables; D1 bills them like the Worker's reads
@@ -123,10 +115,6 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
     "SELECT * FROM artists WHERE checked_at <= ? AND key NOT IN (SELECT key FROM queue WHERE kind = 'mb') ORDER BY key",
     cutoff
   );
-  const moving = new Set(artists.map((a) => a.key));
-  const tags = (await remote.all<TagRow>("SELECT * FROM artist_tags")).filter((t) => moving.has(t.artist_key));
-  const similar = (await remote.all<SimilarRow>("SELECT * FROM artist_similar")).filter((s) => moving.has(s.artist_key));
-  const views = countBy(await remote.all<{ artist_key: string }>("SELECT artist_key FROM artist_view"), (v) => v.artist_key);
   const tracks = await remote.all<TrackRow>("SELECT * FROM tracks WHERE checked_at <= ? ORDER BY artist_key, title_key", cutoff);
   const videos = await remote.all<VideoRow>(
     "SELECT * FROM videos WHERE fetched_at >= ? AND fetched_at <= ? ORDER BY id",
@@ -143,20 +131,14 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
   const localArtists = new Map((await local.all<{ key: string; checked_at: number }>("SELECT key, checked_at FROM artists")).map((r) => [r.key, r.checked_at]));
   const localTracks = new Map((await local.all<{ k: string; checked_at: number }>("SELECT artist_key || char(0) || title_key AS k, checked_at FROM tracks")).map((r) => [r.k, r.checked_at]));
   const localVideos = new Map((await local.all<{ id: string; fetched_at: number }>("SELECT id, fetched_at FROM videos")).map((r) => [r.id, r.fetched_at]));
-  const tagsOf = Map.groupBy(tags, (t) => t.artist_key);
-  const similarOf = Map.groupBy(similar, (s) => s.artist_key);
   const stmts: [string, unknown[]][] = [];
   for (const a of artists) {
     if ((localArtists.get(a.key) ?? -Infinity) > a.checked_at) continue;
-    stmts.push(
-      ["INSERT OR REPLACE INTO artists (key, name, deezer_id, mb_id, image, fans, country, status, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [a.key, a.name, a.deezer_id, a.mb_id, a.image, a.fans, a.country, a.status, a.checked_at]],
-      ["DELETE FROM artist_tags WHERE artist_key = ?", [a.key]],
-      ["DELETE FROM artist_similar WHERE artist_key = ?", [a.key]],
-      // views are recomputed from the new facts by memory:build
-      ["DELETE FROM artist_view WHERE artist_key = ?", [a.key]]
-    );
-    for (const t of tagsOf.get(a.key) ?? []) stmts.push(["INSERT INTO artist_tags (artist_key, source, tag, weight) VALUES (?, ?, ?, ?)", [t.artist_key, t.source, t.tag, t.weight]]);
-    for (const s of similarOf.get(a.key) ?? []) stmts.push(["INSERT INTO artist_similar (artist_key, rank, similar_key, similar_name) VALUES (?, ?, ?, ?)", [s.artist_key, s.rank, s.similar_key, s.similar_name]]);
+    // tags, similar artists and the view travel in the row (schema 0002); memory:build recomputes views anyway
+    stmts.push([
+      "INSERT OR REPLACE INTO artists (key, name, deezer_id, mb_id, image, fans, country, status, checked_at, tags, similar, view, view_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [a.key, a.name, a.deezer_id, a.mb_id, a.image, a.fans, a.country, a.status, a.checked_at, a.tags, a.similar, a.view, a.view_version],
+    ]);
   }
   for (const t of tracks) {
     if ((localTracks.get(`${t.artist_key}\u0000${t.title_key}`) ?? -Infinity) > t.checked_at) continue;
@@ -200,7 +182,7 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
   for (const a of artists) {
     if (keepA.has(a.key)) continue;
     const ch = channelsOf.get(a.key) ?? [];
-    if (!take(ROW_COST * (1 + (tagsOf.get(a.key)?.length ?? 0) + (similarOf.get(a.key)?.length ?? 0) + (views.get(a.key) ?? 0) + ch.length))) break;
+    if (!take(ROW_COST * (1 + ch.length))) break;
     del.artists.push(a.key);
     del.channels.push(...ch.map((c) => c.channel_id));
   }

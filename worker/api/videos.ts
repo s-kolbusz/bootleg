@@ -4,6 +4,7 @@
  * did not return is stored as 0 and answered as neither known nor pending.
  */
 import { inChunks } from "../db/db";
+import { videoBatches } from "../queue/process";
 import { handler, list, need, ok, placeholders, queueMissing, STALE, VIDEO_ID } from "./common";
 import { limitFor, writeLimitFor } from "./limits";
 import type { VideosResponse } from "./types";
@@ -30,7 +31,8 @@ export const videos = handler(async (db, body, opts) => {
     }
   }
   const pending = ids.filter((id) => !seen.has(id));
-  const q = await queueMissing(db, pending.map((id) => ({ kind: "video" as const, key: id, input: {} })), opts, writeLimit);
+  // 50 ids to a queue row (schema 0002): one written row instead of 50
+  const q = await queueMissing(db, writeLimit ? pending.map((id) => ({ kind: "videos" as const, key: id, input: [id] })) : await videoBatches(db, pending), opts, writeLimit);
   const res: VideosResponse = { durations, pending, limit: limit ?? q.limit ?? null };
   if (pending.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, pending.length > 0);
