@@ -175,6 +175,20 @@ describe("POST /api/enrich/videos", () => {
     expect(await db.all("SELECT input FROM queue ORDER BY input")).toEqual([{ input: JSON.stringify([id(2), id(3)]) }, { input: JSON.stringify([id(4)]) }]);
   });
 
+  it("reads the queued video ids at most once per request, and not at all when nothing will be queued", async () => {
+    const db = sqliteDb();
+    const ids = Array.from({ length: 500 }, (_, i) => id(i));
+    await videos(db, { ids: ids.slice(0, 150) }, { ...opts, admin: true });
+    const reads = () => db.plans.filter((p) => p.includes("json_each")).length;
+    const before = reads();
+    await videos(db, { ids }, { ...opts, admin: true });
+    expect(reads() - before).toBe(1);
+    expect((await db.all("SELECT * FROM queue")).length).toBe(10);
+    const paused = reads();
+    await videos(db, { ids: [id(600)] }, { ...opts, paused: true });
+    expect(reads()).toBe(paused);
+  });
+
   it("reports the YouTube limit with Pacific midnight, keeping known lengths", async () => {
     const db = sqliteDb();
     await db.run("INSERT INTO videos VALUES (?, 200, ?)", id(1), NOW);

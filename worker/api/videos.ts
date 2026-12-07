@@ -32,7 +32,7 @@ export const videos = handler(async (db, body, opts) => {
   }
   const pending = ids.filter((id) => !seen.has(id));
   // 50 ids to a queue row (schema 0002): one written row instead of 50
-  const q = await queueMissing(db, writeLimit ? pending.map((id) => ({ kind: "videos" as const, key: id, input: [id] })) : await videoBatches(db, pending), opts, writeLimit);
+  const q = await queueMissing(db, { count: pending.length, make: () => videoBatches(db, pending) }, opts, writeLimit);
   const res: VideosResponse = { durations, pending, limit: limit ?? q.limit ?? null };
   if (pending.length > 0) res.retryAfterSec = q.retryAfterSec;
   return ok(res, q.enqueued, pending.length > 0);

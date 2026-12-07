@@ -377,14 +377,9 @@ async function processVideos(db: Db, f: Fetch, key: string, row: Row, now: numbe
 
 /** Queue rows for video ids: 50 to a row, keyed by the SHA-1 of the sorted ids; ids already queued are skipped. */
 export async function videoBatches(db: Db, ids: string[]): Promise<QueueItem[]> {
-  const queued = new Set<string>();
-  for (const chunk of inChunks(ids, 99)) {
-    const rows = await db.all<{ id: string }>(
-      `SELECT j.value AS id FROM queue q, json_each(q.input) j WHERE q.kind = 'videos' AND j.value IN (${chunk.map(() => "?").join(",")})`,
-      ...chunk
-    );
-    for (const r of rows) queued.add(r.id);
-  }
+  if (ids.length === 0) return [];
+  // one read of the queued ids per request (≈ one row per 50 queued videos), not one per chunk of the request
+  const queued = new Set((await db.all<{ id: string }>("SELECT j.value AS id FROM queue q, json_each(q.input) j WHERE q.kind = 'videos'")).map((r) => r.id));
   const todo = [...new Set(ids)].filter((id) => !queued.has(id)).sort();
   const out: QueueItem[] = [];
   for (const batch of inChunks(todo, 50)) {

@@ -58,18 +58,21 @@ export const ok = (body: unknown, enqueued = 0, wake = enqueued > 0): Result => 
  */
 export async function queueMissing(
   db: Db,
-  items: QueueItem[],
+  /** A function is called only when something will be queued (it may read the queue). */
+  itemsOrMake: QueueItem[] | { count: number; make: () => Promise<QueueItem[]> },
   opts: { now: number; admin: boolean; paused?: boolean },
   writeLimit: Limit | null = null
 ): Promise<{ enqueued: number; retryAfterSec?: number; limit?: Limit }> {
-  if (items.length === 0) return { enqueued: 0 };
+  const count = Array.isArray(itemsOrMake) ? itemsOrMake.length : itemsOrMake.count;
+  if (count === 0) return { enqueued: 0 };
   // a paused queue would never answer: say "daily limit", which the client shows with a resume time and keeps progress
   if (opts.paused && !opts.admin) return { enqueued: 0, limit: { kind: "cloudflare", resetsAt: new Date(nextUtcMidnight(opts.now)).toISOString() } };
   // over the day's write budget nothing is queued; the client waits for 00:00 UTC
   if (writeLimit) return { enqueued: 0, limit: writeLimit };
   const size = await queueSize(db);
   // the cap stops strangers flooding the queue; the admin seeding the memory is not held back
-  const enqueued = size >= QUEUE_CAP && !opts.admin ? 0 : await enqueue(db, items, opts.now);
+  const over = size >= QUEUE_CAP && !opts.admin;
+  const enqueued = over ? 0 : await enqueue(db, Array.isArray(itemsOrMake) ? itemsOrMake : await itemsOrMake.make(), opts.now);
   return { enqueued, retryAfterSec: Math.max(5, Math.ceil((size + enqueued) * SEC_PER_ITEM)) };
 }
 
