@@ -42,6 +42,30 @@ describe("popularArtists", () => {
   });
 });
 
+describe("popularArtists, source by source", () => {
+  it("hands over each chart's and tag's new artists as it goes, and logs and skips a failing tag", async () => {
+    const f = fakeFetch([
+      ["api.deezer.com/genre", { data: [{ id: 0, name: "All" }] }],
+      ["chart/0/artists", chart(["Taco Hemingway", "Sia"])],
+      [/tag=broken/, { error: 29, message: "Rate limit" }, 500],
+      [/tag=jazz/, top("jazz", ["Sia", "Miles Davis"])],
+    ]);
+    const batches: string[][] = [];
+    const logs: string[] = [];
+    const list = await popularArtists({
+      f,
+      wait: async () => {},
+      lastfmKey: "k",
+      tags: ["broken", "jazz"],
+      log: (s) => void logs.push(s),
+      onBatch: async (items) => void batches.push(items.map((a) => a.name)),
+    });
+    expect(batches).toEqual([["Taco Hemingway", "Sia"], ["Miles Davis"]]);
+    expect(logs.some((l) => l.includes("broken"))).toBe(true);
+    expect(list.map((a) => a.name)).toEqual(["Taco Hemingway", "Sia", "Miles Davis"]);
+  });
+});
+
 describe("queuePopular", () => {
   it("queues the new artists through the Worker's own handler and leaves known ones", async () => {
     const db = sqliteDb(":memory:", { plans: false });

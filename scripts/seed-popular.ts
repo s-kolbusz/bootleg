@@ -40,36 +40,61 @@ export interface PopularDeps {
   tags?: string[];
   limit?: number;
   log?: (s: string) => void;
+  /** Called after each chart and tag with the artists it added, so a later failure loses nothing already fetched. */
+  onBatch?: (items: ArtistItem[]) => Promise<void>;
 }
 
 export async function popularArtists(d: PopularDeps): Promise<ArtistItem[]> {
   const log = d.log ?? (() => {});
   const out = new Map<string, ArtistItem>();
-  const add = (name: string) => {
-    const key = artistKey(name);
-    if (key && !out.has(key)) out.set(key, { key, name, channelIds: [], sampleTitles: [] });
-  };
   const cap = <T>(xs: T[]) => (d.limit === undefined ? xs : xs.slice(0, d.limit));
+  /** Adds one list's names and hands the new ones over; a failed list (429, 5xx) is logged and skipped. */
+  const list = async (label: string, fetchNames: () => Promise<string[]>) => {
+    let names: string[];
+    try {
+      names = await fetchNames();
+    } catch (e) {
+      log(`${label}: pominięte (${e instanceof Error ? e.message : e})`);
+      return;
+    }
+    const fresh: ArtistItem[] = [];
+    for (const name of names) {
+      const key = artistKey(name);
+      if (!key || out.has(key)) continue;
+      const a = { key, name, channelIds: [], sampleTitles: [] };
+      out.set(key, a);
+      fresh.push(a);
+    }
+    log(`${label}: ${names.length}, razem ${out.size}`);
+    if (fresh.length > 0) await d.onBatch?.(fresh);
+  };
 
-  await d.wait("deezer");
-  const genres = (await getJson<{ data?: { id: number; name: string }[] }>(d.f, "https://api.deezer.com/genre"))?.data ?? [];
-  for (const g of cap(genres)) {
+  let genres: { id: number; name: string }[] = [];
+  try {
     await d.wait("deezer");
-    const chart = await getJson<{ data?: { name: string }[] }>(d.f, `https://api.deezer.com/chart/${g.id}/artists?limit=${DEEZER_PER_CHART}`);
-    for (const a of chart?.data ?? []) add(a.name);
-    log(`deezer ${g.name}: ${chart?.data?.length ?? 0}, razem ${out.size}`);
+    genres = (await getJson<{ data?: { id: number; name: string }[] }>(d.f, "https://api.deezer.com/genre"))?.data ?? [];
+  } catch (e) {
+    log(`deezer gatunki: pominięte (${e instanceof Error ? e.message : e})`);
+  }
+  for (const g of cap(genres)) {
+    await list(`deezer ${g.name}`, async () => {
+      await d.wait("deezer");
+      const chart = await getJson<{ data?: { name: string }[] }>(d.f, `https://api.deezer.com/chart/${g.id}/artists?limit=${DEEZER_PER_CHART}`);
+      return (chart?.data ?? []).map((a) => a.name);
+    });
   }
 
   if (d.lastfmKey) {
     const tags = cap([...new Set(d.tags ?? [...Object.keys(API_TAG_TO_MICROGENRE), ...BROAD_TAGS])]);
     for (const tag of tags) {
-      await d.wait("lastfm");
-      const res = await getJson<{ topartists?: { artist?: { name: string }[] } }>(
-        d.f,
-        `https://ws.audioscrobbler.com/2.0/?${qs({ method: "tag.gettopartists", tag, limit: LASTFM_PER_TAG, api_key: d.lastfmKey, format: "json" })}`
-      );
-      for (const a of res?.topartists?.artist ?? []) add(a.name);
-      log(`last.fm ${tag}: ${res?.topartists?.artist?.length ?? 0}, razem ${out.size}`);
+      await list(`last.fm ${tag}`, async () => {
+        await d.wait("lastfm");
+        const res = await getJson<{ topartists?: { artist?: { name: string }[] } }>(
+          d.f,
+          `https://ws.audioscrobbler.com/2.0/?${qs({ method: "tag.gettopartists", tag, limit: LASTFM_PER_TAG, api_key: d.lastfmKey, format: "json" })}`
+        );
+        return (res?.topartists?.artist ?? []).map((a) => a.name);
+      });
     }
   }
   return [...out.values()];
@@ -110,19 +135,29 @@ async function main(argv: string[]) {
     const t0 = Date.now();
     let lastfmCalls = 0;
     const wait = gapWaiter();
-    const items = await popularArtists({
-      f: (url, init) => fetch(url, init),
-      wait: async (s) => {
-        if (s === "lastfm") lastfmCalls++;
-        await wait(s);
-      },
-      lastfmKey,
-      limit,
-      log: (s) => console.log(s),
-    });
-    // the tag lists count toward Last.fm's monthly cap like the queue's calls (E11)
-    if (lastfmCalls > 0) await bumpUsage(db, utcDay(Date.now()).slice(0, 7), "lastfm_calls", lastfmCalls);
-    const r = await queuePopular(db, items);
+    const r = { listed: 0, known: 0, queued: 0 };
+    try {
+      await popularArtists({
+        f: (url, init) => fetch(url, init),
+        wait: async (s) => {
+          if (s === "lastfm") lastfmCalls++;
+          await wait(s);
+        },
+        lastfmKey,
+        limit,
+        log: (s) => console.log(s),
+        // queued list by list: an interrupted run keeps what it already fetched
+        onBatch: async (items) => {
+          const q = await queuePopular(db, items);
+          r.listed += q.listed;
+          r.known += q.known;
+          r.queued += q.queued;
+        },
+      });
+    } finally {
+      // the tag lists count toward Last.fm's monthly cap like the queue's calls (E11)
+      if (lastfmCalls > 0) await bumpUsage(db, utcDay(Date.now()).slice(0, 7), "lastfm_calls", lastfmCalls);
+    }
     console.log(`popularni: ${JSON.stringify(r)}, ${Math.round((Date.now() - t0) / 1000)} s, last.fm ${lastfmKey ? "tak" : "nie"}`);
   });
 }
