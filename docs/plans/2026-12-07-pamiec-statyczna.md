@@ -260,11 +260,64 @@
   - kopie: piąta kasuje najstarszą.
 - [ ] **Krok 2:** FAIL. **Krok 3:** implementacja. **Krok 4:** PASS, pełny zestaw. Commit.
 
+### Zadanie 7a: Mniej zapisów na pozycję (schemat 0002)
+
+Powód (Sebastian, 7.12): pierwsza osoba z gustem zupełnie innym niż obecna pamięć wysyła do D1 ok. 2000 wykonawców i 20–30 tys. filmów:
+- dziś to ok. 19 zmienionych wierszy na wykonawcę i ok. 5 na film, a D1 liczy do tego jeszcze indeksy;
+- razem ok. 140 tys. zapisów, czyli ponad dzień budżetu.
+- Cel: ≤ 5 zmienionych wierszy na wykonawcę i ≤ 1,1 na film, bez zmiany odpowiedzi API.
+
+**Pliki:**
+- `worker/db/migrations/0002_compact_rows.sql`
+- `worker/queue/process.ts`, `worker/api/artists.ts`, `worker/api/known.ts`, `worker/api/videos.ts`
+- `scripts/memory-build.ts`, `scripts/memory-compact.ts`, `scripts/local-queue.ts`
+- testy przy każdym z nich
+- `scripts/migrate-local.ts` dla `memory.sqlite`
+
+**Schemat 0002:**
+- `artists` dostaje kolumny:
+  - `tags TEXT NOT NULL DEFAULT '[]'` (JSON `[[source, tag, weight], …]`);
+  - `similar TEXT NOT NULL DEFAULT '[]'` (JSON `[[key, name], …]`);
+  - `view TEXT` i `view_version TEXT`: widok liczony przy przetwarzaniu, w tym samym `INSERT`/`UPDATE`.
+- Tabele `artist_tags`, `artist_similar` i `artist_view` znikają; dane przenosi migracja.
+- `queue` i `videos` stają się tabelami `WITHOUT ROWID`, czyli bez osobnego indeksu klucza. Indeks `queue_next` znika: wybór idzie po kluczu (`kind`, `key`), a `MIN(next_try)` liczy się tylko przy bezczynności.
+- Filmy trafiają do kolejki paczkami: jeden wiersz `kind = 'videos'` na maksymalnie 50 ID (`key` = SHA-1 posortowanych ID, `input` = lista). `/known` rozwija te paczki do listy ID.
+
+**Kroki:**
+- [ ] **Krok 1: testy:**
+  - przetworzenie wykonawcy z 4 tagami i 10 podobnymi zmienia ≤ 5 wierszy (licznik `rowsWritten` z `sqliteDb`);
+  - zapisanie 50 filmów z kolejki zmienia ≤ 55 wierszy;
+  - odpowiedzi `artists`, `tracks`, `videos` i `known` są identyczne jak przed migracją dla tych samych danych (test na danych z obecnych testów endpointów);
+  - `migrate-local` na kopii bazy w starym schemacie daje te same liczby wykonawców, tagów i podobnych, a `memory:build` daje to samo `id` zdjęcia przed migracją i po niej.
+- [ ] **Krok 2:** FAIL. **Krok 3:** implementacja.
+- [ ] **Krok 4:** na kopii prawdziwej bazy zapisz w ledgerze liczbę zmienionych wierszy na wykonawcę i na film przed zmianą i po niej. Commit.
+- Uwaga: migracja produkcyjnej D1 wchodzi w zadaniu 8, po północy UTC. Dziś D1 ma ok. 120 wykonawców, więc kosztuje mało.
+
+### Zadanie 7b: Zasianie popularnych wykonawców z wielu gatunków (lokalnie)
+
+Powód: pierwsza osoba z danej niszy nie powinna płacić za całą niszę. „Głowę” każdego gatunku zasiewamy lokalnie, za darmo, tak jak historię Sebastiana.
+
+**Pliki:** `scripts/seed-popular.ts`, `scripts/seed-popular.test.ts`, `package.json` (`"seed:popular"`)
+
+**Źródła** (przed użyciem sprawdź w dokumentacji limity i parametry, wynik zapisz jako `Ruling:`):
+- Deezer: `/genre` (lista gatunków) i `/chart/<genre_id>/artists` dla każdego gatunku.
+- Last.fm (tylko dopóki konto Pro jest aktywne): `tag.gettopartists` dla każdego taga z listy:
+  - wszystkie klucze `API_TAG_TO_MICROGENRE`;
+  - lista szerokich tagów w skrypcie: metal, death metal, black metal, heavy metal, thrash metal, punk, hardcore, emo, post-rock, shoegaze, jazz, blues, soul, funk, classical, country, folk, reggae, ska, k-pop, j-pop, latin, afrobeats, disco, house, techno, trance, ambient, indie rock, indie pop, singer-songwriter, polish rock, polish hip hop, polska muzyka;
+  - do 200 wykonawców na tag.
+- Wynik: lista `{ key: normKey(name), name, channelIds: [], sampleTitles: [] }` bez powtórzeń, z tym samym `normKey` co klient.
+
+**Kroki:**
+- [ ] **Krok 1: test** z udawanym `fetch`: dwa gatunki Deezera i dwa tagi Last.fm z powtarzającym się wykonawcą dają listę bez powtórzeń z kluczami równymi `normKey` z klienta. Pacing jest wstrzykiwany.
+- [ ] **Krok 2:** FAIL. **Krok 3:** implementacja. CLI: `pnpm seed:popular [--db …]` dopisuje do kolejki lokalnej przez `localApi` (te same funkcje co worker), z `withLock`.
+- [ ] **Krok 4:** uruchom w tle po zakończeniu obecnego lokalnego zasilania. Liczbę nowych wykonawców i czas zapisz w ledgerze. Commit.
+
 ### Zadanie 8: Przejście na zdjęcie (produkcja, za zgodą Sebastiana)
 
 Bez zmian w kodzie.
 
-- [ ] **Krok 1:** lokalny przebieg skończony albo zostały w nim tylko dopytania `mb`. Zatrzymaj `local-queue` i przenieś bazę: `mkdir -p ~/.local/share/bootleg && mv ~/.cache/bootleg-seed/memory.sqlite ~/.local/share/bootleg/`. Pozostałe `mb` zostają w lokalnej kolejce na później.
+- [ ] **Krok 0:** migracja 0002 na produkcyjnej D1 (`wrangler d1 migrations apply --remote`) po północy UTC; `rows_written` zapisz w ledgerze.
+- [ ] **Krok 1:** lokalny przebieg (historia i zadanie 7b) skończony albo zostały w nim tylko dopytania `mb`. Zatrzymaj `local-queue` i przenieś bazę: `mkdir -p ~/.local/share/bootleg && mv ~/.cache/bootleg-seed/memory.sqlite ~/.local/share/bootleg/`. Pozostałe `mb` zostają w lokalnej kolejce na później.
 - [ ] **Krok 2:** `pnpm memory:compact`. Przenosi też wiersze z D1 z 7.12 i wdraża stronę ze zdjęciem.
 - [ ] **Krok 3:** na żywo:
   - `/memory/current.json` zwraca JSON z `counts`;
@@ -281,7 +334,7 @@ Bez zmian w kodzie.
 
 ## Kolejność i zależności
 
-1 → 2 → 3 → 4 → 5 → 7 → 8 → 9.
+1 → 2 → 3 → 4 → 5 → 7 → 7a → 7b → 8 → 9.
 - Zadanie 6 idzie po akceptacji decyzji i musi być gotowe przed 8.
 - Zadania 1–7 nie dotykają produkcji, a 8 czeka na lokalny przebieg.
 
