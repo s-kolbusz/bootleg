@@ -10,7 +10,8 @@ import type { KvStore } from "../extract/store";
 import type { KnownDurations } from "../extract/timing";
 import type { ExtractResult } from "../extract/types";
 import { ApiError, type ArtistInfo, type ArtistItem, type EnrichApi, type KnownResponse, type Limit, type TrackInfo, type TrackItem } from "./api";
-import { chunk, mixWithDecoys, shuffle, trackKey, trackWork, videoThumbnail, videoWork } from "./batches";
+import { decoyBatches, mixWithDecoys, pinDecoys, shuffle, trackKey, trackWork, videoThumbnail, videoWork } from "./batches";
+import { loadSnapshot, type Snapshot } from "./snapshot";
 import { loadProgress, saveEnrichment, saveProgress, type Progress } from "./store";
 import { cleanTitle, normKey } from "../../../worker/enrich/match";
 
@@ -45,6 +46,8 @@ export interface EnricherDeps {
   batch?: Partial<{ artists: number; tracks: number; videos: number }>;
   /** undefined = navigator.locks when present; null = no lock. */
   locks?: Locks | null;
+  /** The memory snapshot (static files of the site); default: loadSnapshot(fetch) from this origin. */
+  snapshot?: () => Promise<Snapshot>;
 }
 
 const RETRY_MS = [2000, 4000, 8000];
@@ -52,6 +55,8 @@ const RETIME_EVERY = 5;
 /** The server's retryAfterSec is an estimate for the whole queue; look again at least once a minute. */
 const MAX_WAIT_SEC = 60;
 const LOCK = "bootleg-enrich";
+/** YouTube lengths at most 30 days old (E12); an older snapshot entry counts as missing. */
+const VIDEO_MAX_AGE_MS = 30 * 86_400_000;
 
 class Stop {
   constructor(readonly state: EnrichState) {}
@@ -67,6 +72,7 @@ export function createEnricher(deps: EnricherDeps) {
   const retime = deps.retime ?? realRetime;
   const size = { artists: 25, tracks: 25, videos: 250, ...deps.batch };
   const locks = deps.locks === undefined ? defaultLocks() : deps.locks;
+  const snapshot = deps.snapshot ?? (() => loadSnapshot((...a) => fetch(...a)));
 
   async function call<T>(fn: () => Promise<T>): Promise<T> {
     for (let i = 0; ; i++) {
@@ -113,28 +119,83 @@ export function createEnricher(deps: EnricherDeps) {
     }
 
     try {
+      // the snapshot first: a broken part stops the run before anything is sent (plan 2026-12-07)
+      const snap = await call(() => snapshot());
       const known: KnownResponse = await call(() => deps.api.known());
       if (p.taxonomyVersion !== null && known.taxonomyVersion !== p.taxonomyVersion) {
         p.artists = {};
         p.taxonomyVersion = null;
       }
+      const pinned = (p.decoys ??= {});
+      /** Some real items had no decoy to go with (empty pool): they stay unenriched and the run is not complete. */
+      let unsent = false;
+
+      const candidates = result.enrichQueue;
+      const tracks = trackWork(result);
+      // known tracks go as artistKey + titleKey, exactly like decoys; the answer is mapped back to the real title
+      const memoryKey = (t: TrackItem) => `${t.artistKey}|${normKey(cleanTitle(t.title))}`;
+      const videosOf = recordingVideos(result);
+      const work = videoWork(result).flatMap((w) => shuffle(w.ids, deps.rnd));
+      const done = new Set(p.doneVideos);
+      const deezerLength = (k: string, sec: number | null) => {
+        if (!sec) return;
+        for (const v of videosOf.get(k) ?? []) if (p.durations[v]?.source !== "youtube") p.durations[v] = { sec, source: "deezer" };
+      };
+
+      // ---- what the snapshot knows never reaches the Worker; its not-found may be stale, so the Worker gets those
+      if (snap.manifest) {
+        if (snap.manifest.taxonomyVersion === known.taxonomyVersion) {
+          let filled = 0;
+          for (const c of candidates) {
+            const a = p.artists[c.key] ? undefined : snap.artist(c.key);
+            if (!a || a.status === "not-found") continue;
+            p.artists[c.key] = { key: c.key, name: a.name, image: a.image, fans: a.fans, microgenres: a.microgenres, scene: a.scene, city: a.city, approximate: a.approximate, status: a.status };
+            filled++;
+          }
+          // the version the views belong to: without it the first Worker answer would drop them
+          if (filled > 0) p.taxonomyVersion = snap.manifest.taxonomyVersion;
+          await save();
+        }
+        for (const t of tracks) {
+          const k = trackKey(t);
+          const hit = p.tracks[k] ? undefined : snap.track(memoryKey(t));
+          if (!hit || hit.status === "not-found") continue;
+          p.tracks[k] = { artistKey: t.artistKey, title: t.title, album: hit.album, cover: hit.cover, durationSec: hit.durationSec, year: hit.year, guests: hit.guests, status: hit.status };
+          deezerLength(k, hit.durationSec);
+        }
+        await save();
+        const freshFrom = deps.now() - VIDEO_MAX_AGE_MS;
+        for (const id of work) {
+          const v = done.has(id) ? undefined : snap.video(id);
+          if (!v || v[1] < freshFrom) continue;
+          if (v[0] > 0) p.durations[id] = { sec: v[0], source: "youtube" };
+          done.add(id);
+        }
+        p.doneVideos = [...done];
+        await save();
+      }
 
       // ---- artists
-      const candidates = result.enrichQueue;
       const realArtists = new Set(candidates.map((c) => c.key));
       const bare = (key: string): ArtistItem => ({ key, name: key, channelIds: [], sampleTitles: [] });
-      const artistPool: ArtistItem[] = known.artists.filter((k) => !realArtists.has(k)).map(bare);
+      const artistPool = known.artists.filter((k) => !realArtists.has(k));
       // what the memory already has goes as a bare key, exactly like a decoy; names and titles only for new artists
       const knownArtists = new Set(known.artists);
+      const aId = (c: { key: string }) => `a:${c.key}`;
+      const artistLeft = () => candidates.filter((c) => !p.artists[c.key] && (pinned[aId(c)]?.length ?? 0) > 0).length;
       await untilSettled("artists", candidates.length, async () => {
         let retryAfterSec: number | undefined;
         for (let restart = true; restart; ) {
           restart = false;
           const todo = candidates.filter((c) => !p.artists[c.key]);
-          for (const batch of chunk(todo, size.artists)) {
+          pinDecoys(todo.map(aId), artistPool, pinned, deps.rnd);
+          await save();
+          const batches = decoyBatches(todo, aId, pinned, size.artists);
+          if (batches.reduce((n, b) => n + b.real.length, 0) < todo.length) unsent = true;
+          for (const batch of batches) {
             if (aborted()) return { left: 0 };
-            const items = batch.map(({ key, name, channelIds, sampleTitles }) => (knownArtists.has(key) ? bare(key) : { key, name, channelIds, sampleTitles }));
-            const res = await call(() => deps.api.artists(mixWithDecoys(items, artistPool, deps.rnd)));
+            const items = batch.real.map(({ key, name, channelIds, sampleTitles }) => (knownArtists.has(key) ? bare(key) : { key, name, channelIds, sampleTitles }));
+            const res = await call(() => deps.api.artists(mixWithDecoys(items, batch.decoys.map(bare), deps.rnd)));
             if (p.taxonomyVersion !== res.taxonomyVersion) {
               const hadAnswers = p.taxonomyVersion !== null;
               p.artists = {};
@@ -149,69 +210,74 @@ export function createEnricher(deps: EnricherDeps) {
             if (restart) break;
           }
         }
-        return { left: candidates.filter((c) => !p.artists[c.key]).length, retryAfterSec };
+        return { left: artistLeft(), retryAfterSec };
       });
       if (aborted()) return await finish();
 
       // ---- tracks
-      const tracks = trackWork(result);
       const realTracks = new Set(tracks.map(trackKey));
-      // known tracks go as artistKey + titleKey, exactly like decoys; the answer is mapped back to the real title
-      const memoryKey = (t: TrackItem) => `${t.artistKey}|${normKey(cleanTitle(t.title))}`;
       const knownTracks = new Set(known.tracks);
       const realKnown = new Set(tracks.map(memoryKey));
       const bareTrack = (k: string): TrackItem => {
         const [artistKey, title] = k.split("|");
         return { artistKey, artistName: artistKey, title: title ?? "" };
       };
-      const trackPool: TrackItem[] = known.tracks.filter((k) => !realKnown.has(k)).map(bareTrack).filter((t) => t.title && !realTracks.has(trackKey(t)));
-      const videosOf = recordingVideos(result);
+      const trackPool = known.tracks.filter((k) => !realKnown.has(k) && bareTrack(k).title && !realTracks.has(trackKey(bareTrack(k))));
+      const tId = (t: TrackItem) => `t:${trackKey(t)}`;
+      const trackOpen = () => tracks.filter((t) => !p.tracks[trackKey(t)]);
       await untilSettled("tracks", tracks.length, async () => {
         let retryAfterSec: number | undefined;
-        for (const batch of chunk(tracks.filter((t) => !p.tracks[trackKey(t)]), size.tracks)) {
+        const todo = trackOpen();
+        pinDecoys(todo.map(tId), trackPool, pinned, deps.rnd);
+        await save();
+        const batches = decoyBatches(todo, tId, pinned, size.tracks);
+        if (batches.reduce((n, b) => n + b.real.length, 0) < todo.length) unsent = true;
+        for (const batch of batches) {
           if (aborted()) return { left: 0 };
           const back = new Map<string, TrackItem>();
-          const sent = batch.map((t) => {
+          const sent = batch.real.map((t) => {
             const m = memoryKey(t);
             const item = knownTracks.has(m) ? bareTrack(m) : t;
             back.set(trackKey(item), t);
             return item;
           });
-          const res = await call(() => deps.api.tracks(mixWithDecoys(sent, trackPool, deps.rnd)));
+          const res = await call(() => deps.api.tracks(mixWithDecoys(sent, batch.decoys.map(bareTrack), deps.rnd)));
           for (const answer of res.done) {
             const real = back.get(trackKey(answer));
             if (!real) continue;
             const k = trackKey(real);
-            const d = { ...answer, title: real.title };
-            p.tracks[k] = d;
-            if (d.durationSec) {
-              for (const v of videosOf.get(k) ?? []) if (p.durations[v]?.source !== "youtube") p.durations[v] = { sec: d.durationSec, source: "deezer" };
-            }
+            p.tracks[k] = { ...answer, title: real.title };
+            deezerLength(k, answer.durationSec);
           }
           await save();
           stopOn(res.limit, ["cloudflare"]);
           if (res.pending.length > 0) retryAfterSec = Math.max(retryAfterSec ?? 0, res.retryAfterSec ?? 0);
           onState({ phase: "tracks", done: Object.keys(p.tracks).length, total: tracks.length });
         }
-        return { left: tracks.filter((t) => !p.tracks[trackKey(t)]).length, retryAfterSec };
+        return { left: trackOpen().filter((t) => (pinned[tId(t)]?.length ?? 0) > 0).length, retryAfterSec };
       });
       if (aborted()) return await finish();
 
       // ---- videos
-      const work = videoWork(result).flatMap((w) => shuffle(w.ids, deps.rnd));
       const realVideos = new Set(work);
       const videoPool = known.videos.filter((v) => !realVideos.has(v));
-      const done = new Set(p.doneVideos);
       const knownYt = knownDurationsOf(result);
+      const vId = (id: string) => `v:${id}`;
       const open = () => work.filter((v) => !done.has(v) && p.durations[v]?.source !== "youtube" && knownYt.get(v)?.source !== "youtube");
+      const sendable = () => open().filter((v) => (pinned[vId(v)]?.length ?? 0) > 0);
       let batches = 0;
       await untilSettled("videos", work.length, async () => {
         let retryAfterSec: number | undefined;
         // past the YouTube limit the memory still answers lengths it has: ask every batch, then stop
         let ytLimit: Limit | null = null;
-        for (const batch of chunk(open(), size.videos)) {
+        const todo = open();
+        pinDecoys(todo.map(vId), videoPool, pinned, deps.rnd);
+        await save();
+        const groups = decoyBatches(todo, vId, pinned, size.videos);
+        if (groups.reduce((n, b) => n + b.real.length, 0) < todo.length) unsent = true;
+        for (const { real: batch, decoys } of groups) {
           if (aborted()) return { left: 0 };
-          const res = await call(() => deps.api.videos(mixWithDecoys(batch, videoPool, deps.rnd)));
+          const res = await call(() => deps.api.videos(mixWithDecoys(batch, decoys, deps.rnd)));
           for (const [id, d] of Object.entries(res.durations)) if (realVideos.has(id)) p.durations[id] = d;
           const pending = new Set(res.pending);
           for (const id of batch) if (!pending.has(id)) done.add(id);
@@ -224,11 +290,11 @@ export function createEnricher(deps: EnricherDeps) {
           if (batch.some((id) => pending.has(id))) retryAfterSec = Math.max(retryAfterSec ?? 0, res.retryAfterSec ?? 0);
           onState({ phase: "videos", done: work.length - open().length, total: work.length });
         }
-        if (open().length > 0) stopOn(ytLimit, ["youtube"]);
-        return { left: open().length, retryAfterSec };
+        if (sendable().length > 0) stopOn(ytLimit, ["youtube"]);
+        return { left: sendable().length, retryAfterSec };
       });
 
-      const out = await finish(!aborted());
+      const out = await finish(!aborted() && !unsent);
       if (!aborted()) onState({ phase: "done", done: work.length, total: work.length });
       return out;
     } catch (e) {

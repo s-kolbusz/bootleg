@@ -14,6 +14,7 @@ import { ARTIST_CITY, ARTIST_GRANULAR_GENRES, ARTIST_MICROGENRES } from "../work
 import { httpApi, type ArtistItem, type EnrichApi } from "../src/lib/enrich/api";
 import { chunk, trackKey, trackWork } from "../src/lib/enrich/batches";
 import { createEnricher, type EnrichState, type Enrichment } from "../src/lib/enrich/client";
+import { loadSnapshot, type Snapshot } from "../src/lib/enrich/snapshot";
 import { artistKey } from "../src/lib/extract/artist";
 import { createMemoryStore } from "../src/lib/extract/store";
 import { localParts } from "../src/lib/extract/time";
@@ -27,6 +28,7 @@ export interface Deps {
   api?: EnrichApi;
   sleep?: (ms: number) => Promise<void>;
   log?: (s: string) => void;
+  snapshot?: () => Promise<Snapshot>;
 }
 
 interface Args {
@@ -279,7 +281,16 @@ ${[0, 1, 2, 3, 4].map((i) => `| ${i + 1} | ${g.top_artists?.[i]?.name ?? ""} | $
 }
 
 async function report(r: ExtractResult, a: Args, api: EnrichApi, deps: Deps) {
-  const enricher = createEnricher({ api, store: createMemoryStore(), rnd: Math.random, now: Date.now, sleep: deps.sleep, locks: null });
+  const enricher = createEnricher({
+    api,
+    store: createMemoryStore(),
+    rnd: Math.random,
+    now: Date.now,
+    sleep: deps.sleep,
+    locks: null,
+    // the snapshot of the same site the report asks
+    snapshot: deps.snapshot ?? (() => loadSnapshot((...x) => fetch(...x), a.api)),
+  });
   let state: EnrichState | null = null;
   const t0 = performance.now();
   const e = await enricher.run(r, (s) => {

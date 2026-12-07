@@ -17,13 +17,61 @@ export function shuffle<T>(items: T[], rnd: () => number): T[] {
 }
 
 /**
- * The real items plus about as many decoys drawn from the pool (known or
- * queued elsewhere, so they add no load), shuffled together. With a small
- * pool there are fewer decoys; the caller passes pools without real items.
+ * The real items and their decoys (known or queued elsewhere, so they add no
+ * load), shuffled together. Never fewer decoys than real items (D27): the
+ * caller builds batches with decoyBatches, which guarantees it.
  */
-export function mixWithDecoys<T>(real: T[], pool: T[], rnd: () => number): T[] {
-  const decoys = shuffle(pool, rnd).slice(0, real.length);
+export function mixWithDecoys<T>(real: T[], decoys: T[], rnd: () => number): T[] {
+  if (decoys.length < real.length) throw new Error(`mixWithDecoys: ${decoys.length} decoys for ${real.length} real items`);
   return shuffle([...real, ...decoys], rnd);
+}
+
+/**
+ * Pins a decoy to every real id that has none, or whose decoy left the pool,
+ * spreading them over the pool in a random order. Pinned decoys live in the
+ * saved progress, so a retry or a resumed run sends an item with the same
+ * decoys and comparing batches cannot tell them apart. An id gets none when
+ * the pool is empty.
+ */
+export function pinDecoys(ids: string[], pool: string[], pinned: Record<string, string[]>, rnd: () => number): void {
+  const inPool = new Set(pool);
+  const order = shuffle(pool, rnd);
+  let next = 0;
+  for (const id of ids) {
+    const have = pinned[id];
+    if (have && have.length > 0 && have.every((d) => inPool.has(d))) continue;
+    if (order.length === 0) {
+      delete pinned[id];
+      continue;
+    }
+    pinned[id] = [order[next++ % order.length]];
+  }
+}
+
+/**
+ * Batches of at most `size` real items whose pinned decoys, counted once,
+ * are at least as many as the items. Items without a decoy are left out
+ * (nothing to hide them among).
+ */
+export function decoyBatches<T>(real: T[], idOf: (t: T) => string, pinned: Record<string, string[]>, size: number): { real: T[]; decoys: string[] }[] {
+  const out: { real: T[]; decoys: string[] }[] = [];
+  let cur: T[] = [];
+  let ds = new Set<string>();
+  for (const t of real) {
+    const d = pinned[idOf(t)] ?? [];
+    if (d.length === 0) continue;
+    const next = new Set([...ds, ...d]);
+    if (cur.length > 0 && (cur.length + 1 > size || next.size < cur.length + 1)) {
+      out.push({ real: cur, decoys: [...ds] });
+      cur = [t];
+      ds = new Set(d);
+      continue;
+    }
+    cur.push(t);
+    ds = next;
+  }
+  if (cur.length > 0) out.push({ real: cur, decoys: [...ds] });
+  return out;
 }
 
 export function chunk<T>(items: T[], size: number): T[][] {

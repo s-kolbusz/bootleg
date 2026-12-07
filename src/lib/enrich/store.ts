@@ -20,6 +20,8 @@ export interface Progress {
   /** Video ids the server has answered (with or without a length). */
   doneVideos: string[];
   durations: Durations;
+  /** Decoys pinned to each real item ("a:key", "t:trackKey", "v:id"), sent with it on every ask. */
+  decoys?: Record<string, string[]>;
 }
 
 export interface SavedEnrichment {
@@ -42,7 +44,7 @@ export async function loadProgress(store: KvStore, createdAt: string): Promise<P
   }
   if (current !== createdAt) await store.put(CURRENT, createdAt);
   const saved = (await store.get(progressKey(createdAt))) as Progress | undefined;
-  return saved ?? { createdAt, taxonomyVersion: null, artists: {}, tracks: {}, doneVideos: [], durations: {} };
+  return saved ?? { createdAt, taxonomyVersion: null, artists: {}, tracks: {}, doneVideos: [], durations: {}, decoys: {} };
 }
 
 /** "Delete my data": the progress and the saved answers of the current export. */

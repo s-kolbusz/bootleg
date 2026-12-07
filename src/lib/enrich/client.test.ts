@@ -6,7 +6,10 @@ import type { ExtractResult } from "../extract/types";
 import { ApiError, type ArtistItem, type EnrichApi, type KnownResponse, type TrackItem } from "./api";
 import { trackKey, videoWork } from "./batches";
 import { cleanTitle, normKey } from "../../../worker/enrich/match";
-import { createEnricher, type EnrichState, type Locks } from "./client";
+import { createEnricher, enrichmentSoFar, type EnrichState, type Locks } from "./client";
+import { emptySnapshot, loadSnapshot, type Snapshot } from "./snapshot";
+import type { SnapArtist, SnapTrack, SnapVideo } from "./snapshotFormat";
+import type { Progress } from "./store";
 import { makeResult } from "./__fixtures__/result";
 
 /** Deterministic random source (mulberry32). */
@@ -98,7 +101,7 @@ function fakeApi(o: FakeOpts = {}) {
 
 const BATCH = { artists: 4, tracks: 10, videos: 4 };
 
-function setup(o: FakeOpts = {}, extra: { locks?: Locks; store?: ReturnType<typeof createMemoryStore> } = {}) {
+function setup(o: FakeOpts = {}, extra: { locks?: Locks; store?: ReturnType<typeof createMemoryStore>; snapshot?: () => Promise<Snapshot>; now?: number } = {}) {
   const fake = fakeApi(o);
   const store = extra.store ?? createMemoryStore();
   const retimes: KnownDurations[] = [];
@@ -108,7 +111,7 @@ function setup(o: FakeOpts = {}, extra: { locks?: Locks; store?: ReturnType<type
     api: fake.api,
     store,
     rnd: seeded(),
-    now: () => 0,
+    now: () => extra.now ?? 0,
     sleep: async (ms) => void slept.push(ms),
     retime: (r: ExtractResult, d: KnownDurations) => {
       retimes.push(new Map(d));
@@ -116,6 +119,7 @@ function setup(o: FakeOpts = {}, extra: { locks?: Locks; store?: ReturnType<type
     },
     batch: BATCH,
     locks: extra.locks,
+    snapshot: extra.snapshot ?? (async () => emptySnapshot()),
   });
   return { ...fake, store, retimes, slept, states, enricher, onState: (s: EnrichState) => void states.push(s) };
 }
@@ -344,5 +348,168 @@ describe("videoWork", () => {
     const t3 = videoWork(r).find((w) => w.tier === 3)!.ids;
     expect(t3).toContain("noartist001");
     expect(t3).toContain("savednoart1");
+  });
+});
+
+const DAY = 86_400_000;
+const NOW = Date.parse("2026-12-09T12:00:00Z");
+function snap(tv: string, o: { artists?: Record<string, SnapArtist>; tracks?: Record<string, SnapTrack>; videos?: Record<string, SnapVideo> }) {
+  const s: Snapshot = {
+    manifest: { id: "snap00000001", taxonomyVersion: tv, builtAt: 0, counts: { artists: 0, tracks: 0, videos: 0 } },
+    artist: (k) => o.artists?.[k],
+    track: (k) => o.tracks?.[k],
+    video: (id) => o.videos?.[id],
+  };
+  return async () => s;
+}
+const snapArtist = (name: string, status: SnapArtist["status"] = "ok"): SnapArtist => ({
+  name, image: null, fans: 5, microgenres: [{ id: "snap-genre", pl: "s", en: "s", weight: 1 }], scene: null, city: null, approximate: false, status, checkedAt: 0,
+});
+const snapTrack = (status: SnapTrack["status"] = "ok", durationSec = 111): SnapTrack => ({ album: "Snap", cover: null, durationSec, year: 2001, guests: [], status, checkedAt: 0 });
+const sentReal = (calls: Call[], kind: Call["kind"]) =>
+  calls.filter((c) => c.kind === kind).flatMap((c) => c.items).filter((i) => {
+    if (typeof i === "string") return !i.startsWith("d0");
+    if ("key" in (i as object)) return !(i as ArtistItem).key.startsWith("decoy");
+    return !(i as TrackItem).artistKey.startsWith("decoy");
+  });
+const progressOf = async (store: ReturnType<typeof createMemoryStore>, r: ExtractResult) => (await store.get(`enrich-progress:${r.createdAt}`)) as Progress;
+const memKey = (artistKey: string, title: string) => `${artistKey}|${normKey(cleanTitle(title))}`;
+
+describe("createEnricher: memory snapshot", () => {
+  it("takes every artist from the snapshot without asking the Worker and keeps them in the saved progress", async () => {
+    const r = await makeResult();
+    const artists = Object.fromEntries(r.enrichQueue.map((c) => [c.key, snapArtist(c.name)]));
+    const t = setup({}, { snapshot: snap("v1", { artists }) });
+    await t.enricher.run(r, t.onState);
+    expect(t.count.artists).toBe(0);
+    const p = await progressOf(t.store, r);
+    expect(Object.keys(p.artists).length).toBe(r.enrichQueue.length);
+    expect(p.taxonomyVersion).toBe("v1");
+    expect(p.artists[r.enrichQueue[0].key]).toMatchObject({ key: r.enrichQueue[0].key, name: r.enrichQueue[0].name, status: "ok" });
+    expect((p.artists[r.enrichQueue[0].key] as unknown as { checkedAt?: number }).checkedAt).toBeUndefined();
+    const so = await enrichmentSoFar(t.store, r);
+    expect(Object.keys(so.artists).length).toBe(r.enrichQueue.length);
+    expect(so.taxonomyVersion).toBe("v1");
+  });
+
+  it("keeps snapshot artists when the Worker answers the same taxonomy version, and never resends them", async () => {
+    const r = await makeResult();
+    const half = r.enrichQueue.slice(0, 6);
+    const t = setup({}, { snapshot: snap("v1", { artists: Object.fromEntries(half.map((c) => [c.key, snapArtist(c.name)])) }) });
+    const done = await t.enricher.run(r, t.onState);
+    const sent = sentReal(t.calls, "artists").map((i) => (i as ArtistItem).key);
+    expect(sent.sort()).toEqual(r.enrichQueue.slice(6).map((c) => c.key).sort());
+    for (const c of half) expect(done.artists[c.key].microgenres[0].id).toBe("snap-genre");
+    expect(Object.keys(done.artists).length).toBe(r.enrichQueue.length);
+  });
+
+  it("ignores snapshot artists of another taxonomy version", async () => {
+    const r = await makeResult();
+    const t = setup({}, { snapshot: snap("v0", { artists: Object.fromEntries(r.enrichQueue.map((c) => [c.key, snapArtist(c.name)])) }) });
+    await t.enricher.run(r, t.onState);
+    expect(sentReal(t.calls, "artists").length).toBe(r.enrichQueue.length);
+  });
+
+  it("asks the Worker about an artist the snapshot has as not-found", async () => {
+    const r = await makeResult();
+    const c0 = r.enrichQueue[0];
+    const t = setup({}, { snapshot: snap("v1", { artists: { [c0.key]: snapArtist(c0.name, "not-found") } }) });
+    await t.enricher.run(r, t.onState);
+    expect(sentReal(t.calls, "artists").map((i) => (i as ArtistItem).key)).toContain(c0.key);
+  });
+
+  it("fills two real titles with one memory key, each with its own title, and gives their videos the Deezer length", async () => {
+    const r = await makeResult();
+    const a0 = r.artists[r.recordings[0].artist];
+    r.recordings[1].title = `${r.recordings[0].title} (Official Video)`;
+    expect(r.recordings[1].artist).toBe(r.recordings[0].artist);
+    const mk = memKey(a0.key, r.recordings[0].title);
+    expect(memKey(a0.key, r.recordings[1].title)).toBe(mk);
+    const vids = [...r.recordings[0].videoIds, ...r.recordings[1].videoIds];
+    const t = setup({ noYoutube: new Set(vids) }, { snapshot: snap("v1", { tracks: { [mk]: snapTrack() } }) });
+    await t.enricher.run(r, t.onState);
+    const p = await progressOf(t.store, r);
+    for (const rec of [r.recordings[0], r.recordings[1]]) {
+      expect(p.tracks[trackKey({ artistKey: a0.key, title: rec.title })]).toMatchObject({ title: rec.title, album: "Snap", artistKey: a0.key });
+    }
+    for (const v of vids) expect(p.durations[v]).toEqual({ sec: 111, source: "deezer" });
+    const sent = sentReal(t.calls, "tracks") as TrackItem[];
+    expect(sent.some((i) => i.artistKey === a0.key && memKey(i.artistKey, i.title) === mk)).toBe(false);
+  });
+
+  it("asks the Worker about a track the snapshot has as not-found", async () => {
+    const r = await makeResult();
+    const a0 = r.artists[r.recordings[0].artist];
+    const mk = memKey(a0.key, r.recordings[0].title);
+    const t = setup({}, { snapshot: snap("v1", { tracks: { [mk]: snapTrack("not-found") } }) });
+    await t.enricher.run(r, t.onState);
+    expect((sentReal(t.calls, "tracks") as TrackItem[]).some((i) => i.artistKey === a0.key && i.title === r.recordings[0].title)).toBe(true);
+  });
+
+  it("settles a 0-second snapshot video without a length and sends a 31-day-old one to the Worker", async () => {
+    const r = await makeResult();
+    const [zero, old, fresh] = [...realIds(r)].slice(0, 3);
+    const t = setup({}, { now: NOW, snapshot: snap("v1", { videos: { [zero]: [0, NOW - DAY], [old]: [500, NOW - 31 * DAY], [fresh]: [400, NOW - 20 * DAY] } }) });
+    await t.enricher.run(r, t.onState);
+    const sent = sentReal(t.calls, "videos") as string[];
+    expect(sent).not.toContain(zero);
+    expect(sent).not.toContain(fresh);
+    expect(sent).toContain(old);
+    const p = await progressOf(t.store, r);
+    expect(p.doneVideos).toContain(zero);
+    expect(p.durations[zero]?.source).not.toBe("youtube"); // a Deezer length from its track may still come
+    expect(p.durations[fresh]).toEqual({ sec: 400, source: "youtube" });
+  });
+
+  it("retries a broken snapshot part, then ends in the error state without sending anything", async () => {
+    const r = await makeResult();
+    const f = (async (u: RequestInfo | URL) =>
+      String(u).endsWith("current.json")
+        ? new Response(JSON.stringify({ id: "x", taxonomyVersion: "v1", builtAt: 0, counts: {} }), { headers: { "content-type": "application/json" } })
+        : new Response("<html>", { headers: { "content-type": "text/html" } })) as typeof fetch;
+    const t = setup({}, { snapshot: () => loadSnapshot(f) });
+    await t.enricher.run(r, t.onState);
+    expect(t.slept).toEqual([2000, 4000, 8000]);
+    expect(t.states.at(-1)?.phase).toBe("error");
+    expect(t.calls).toEqual([]);
+  });
+});
+
+describe("createEnricher: decoys", () => {
+  it("never sends fewer decoys than real items, shrinking batches to a small pool", async () => {
+    const r = await makeResult(10);
+    const known = { ...KNOWN, artists: ["decoy a", "decoy b", "decoy c"] };
+    const t = setup({}, { snapshot: async () => emptySnapshot() });
+    t.api.known = async () => known;
+    await t.enricher.run(r, t.onState);
+    const calls = t.calls.filter((c) => c.kind === "artists");
+    expect(calls.length).toBeGreaterThan(0);
+    for (const c of calls) {
+      const keys = c.items.map((i) => (i as ArtistItem).key);
+      const decoys = keys.filter((k) => k.startsWith("decoy")).length;
+      expect(decoys).toBeGreaterThanOrEqual(keys.length - decoys);
+    }
+    expect(sentReal(t.calls, "artists").length).toBe(r.enrichQueue.length);
+  });
+
+  it("sends an item asked again with the same decoys", async () => {
+    const r = await makeResult();
+    const t = setup();
+    const base = t.api.artists;
+    const held = r.enrichQueue[0].key;
+    let first = true;
+    t.api.artists = async (items) => {
+      const res = await base(items);
+      if (!first || !items.some((i) => i.key === held)) return res;
+      first = false;
+      return { ...res, done: res.done.filter((d) => d.key !== held), pending: [held], retryAfterSec: 5 };
+    };
+    await t.enricher.run(r, t.onState);
+    const withHeld = t.calls.filter((c) => c.kind === "artists" && c.items.some((i) => (i as ArtistItem).key === held));
+    expect(withHeld.length).toBe(2);
+    const decoysOf = (c: Call) => new Set(c.items.map((i) => (i as ArtistItem).key).filter((k) => k.startsWith("decoy")));
+    const again = [...decoysOf(withHeld[1])];
+    expect(again.length).toBe(1);
+    expect(decoysOf(withHeld[0]).has(again[0])).toBe(true);
   });
 });

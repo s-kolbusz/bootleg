@@ -3,6 +3,7 @@ import { asFile, fmt, makeDays, makeHtml, makeZip } from "../__fixtures__/synthe
 import { createExtractStore, createMemoryStore } from "../extract/store";
 import { TakeoutError } from "./errors";
 import { TakeoutEngine } from "./engine";
+import { emptySnapshot } from "../enrich/snapshot";
 
 const zipOf = (days: number, perDay: number) =>
   asFile(makeZip({ "Takeout/YouTube/history/watch-history.html": makeHtml(makeDays(new Date(2026, 0, 10), days, perDay, fmt.en)) }), "t.zip");
@@ -98,7 +99,7 @@ describe("TakeoutEngine enrichment", () => {
     return { api, calls };
   }
   const setup = (api: Api, kv = createMemoryStore(), store = createExtractStore(createMemoryStore())) =>
-    new TakeoutEngine(store, null, { api, kv, fetchImage: async (u) => `data:image/jpeg;base64,${u.length}`, batch: { artists: 1 } });
+    new TakeoutEngine(store, null, { api, kv, fetchImage: async (u) => `data:image/jpeg;base64,${u.length}`, batch: { artists: 1 }, snapshot: async () => emptySnapshot() });
 
   it("passes a limit state on and does not throw or show cards", async () => {
     const { api } = fakeApi({ limit: true });

@@ -3,6 +3,7 @@ import { TakeoutEngine } from "./takeout/engine";
 import { browserOEmbed } from "./extract/saved";
 import { createIdbStore } from "./extract/store";
 import { httpApi } from "./enrich/api";
+import { loadSnapshot } from "./enrich/snapshot";
 import { browserFetchImage } from "./enrich/images";
 import type { WorkerRequest, WorkerResponse } from "./takeout/protocol";
 
@@ -11,6 +12,7 @@ const engine = new TakeoutEngine(undefined, browserOEmbed(), {
   api: httpApi(self.location.origin),
   kv: createIdbStore(),
   fetchImage: browserFetchImage,
+  snapshot: () => loadSnapshot((...a) => fetch(...a), self.location.origin),
 });
 const post = (msg: WorkerResponse) => (self as unknown as { postMessage(m: WorkerResponse): void }).postMessage(msg);
 

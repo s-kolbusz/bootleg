@@ -56,6 +56,8 @@ export interface EnrichEnv {
   kv: KvStore;
   fetchImage: FetchImage;
   batch?: EnricherDeps["batch"];
+  /** The memory snapshot; the page origin must be given in a blob: worker (see takeout.worker.ts). */
+  snapshot?: EnricherDeps["snapshot"];
 }
 
 export interface EnrichRunOptions {
@@ -212,7 +214,7 @@ export class TakeoutEngine {
     if (!env || !r || opts.enabled === false) return;
     this.onDataset = onDataset;
     let last: EnrichState["phase"] | null = null;
-    const enricher = createEnricher({ api: env.api, store: env.kv, rnd: Math.random, now: Date.now, batch: env.batch });
+    const enricher = createEnricher({ api: env.api, store: env.kv, rnd: Math.random, now: Date.now, batch: env.batch, snapshot: env.snapshot });
     const done = await enricher.run(
       r,
       (s) => {

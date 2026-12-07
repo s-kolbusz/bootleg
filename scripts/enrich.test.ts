@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { ArtistInfo, ArtistItem, EnrichApi, TrackItem } from "../src/lib/enrich/api";
 import { makeResult } from "../src/lib/enrich/__fixtures__/result";
+import { emptySnapshot } from "../src/lib/enrich/snapshot";
 import { longformsLoops, runCli, seedItems } from "./enrich";
 
 const dir = mkdtempSync(join(tmpdir(), "bootleg-enrich-"));
@@ -21,7 +22,13 @@ function fakeApi(log: { artists: number[]; videos: number[]; tracks: number[] } 
     };
   };
   return {
-    known: async () => ({ taxonomyVersion: "v1", parts: 1, artists: [], videos: [], channels: [], tracks: [] }),
+    // a pool of decoys: the client never sends a real item without one
+    known: async () => ({
+      taxonomyVersion: "v1", parts: 1, channels: [],
+      artists: Array.from({ length: 100 }, (_, i) => `decoy ${i}`),
+      videos: Array.from({ length: 1000 }, (_, i) => `D${String(i).padStart(10, "0")}`),
+      tracks: Array.from({ length: 200 }, (_, i) => `decoy ${i}|song ${i}`),
+    }),
     artists: async (items) => (log.artists.push(items.length), { taxonomyVersion: "v1", done: items.map(info), pending: [], limit: null }),
     tracks: async (items: TrackItem[]) => (log.tracks.push(items.length), {
       done: items.map((t) => ({ artistKey: t.artistKey, title: t.title, album: null, cover: `https://cover/${t.title}.jpg`, durationSec: 200, year: 2020, guests: [], status: "ok" as const })),
@@ -41,7 +48,7 @@ describe("pnpm enrich report", () => {
     writeFileSync(res, JSON.stringify(result));
     writeFileSync(gold, JSON.stringify(golden));
     const out = join(dir, "raport.md");
-    await runCli(["report", res, "--api", "http://x", "--golden", gold, "--out", out], { api: fakeApi(), sleep: async () => {} });
+    await runCli(["report", res, "--api", "http://x", "--golden", gold, "--out", out], { api: fakeApi(), sleep: async () => {}, snapshot: async () => emptySnapshot() });
 
     const md = readFileSync(out, "utf8").toLowerCase();
     for (const row of ["odsłuchy z gatunkiem", "w tym przybliżony", "odsłuchy z miastem", "mikrogatunki ≥10 odsłuchów", "minuty", "różnica", "czas przebiegu", "top 5"]) expect(md, row).toContain(row);
@@ -60,11 +67,11 @@ describe("pnpm enrich report", () => {
     writeFileSync(res, JSON.stringify(result));
     const other = join(dir, "inny.json");
     const out = join(dir, "r2.md");
-    await runCli(["report", res, "--api", "http://x", "--out", out], { api: fakeApi(), sleep: async () => {} });
+    await runCli(["report", res, "--api", "http://x", "--out", out], { api: fakeApi(), sleep: async () => {}, snapshot: async () => emptySnapshot() });
     const measures = JSON.parse(readFileSync(join(dir, "r2.json"), "utf8")).measures as Record<string, number>;
     const moved = { ...measures, "Odsłuchy roku": measures["Odsłuchy roku"] * 1.05 };
     writeFileSync(other, JSON.stringify({ measures: moved }));
-    await runCli(["report", res, "--api", "http://x", "--out", out, "--compare", other], { api: fakeApi(), sleep: async () => {} });
+    await runCli(["report", res, "--api", "http://x", "--out", out, "--compare", other], { api: fakeApi(), sleep: async () => {}, snapshot: async () => emptySnapshot() });
     const lines = readFileSync(out, "utf8").split("\n");
     expect(lines[0]).toBeDefined();
     expect(lines.find((l) => l.startsWith("| Odsłuchy roku "))).toContain("poza ±3%");
