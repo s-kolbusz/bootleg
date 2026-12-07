@@ -8,13 +8,13 @@
  *   pnpm memory:compact [--db …]
  */
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Db } from "../worker/db/db";
 import { utcDay } from "../worker/queue/process";
 import { sqliteDb } from "../worker/test/sqlite";
-import { shuffle } from "../src/lib/enrich/batches";
 import { SNAPSHOT_VIDEO_DAYS } from "./memory-build";
 import { memoryPath, withLock } from "./memoryPath";
 
@@ -43,7 +43,6 @@ export interface CompactOpts {
   backup: () => Promise<void>;
   writtenToday: number;
   now: number;
-  rnd: () => number;
   /** Decoys left in D1 for /known; default RESERVE. */
   reserve?: { artists: number; tracks: number; videos: number };
 }
@@ -95,6 +94,12 @@ export function deleteSql(keys: MovedKeys, cutoff: number): string[] {
   }
   for (const list of groups(keys.videos, lit)) out.push(`DELETE FROM videos WHERE id IN (${list}) AND fetched_at <= ${cutoff}`);
   return out;
+}
+
+/** The n keys with the smallest SHA-1: stable while those rows stay. */
+function reserveOf(keys: string[], n: number): Set<string> {
+  const sha = (k: string) => createHash("sha1").update(k).digest("hex");
+  return new Set(keys.map((k) => [sha(k), k] as const).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).slice(0, n).map(([, k]) => k));
 }
 
 const countBy = <T>(rows: T[], key: (r: T) => string) => {
@@ -166,12 +171,13 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
   // ---- publish; a failed deploy throws here and D1 keeps everything
   await o.deploy();
 
-  // ---- the decoy reserve, drawn afresh from everything moved this time
+  // ---- the decoy reserve: the same keys week after week (smallest SHA-1 among this run's rows), so decoys
+  // pinned in browsers stay in /known; a random draw would re-pin them and comparing batches would expose the items
   const res = o.reserve ?? RESERVE;
-  const tKey = (t: TrackRow) => `${t.artist_key}\u0000${t.title_key}`;
-  const keepA = new Set(shuffle(artists.map((a) => a.key), o.rnd).slice(0, res.artists));
-  const keepT = new Set(shuffle(tracks.map(tKey), o.rnd).slice(0, res.tracks));
-  const keepV = new Set(shuffle(videos.map((v) => v.id), o.rnd).slice(0, res.videos));
+  const tKey = (t: TrackRow) => `${t.artist_key}|${t.title_key}`;
+  const keepA = reserveOf(artists.map((a) => a.key), res.artists);
+  const keepT = reserveOf(tracks.map(tKey), res.tracks);
+  const keepV = reserveOf(videos.map((v) => v.id), res.videos);
 
   // ---- deletes within the day's budget; the rest waits for the next run
   const channelsOf = countBy(channels, (c) => c.artist_key);
@@ -265,7 +271,6 @@ async function main(argv: string[]): Promise<number> {
         backup: async () => void (await backupMemory(local, dirname(dbPath), now)),
         writtenToday: w?.value ?? 0,
         now,
-        rnd: Math.random,
       });
       console.log(JSON.stringify(r));
       return 0;

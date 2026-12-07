@@ -1,5 +1,6 @@
 import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { sqliteDb } from "../worker/test/sqlite";
@@ -10,19 +11,9 @@ const DAY = 86_400_000;
 const MIN = 60_000;
 type T = ReturnType<typeof sqliteDb>;
 
-function seeded(seed = 7) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const NO_RESERVE = { artists: 0, tracks: 0, videos: 0 };
 function opts(remote: T, o: Partial<CompactOpts> = {}): CompactOpts {
-  return { deploy: async () => {}, deleteRemote: async (sql) => remote.exec(sql), backup: async () => {}, writtenToday: 0, now: NOW, rnd: seeded(), ...o };
+  return { deploy: async () => {}, deleteRemote: async (sql) => remote.exec(sql), backup: async () => {}, writtenToday: 0, now: NOW, ...o };
 }
 const col = async (db: T, sql: string) => (await db.all<{ k: string }>(sql)).map((r) => r.k);
 const count = async (db: T, table: string) => (await db.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))[0].n;
@@ -141,13 +132,32 @@ describe("compact", () => {
     expect(await count(remote, "artists")).toBe(2000);
     expect(r.reserve.artists).toBe(2000);
     // the reserve is moved again next time and may be deleted then: it is drawn from all moved rows
-    const again = await compact(remote, local, { ...opts(remote), rnd: seeded(99) });
+    const again = await compact(remote, local, opts(remote));
     expect(again.moved.artists).toBe(2000);
     expect(await count(remote, "artists")).toBe(2000);
     const small = sqliteDb();
     await kizo(small);
     await compact(small, sqliteDb(), opts(small));
     expect(await count(small, "artists")).toBe(1);
+  });
+
+  it("keeps the same reserve week after week: the keys with the smallest SHA-1", async () => {
+    const sha = (k: string) => createHash("sha1").update(k).digest("hex");
+    const remote = sqliteDb();
+    const local = sqliteDb();
+    const keys = Array.from({ length: 10 }, (_, i) => `a${i}`);
+    const insert = (ks: string[]) => remote.exec(`INSERT INTO artists (key, name, status, checked_at) VALUES ${ks.map((k) => `('${k}', 'A', 'ok', ${NOW - DAY})`).join(",")}`);
+    insert(keys);
+    const reserve = { artists: 5, tracks: 0, videos: 0 };
+    await compact(remote, local, { ...opts(remote), reserve });
+    const first = (await col(remote, "SELECT key AS k FROM artists ORDER BY key")).sort();
+    expect(first).toEqual([...keys].sort((a, b) => sha(a).localeCompare(sha(b))).slice(0, 5).sort());
+    // a week later new rows arrive that hash above the reserve: the reserve stays, the new rows go
+    const top = sha(first.reduce((a, b) => (sha(a) > sha(b) ? a : b)));
+    const fresh = Array.from({ length: 200 }, (_, i) => `n${i}`).filter((k) => sha(k) > top).slice(0, 3);
+    insert(fresh);
+    await compact(remote, local, { ...opts(remote), reserve, now: NOW + 7 * DAY });
+    expect((await col(remote, "SELECT key AS k FROM artists ORDER BY key")).sort()).toEqual(first);
   });
 
   it("drops videos older than 30 days from the local memory before the backup", async () => {
