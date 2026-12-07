@@ -15,6 +15,7 @@
     "extract": "tsx scripts/extract.ts",
     "enrich": "tsx scripts/enrich.ts",
     "local-queue": "tsx scripts/local-queue.ts",
+    "memory:build": "tsx scripts/memory-build.ts",
     "check:worker": "tsc -p tsconfig.worker.json"
   },
   "dependencies": {

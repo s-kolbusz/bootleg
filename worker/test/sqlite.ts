@@ -11,7 +11,7 @@ const SCHEMA = readdirSync(DIR)
   .join("\n");
 
 /** Test Db; `plans` collects SQLite's query plan for every SELECT that reads the queue. */
-export function sqliteDb(path = ":memory:", o: { plans?: boolean } = {}): Db & { plans: string[] } {
+export function sqliteDb(path = ":memory:", o: { plans?: boolean } = {}): Db & { plans: string[]; exec(sql: string): void } {
   const db = new DatabaseSync(path);
   db.exec(SCHEMA);
   let read = 0;
@@ -20,6 +20,8 @@ export function sqliteDb(path = ":memory:", o: { plans?: boolean } = {}): Db & {
   const plans: string[] = [];
   return {
     plans,
+    /** Raw DatabaseSync.exec: several statements at once, no counting. */
+    exec: (sql: string) => db.exec(sql),
     async all<T>(sql: string, ...params: unknown[]) {
       if (o.plans !== false && /^\s*SELECT/i.test(sql) && /FROM queue\b/.test(sql)) {
         const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...p(params)) as { detail: string }[];

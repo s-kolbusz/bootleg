@@ -4,8 +4,11 @@
  * items and processOne asks the sources, here on a SQLite file with the production
  * schema. The finished memory is moved to Cloudflare afterwards.
  *
- *   pnpm local-queue <wynik.json> --seed [--db ~/.cache/bootleg-seed/memory.sqlite] [--max N]
- *   pnpm local-queue --db … [--max N]      (continue draining)
+ *   pnpm local-queue <wynik.json> --seed [--db …] [--max N]
+ *   pnpm local-queue [--db …] [--max N]      (continue draining)
+ *
+ * The database: --db, then BOOTLEG_MEMORY, then ~/.local/share/bootleg/memory.sqlite
+ * (scripts/memoryPath.ts), held under memory.lock like memory:build and memory:compact.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -21,6 +24,7 @@ import { sqliteDb } from "../worker/test/sqlite";
 import { httpApi, type EnrichApi } from "../src/lib/enrich/api";
 import type { ExtractResult } from "../src/lib/extract/types";
 import { seed } from "./enrich";
+import { memoryPath, withLock } from "./memoryPath";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -99,15 +103,17 @@ async function main(argv: string[]) {
     const i = argv.indexOf(n);
     return i >= 0 ? argv[i + 1] : undefined;
   };
-  const dbPath = flag("--db") ?? join(homedir(), ".cache/bootleg-seed/memory.sqlite");
+  const dbPath = memoryPath(argv);
   const max = flag("--max") ? Number(flag("--max")) : undefined;
-  const db = sqliteDb(dbPath, { plans: false });
-  if (argv.includes("--seed")) {
-    const file = argv.find((a) => a.endsWith(".json"));
-    if (!file) throw new Error("--seed potrzebuje pliku wynik.json");
-    await seed(JSON.parse(readFileSync(file, "utf8")) as ExtractResult, localApi(db), (s) => console.log(s));
-  }
-  await drain(db, (url, init) => fetch(url, init), readEnv(), { max });
+  await withLock(dbPath, async () => {
+    const db = sqliteDb(dbPath, { plans: false });
+    if (argv.includes("--seed")) {
+      const file = argv.find((a) => a.endsWith(".json"));
+      if (!file) throw new Error("--seed potrzebuje pliku wynik.json");
+      await seed(JSON.parse(readFileSync(file, "utf8")) as ExtractResult, localApi(db), (s) => console.log(s));
+    }
+    await drain(db, (url, init) => fetch(url, init), readEnv(), { max });
+  });
 }
 
 if (process.argv[1] && /local-queue\.ts$/.test(process.argv[1])) {

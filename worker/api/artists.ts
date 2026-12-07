@@ -22,10 +22,10 @@ function parse(raw: unknown): ArtistItem {
   return { key: o.key as string, name: o.name as string, channelIds: channelIds as string[], sampleTitles: sampleTitles as string[] };
 }
 
-interface ArtistRow { key: string; name: string; image: string | null; fans: number | null; status: ArtistInfo["status"]; checked_at: number }
+export interface ArtistRow { key: string; name: string; image: string | null; fans: number | null; status: ArtistInfo["status"]; checked_at: number }
 
 /** `cache` false over the write budget: views are computed but not stored. */
-async function viewsFor(db: Db, rows: ArtistRow[], version: string, cache = true): Promise<Map<string, ArtistView>> {
+export async function viewsFor(db: Db, rows: ArtistRow[], version: string, cache = true): Promise<Map<string, ArtistView>> {
   const views = new Map<string, ArtistView>();
   for (const chunk of inChunks(rows.map((r) => r.key), 99)) {
     const got = await db.all<{ artist_key: string; view: string }>(
