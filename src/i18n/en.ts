@@ -90,7 +90,7 @@ export const en: Dict = {
     removeFile: (name: string) => `Remove ${name}`,
     covers: "Enrich with data from the web",
     coversHelp:
-      "Your history file stays in your browser and the year is counted on your device. We send our server selected artist names, track titles and video IDs, always mixed with decoys. You can turn enrichment off.",
+      "Your browser downloads the public shared memory and looks up the artists, tracks and videos from your history itself. For anything the memory doesn't have, it asks our server, in batches mixed with decoys. You can turn enrichment off.",
     start: "Count my year",
     consent: "By clicking “Count my year”, you accept {privacy} and, with enrichment on, the {youtube}.",
     consentOff: "By clicking “Count my year”, you accept {privacy}.",
@@ -453,9 +453,10 @@ export const en: Dict = {
     covers: {
       t: "Enrichment (optional)",
       items: [
-        "Artists and tracks the server's shared memory already knows are sent as a bare key: a simplified artist name (lower case), and for a track the artist key plus a simplified title. For artists the memory doesn't know yet, the browser sends the full name, up to 3 track titles and channel IDs. It also sends the artist and title of your most played tracks (up to 100) when the memory doesn't know them, plus YouTube video IDs. This is used to fetch genres, scenes and cities, artist photos, covers, release years and more accurate minutes.",
+        "With enrichment on, your browser downloads the whole shared memory and checks for itself what is missing from it. Only new items go to the server: the full artist name, up to 3 track titles and channel IDs, artist and track title, and YouTube video IDs. This is used to fetch genres, scenes and cities, photos, covers, release years and more accurate minutes.",
         "The data goes to a Cloudflare Worker at bootleg.kolbusz.xyz, inside the request body, never in the URL.",
-        "Each batch is mixed roughly half and half with decoys: keys and IDs the shared memory already knows because other people asked about them. An item the memory knows looks exactly like a decoy, so the server can't tell it apart. Items that are new to the memory may stand out, because decoys only come from known items.",
+        "Every batch carries at least as many decoys as real items, and a retried item gets the same decoys again. When decoys run short, the app sends smaller batches. Items that are new to the memory may stand out, because decoys only come from items it already knows.",
+        "The shared memory is published as public files on our site, so anyone can download it. Your browser always downloads all of it, so the set of files it fetches doesn't give away what you listen to. Cloudflare sees the IP address and time of each download, as with any file on the site; we don't record who downloaded what.",
         "We never send play counts, dates or times. The server doesn't store your IP address or who asked; the rate limiter holds the IP in memory only. What the server keeps is facts about artists, tracks and videos, in a memory shared by everyone, never who asked for them.",
         "Sources: MusicBrainz (tags under CC BY-NC-SA), Wikidata, Deezer (photos, covers, albums, lengths, release years and featured artists), Last.fm (tags, for the first month only) and the YouTube Data API (real video lengths). YouTube lengths are kept for 30 days at most.",
         "To turn enrichment off, switch it off before your year is counted next time. Your saved result keeps its data until you delete it. Without enrichment the cards still work, but without genres, cities, photos or exact minutes; minutes are estimated instead.",

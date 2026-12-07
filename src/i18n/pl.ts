@@ -96,7 +96,7 @@ export const pl = {
     replace: "Zmień",
     removeFile: (name: string) => `Usuń ${name}`,
     covers: "Wzbogacaj danymi z internetu",
-    coversHelp: "Plik historii zostaje w przeglądarce, a podsumowanie liczy się na urządzeniu. Wysyłamy do naszego serwera wybrane nazwy wykonawców, tytuły utworów i ID filmów — każda paczka zawiera też przynęty. Możesz wyłączyć tę opcję.",
+    coversHelp: "Przeglądarka pobiera publiczną wspólną pamięć i sama szuka w niej wykonawców, utworów i filmów z Twojej historii. O pozycje, których w niej nie ma, pyta serwer, wysyłając je w paczkach z przynętami. Wzbogacanie możesz wyłączyć.",
     start: "Policz mój rok",
     consent: "Klikając „Policz mój rok”, akceptujesz {privacy} i — jeśli wzbogacanie jest włączone — {youtube}.",
     consentOff: "Klikając „Policz mój rok”, akceptujesz {privacy}.",
@@ -459,9 +459,10 @@ export const pl = {
     covers: {
       t: "Wzbogacanie danych (opcjonalne)",
       items: [
-        "Wykonawców i utwory, które wspólna pamięć serwera już zna, przeglądarka wysyła jako sam klucz: uproszczoną nazwę wykonawcy (małymi literami), a w przypadku utworu — klucz wykonawcy i uproszczony tytuł. Dla wykonawców nieznanych pamięci wysyła pełną nazwę, do 3 tytułów utworów i ID kanałów; wysyła też wykonawcę i tytuł najczęściej słuchanych utworów (do 100), jeśli pamięć ich nie zna, oraz ID filmów z YouTube. Dane te służą do pobrania gatunków, scen i miast, zdjęć wykonawców, okładek, roku wydania i dokładniejszych minut.",
+        "Przy włączonym wzbogacaniu przeglądarka pobiera całą wspólną pamięć i sama sprawdza, których pozycji w niej nie ma. Do serwera wysyła tylko nowe pozycje: pełną nazwę wykonawcy, do 3 tytułów utworów i ID kanałów, wykonawcę i tytuł utworu oraz ID filmów z YouTube. Służy to do pobrania gatunków, scen i miast, zdjęć, okładek, roku wydania i dokładniejszych minut.",
         "Wysyłane dane trafiają do Cloudflare Workera pod adresem bootleg.kolbusz.xyz. Są w treści zapytania, nie w adresie.",
-        "Każda paczka jest wymieszana mniej więcej po równo z przynętami: kluczami i ID, które wspólna pamięć już zna, bo pytali o nie inni. Pozycja znana pamięci wygląda dokładnie jak przynęta, więc serwer nie odróżni jej od nich. Pozycje nowe dla pamięci mogą się wyróżniać, bo przynęty pochodzą tylko ze znanych pozycji.",
+        "Każda paczka zawiera co najmniej tyle przynęt, ile prawdziwych pozycji; przy ponowieniu te same pozycje dostają te same przynęty. Gdy przynęt jest mało, aplikacja wysyła mniejsze paczki. Pozycje nowe dla pamięci mogą się wyróżniać, bo przynęty pochodzą ze znanych pozycji.",
+        "Wspólna pamięć jest opublikowana jako publiczne pliki na naszej stronie i każdy może je pobrać. Przeglądarka pobiera całość, żeby zestaw plików nie zdradzał, czego słuchasz. Cloudflare widzi adres IP i czas pobrania, jak przy każdym pliku strony; my nie zapisujemy, kto pobierał.",
         "Nie wysyłamy liczby odtworzeń, dat ani godzin. Serwer nie zapisuje adresu IP ani tego, kto pytał — ogranicznik tempa używa IP tylko w pamięci, bez zapisu. Fakty o wykonawcach, utworach i filmach trafiają do wspólnej pamięci dla wszystkich, bez informacji, kto o nie pytał.",
         "Dane pochodzą z MusicBrainz (tagi na licencji CC BY-NC-SA), Wikidaty, Deezera (zdjęcia, okładki, albumy, długości, rok wydania i goście), Last.fm (tagi, tylko przez pierwszy miesiąc) oraz YouTube Data API (prawdziwe długości filmów). Długości z YouTube są przechowywane najwyżej 30 dni.",
         "Wzbogacanie wyłączysz przełącznikiem — zmiana zadziała przy następnym liczeniu roku, a zapisany wynik z danymi zostanie, dopóki go nie usuniesz. Bez wzbogacania karty działają, ale bez gatunków, miast, zdjęć i dokładnych minut (minuty są wtedy szacowane).",
