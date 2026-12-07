@@ -197,13 +197,18 @@ describe("deleteSql", () => {
     await db.run("INSERT INTO artist_tags VALUES ('rock''n''roll', 'lastfm', 't', 1)");
     await db.run("INSERT INTO tracks (artist_key, title_key, title, status, checked_at) VALUES ('rock''n''roll', 'it''s', 'T', 'ok', 1)");
     const many = Array.from({ length: 300 }, (_, i) => `${long}${i}'`);
-    const stmts = deleteSql({ artists: ["rock'n'roll", long, ...many], tracks: [["rock'n'roll", "it's"]], videos: [] }, 10);
+    await db.run("INSERT INTO channels VALUES ('UC''rock', 'rock''n''roll'), ('UCkeep', 'keep')");
+    const stmts = deleteSql({ artists: ["rock'n'roll", long, ...many], tracks: [["rock'n'roll", "it's"]], videos: [], channels: ["UC'rock", "UCkeep"] }, 10);
+    // channels by their primary key, not by the unindexed artist_key
+    expect(stmts.some((x) => /DELETE FROM channels WHERE channel_id IN/.test(x))).toBe(true);
+    expect(stmts.some((x) => /DELETE FROM channels WHERE artist_key/.test(x))).toBe(false);
     for (const s of stmts) expect(new TextEncoder().encode(s).length).toBeLessThanOrEqual(100_000);
     expect(stmts.filter((s) => s.startsWith("DELETE FROM artists ")).length).toBe(Math.ceil(302 / 90));
     db.exec(stmts.join(";\n"));
     expect(await col(db, "SELECT key AS k FROM artists")).toEqual(["keep"]);
     expect(await count(db, "artist_tags")).toBe(0);
     expect(await count(db, "tracks")).toBe(0);
+    expect(await col(db, "SELECT channel_id AS k FROM channels")).toEqual(["UCkeep"]);
   });
 });
 

@@ -36,7 +36,7 @@ const TABLES = ["artists", "artist_tags", "artist_similar", "artist_view", "trac
 
 type ExecDb = Db & { exec(sql: string): void };
 export interface Counts { artists: number; tracks: number; videos: number; channels: number }
-export interface MovedKeys { artists: string[]; tracks: [artistKey: string, titleKey: string][]; videos: string[] }
+export interface MovedKeys { artists: string[]; tracks: [artistKey: string, titleKey: string][]; videos: string[]; channels: string[] }
 export interface CompactOpts {
   deploy: () => Promise<void>;
   deleteRemote: (sql: string) => Promise<void>;
@@ -85,9 +85,13 @@ export function deleteSql(keys: MovedKeys, cutoff: number): string[] {
   const out: string[] = [];
   for (const list of groups(keys.artists, lit)) {
     out.push(`DELETE FROM artists WHERE key IN (${list}) AND checked_at <= ${cutoff}`);
-    for (const t of ["artist_tags", "artist_similar", "artist_view", "channels"]) {
+    for (const t of ["artist_tags", "artist_similar", "artist_view"]) {
       out.push(`DELETE FROM ${t} WHERE artist_key IN (${list}) AND artist_key NOT IN (SELECT key FROM artists)`);
     }
+  }
+  // channels by channel_id (their primary key; artist_key has no index), still only once their artist is gone
+  for (const list of groups(keys.channels, lit)) {
+    out.push(`DELETE FROM channels WHERE channel_id IN (${list}) AND artist_key NOT IN (SELECT key FROM artists)`);
   }
   for (const list of groups(keys.tracks, ([a, t]) => `(${lit(a)}, ${lit(t)})`)) {
     out.push(`DELETE FROM tracks WHERE (artist_key, title_key) IN (VALUES ${list}) AND checked_at <= ${cutoff}`);
@@ -181,9 +185,8 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
   const keepV = reserveOf(videos.map((v) => v.id), res.videos);
 
   // ---- deletes within the day's budget; the rest waits for the next run
-  const channelsOf = countBy(channels, (c) => c.artist_key);
-  const del: MovedKeys = { artists: [], tracks: [], videos: [] };
-  let deletedChannels = 0;
+  const channelsOf = Map.groupBy(channels, (c) => c.artist_key);
+  const del: MovedKeys = { artists: [], tracks: [], videos: [], channels: [] };
   // the "compacted" mark and the two usage counters written with the deletes
   const overhead = 3 * ROW_COST;
   const budget = Math.max(0, WRITE_BUDGET - o.writtenToday) - overhead;
@@ -196,10 +199,10 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
   };
   for (const a of artists) {
     if (keepA.has(a.key)) continue;
-    const ch = channelsOf.get(a.key) ?? 0;
-    if (!take(ROW_COST * (1 + (tagsOf.get(a.key)?.length ?? 0) + (similarOf.get(a.key)?.length ?? 0) + (views.get(a.key) ?? 0) + ch))) break;
+    const ch = channelsOf.get(a.key) ?? [];
+    if (!take(ROW_COST * (1 + (tagsOf.get(a.key)?.length ?? 0) + (similarOf.get(a.key)?.length ?? 0) + (views.get(a.key) ?? 0) + ch.length))) break;
     del.artists.push(a.key);
-    deletedChannels += ch;
+    del.channels.push(...ch.map((c) => c.channel_id));
   }
   for (const t of tracks) {
     if (keepT.has(tKey(t))) continue;
@@ -224,7 +227,7 @@ export async function compact(remote: Db, local: Db, o: CompactOpts): Promise<{ 
 
   return {
     moved: { artists: artists.length, tracks: tracks.length, videos: videos.length, channels: channels.length },
-    deleted: { artists: del.artists.length, tracks: del.tracks.length, videos: del.videos.length, channels: deletedChannels },
+    deleted: { artists: del.artists.length, tracks: del.tracks.length, videos: del.videos.length, channels: del.channels.length },
     reserve: { artists: keepA.size, tracks: keepT.size, videos: keepV.size, channels: 0 },
   };
 }
