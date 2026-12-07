@@ -5,3 +5,7 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# memory snapshot parts never change for a given ?v=<id> (plan 2026-12-07); current.json keeps the default revalidation
+/memory/parts/*
+  Cache-Control: public, max-age=31536000, immutable

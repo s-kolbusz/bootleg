@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "build:release": "SITE_URL=https://bootleg.kolbusz.xyz pnpm build",
-    "deploy": "pnpm build:release && wrangler deploy",
+    "deploy": "pnpm build:release && pnpm memory:build && wrangler deploy",
     "test": "vitest run",
     "check:real": "tsx scripts/real-data-check.ts",
     "extract": "tsx scripts/extract.ts",
