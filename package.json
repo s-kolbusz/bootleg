@@ -14,6 +14,7 @@
     "check:real": "tsx scripts/real-data-check.ts",
     "extract": "tsx scripts/extract.ts",
     "enrich": "tsx scripts/enrich.ts",
+    "local-queue": "tsx scripts/local-queue.ts",
     "check:worker": "tsc -p tsconfig.worker.json"
   },
   "dependencies": {

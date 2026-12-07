@@ -83,7 +83,7 @@ export function seedItems(r: ExtractResult): { artists: ArtistItem[]; videos: st
   return { artists: [...artists.values()], videos: [...new Set(r.events.videoId)], tracks: trackWork(r) };
 }
 
-async function seed(r: ExtractResult, api: EnrichApi, log: (s: string) => void) {
+export async function seed(r: ExtractResult, api: EnrichApi, log: (s: string) => void) {
   const items = seedItems(r);
   let queued = 0;
   for (const b of chunk(items.artists, ADMIN_BATCH)) queued += (await api.artists(b)).pending.length;
