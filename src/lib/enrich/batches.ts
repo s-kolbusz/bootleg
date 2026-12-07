@@ -101,7 +101,9 @@ export function videoWork(result: ExtractResult): { tier: 0 | 1 | 2 | 3; ids: st
   };
   const inYear: number[] = [];
   for (let k = 0; k < ev.t.length; k++) if (localParts(ev.t[k], result.timezone.deviceZone).year === result.summaryYear) inYear.push(k);
-  const tier0 = take(topRecordings(result).flatMap((r) => result.recordings[r].videoIds));
+  // only videos played in the summary year: another year's (or a never-played alias's) id would leak history outside the summary
+  const playedInYear = new Set(inYear.map((k) => ev.videoId[k]));
+  const tier0 = take(topRecordings(result).flatMap((r) => result.recordings[r].videoIds.filter((id) => playedInYear.has(id))));
   const tier1 = take(inYear.filter((k) => ev.kind[k] === "long" || ev.kind[k] === "loop" || ev.gapSec[k] >= LONG_GAP_SEC).map((k) => ev.videoId[k]));
   const tier2 = take(result.enrichQueue.flatMap((c) => c.videoIds));
   const tier3 = take([...inYear.map((k) => ev.videoId[k]), ...result.saved.filter((s) => s.artist < 0).map((s) => s.videoId)]);

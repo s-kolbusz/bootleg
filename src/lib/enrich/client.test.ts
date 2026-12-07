@@ -352,6 +352,16 @@ describe("videoWork", () => {
     expect(work.flatMap((w) => w.ids).filter((id) => id === rec.videoIds[0]).length).toBe(1);
   });
 
+  it("puts in tier 0 only the top tracks' videos played in the summary year", async () => {
+    const r = await makeResult();
+    const rec = r.recordings[0];
+    // the same recording under another video, watched only in another year (or never): not sent
+    rec.videoIds.push("otheryear01");
+    const t0 = videoWork(r).find((w) => w.tier === 0)!.ids;
+    expect(t0).toContain(rec.videoIds[0]);
+    expect(t0).not.toContain("otheryear01");
+  });
+
   it("puts videos without an artist and saved videos without an artist in tier 3", async () => {
     const r = await makeResult();
     r.events.videoId[5] = "noartist001";
