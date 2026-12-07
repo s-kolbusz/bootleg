@@ -264,6 +264,23 @@ describe("write budget", () => {
   });
 });
 
+describe("queue paused (QUEUE_PAUSED=1)", () => {
+  it("answers what D1 knows, queues nothing and reports the limit until 00:00 UTC, for artists, tracks and videos", async () => {
+    const db = sqliteDb();
+    await seedArtists(db, 1);
+    const paused = { ...opts, paused: true };
+    const res = (await artists(db, { items: [item(0), item(1)] }, paused)).body as ArtistsBody;
+    expect(res.done.map((d) => d.key)).toEqual(["artist 0"]);
+    expect(res.pending).toEqual(["artist 1"]);
+    expect(res.limit).toEqual({ kind: "cloudflare", resetsAt: new Date(nextUtcMidnight(NOW)).toISOString() });
+    const t = (await tracks(db, { items: [{ artistKey: "kizo", artistName: "Kizo", title: "Cold" }] }, paused)).body as { limit: unknown };
+    expect(t.limit).toMatchObject({ kind: "cloudflare" });
+    const v = (await videos(db, { ids: ["vid00000009"] }, paused)).body as { limit: unknown };
+    expect(v.limit).toMatchObject({ kind: "cloudflare" });
+    expect(await queued(db)).toBe(0);
+  });
+});
+
 describe("limits", () => {
   it("records rows read per UTC day and trips the Cloudflare limit above 4.5 M", async () => {
     const db = sqliteDb();

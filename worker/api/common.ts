@@ -6,7 +6,7 @@
 import type { Limit } from "./types";
 import { d1Db, type Db } from "../db/db";
 import type { Env } from "../env";
-import { enqueue, queueSize, type QueueItem } from "../queue/process";
+import { enqueue, nextUtcMidnight, queueSize, type QueueItem } from "../queue/process";
 import { TAXONOMY_VERSION } from "../taxonomy/data";
 import { isAdmin } from "./guard";
 import { recordUsage } from "./limits";
@@ -21,7 +21,7 @@ const SEC_PER_ITEM = 3.3;
 export const STALE = 30 * 86_400_000;
 export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-export interface Opts { now: number; admin: boolean; version?: string; maxBytes?: number }
+export interface Opts { now: number; admin: boolean; version?: string; maxBytes?: number; /** QUEUE_PAUSED=1: nothing is queued, callers get the daily-limit answer. */ paused?: boolean }
 export interface Result {
   status: number;
   body: unknown;
@@ -59,10 +59,12 @@ export const ok = (body: unknown, enqueued = 0, wake = enqueued > 0): Result => 
 export async function queueMissing(
   db: Db,
   items: QueueItem[],
-  opts: { now: number; admin: boolean },
+  opts: { now: number; admin: boolean; paused?: boolean },
   writeLimit: Limit | null = null
 ): Promise<{ enqueued: number; retryAfterSec?: number; limit?: Limit }> {
   if (items.length === 0) return { enqueued: 0 };
+  // a paused queue would never answer: say "daily limit", which the client shows with a resume time and keeps progress
+  if (opts.paused && !opts.admin) return { enqueued: 0, limit: { kind: "cloudflare", resetsAt: new Date(nextUtcMidnight(opts.now)).toISOString() } };
   // over the day's write budget nothing is queued; the client waits for 00:00 UTC
   if (writeLimit) return { enqueued: 0, limit: writeLimit };
   const size = await queueSize(db);
@@ -89,7 +91,7 @@ export function route(handler: Handler) {
     const now = Date.now();
     let r: Result;
     try {
-      r = await handler(db, body, { now, admin: isAdmin(req, env), version: TAXONOMY_VERSION });
+      r = await handler(db, body, { now, admin: isAdmin(req, env), version: TAXONOMY_VERSION, paused: env.QUEUE_PAUSED === "1" });
     } catch (e) {
       if (e instanceof Invalid) return json(e.status, { error: e.message });
       throw e;
