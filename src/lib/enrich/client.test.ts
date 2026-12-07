@@ -410,12 +410,18 @@ describe("createEnricher: memory snapshot", () => {
     expect(sentReal(t.calls, "artists").length).toBe(r.enrichQueue.length);
   });
 
-  it("asks the Worker about an artist the snapshot has as not-found", async () => {
+  it("takes a recent snapshot not-found as an answer, sends it bare when /known has it, and asks again after 30 days", async () => {
     const r = await makeResult();
-    const c0 = r.enrichQueue[0];
-    const t = setup({}, { snapshot: snap("v1", { artists: { [c0.key]: snapArtist(c0.name, "not-found") } }) });
+    const [fresh, inKnown, old] = r.enrichQueue;
+    const nf = (name: string, checkedAt: number): SnapArtist => ({ ...snapArtist(name, "not-found"), checkedAt });
+    const artists = { [fresh.key]: nf(fresh.name, NOW - 10 * DAY), [inKnown.key]: nf(inKnown.name, NOW - 10 * DAY), [old.key]: nf(old.name, NOW - 31 * DAY) };
+    const t = setup({ known: { ...KNOWN, artists: [...KNOWN.artists, inKnown.key] } }, { now: NOW, snapshot: snap("v1", { artists }) });
     await t.enricher.run(r, t.onState);
-    expect(sentReal(t.calls, "artists").map((i) => (i as ArtistItem).key)).toContain(c0.key);
+    const sent = sentReal(t.calls, "artists") as ArtistItem[];
+    expect(sent.map((i) => i.key)).not.toContain(fresh.key);
+    expect((await progressOf(t.store, r)).artists[fresh.key]).toMatchObject({ key: fresh.key, status: "not-found" });
+    expect(sent.find((i) => i.key === inKnown.key)).toEqual({ key: inKnown.key, name: inKnown.key, channelIds: [], sampleTitles: [] });
+    expect(sent.find((i) => i.key === old.key)?.name).toBe(old.name);
   });
 
   it("fills two real titles with one memory key, each with its own title, and gives their videos the Deezer length", async () => {
@@ -437,13 +443,20 @@ describe("createEnricher: memory snapshot", () => {
     expect(sent.some((i) => i.artistKey === a0.key && memKey(i.artistKey, i.title) === mk)).toBe(false);
   });
 
-  it("asks the Worker about a track the snapshot has as not-found", async () => {
+  it("takes a recent snapshot not-found track as an answer, sends it bare when /known has it, and asks again after 30 days", async () => {
     const r = await makeResult();
-    const a0 = r.artists[r.recordings[0].artist];
-    const mk = memKey(a0.key, r.recordings[0].title);
-    const t = setup({}, { snapshot: snap("v1", { tracks: { [mk]: snapTrack("not-found") } }) });
+    const recs = r.recordings.slice(0, 3);
+    const keyOf = (i: number) => memKey(r.artists[recs[i].artist].key, recs[i].title);
+    const nf = (checkedAt: number): SnapTrack => ({ ...snapTrack("not-found"), checkedAt });
+    const tracks = { [keyOf(0)]: nf(NOW - 10 * DAY), [keyOf(1)]: nf(NOW - 10 * DAY), [keyOf(2)]: nf(NOW - 31 * DAY) };
+    const t = setup({ known: { ...KNOWN, tracks: [...KNOWN.tracks, keyOf(1)] } }, { now: NOW, snapshot: snap("v1", { tracks }) });
     await t.enricher.run(r, t.onState);
-    expect((sentReal(t.calls, "tracks") as TrackItem[]).some((i) => i.artistKey === a0.key && i.title === r.recordings[0].title)).toBe(true);
+    const sent = sentReal(t.calls, "tracks") as TrackItem[];
+    const a = (i: number) => r.artists[recs[i].artist].key;
+    expect(sent.some((x) => x.artistKey === a(0) && memKey(x.artistKey, x.title) === keyOf(0))).toBe(false);
+    expect((await progressOf(t.store, r)).tracks[trackKey({ artistKey: a(0), title: recs[0].title })]).toMatchObject({ status: "not-found", title: recs[0].title });
+    expect(sent).toContainEqual({ artistKey: a(1), artistName: a(1), title: keyOf(1).split("|")[1] });
+    expect(sent.some((x) => x.artistKey === a(2) && x.title === recs[2].title)).toBe(true);
   });
 
   it("settles a 0-second snapshot video without a length and sends a 31-day-old one to the Worker", async () => {

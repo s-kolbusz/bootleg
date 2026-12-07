@@ -57,6 +57,8 @@ const MAX_WAIT_SEC = 60;
 const LOCK = "bootleg-enrich";
 /** YouTube lengths at most 30 days old (E12); an older snapshot entry counts as missing. */
 const VIDEO_MAX_AGE_MS = 30 * 86_400_000;
+/** The Worker asks the sources again about a not-found older than this (STALE); until then the snapshot's answer stands. */
+const NOT_FOUND_MAX_AGE_MS = 30 * 86_400_000;
 
 class Stop {
   constructor(readonly state: EnrichState) {}
@@ -142,13 +144,18 @@ export function createEnricher(deps: EnricherDeps) {
         for (const v of videosOf.get(k) ?? []) if (p.durations[v]?.source !== "youtube") p.durations[v] = { sec, source: "deezer" };
       };
 
-      // ---- what the snapshot knows never reaches the Worker; its not-found may be stale, so the Worker gets those
+      // ---- what the snapshot knows never reaches the Worker. A not-found counts as an answer for 30 days,
+      // unless D1 or its queue has the key (/known): then D1 may know better and it goes as a bare key
+      const settles = (status: string, checkedAt: number, inKnown: boolean) =>
+        status !== "not-found" || (!inKnown && checkedAt >= deps.now() - NOT_FOUND_MAX_AGE_MS);
+      const knownArtistKeys = new Set(known.artists);
+      const knownTrackKeys = new Set(known.tracks);
       if (snap.manifest) {
         if (snap.manifest.taxonomyVersion === known.taxonomyVersion) {
           let filled = 0;
           for (const c of candidates) {
             const a = p.artists[c.key] ? undefined : snap.artist(c.key);
-            if (!a || a.status === "not-found") continue;
+            if (!a || !settles(a.status, a.checkedAt, knownArtistKeys.has(c.key))) continue;
             p.artists[c.key] = { key: c.key, name: a.name, image: a.image, fans: a.fans, microgenres: a.microgenres, scene: a.scene, city: a.city, approximate: a.approximate, status: a.status };
             filled++;
           }
@@ -159,7 +166,7 @@ export function createEnricher(deps: EnricherDeps) {
         for (const t of tracks) {
           const k = trackKey(t);
           const hit = p.tracks[k] ? undefined : snap.track(memoryKey(t));
-          if (!hit || hit.status === "not-found") continue;
+          if (!hit || !settles(hit.status, hit.checkedAt, knownTrackKeys.has(memoryKey(t)))) continue;
           p.tracks[k] = { artistKey: t.artistKey, title: t.title, album: hit.album, cover: hit.cover, durationSec: hit.durationSec, year: hit.year, guests: hit.guests, status: hit.status };
           deezerLength(k, hit.durationSec);
         }
