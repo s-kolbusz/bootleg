@@ -264,7 +264,9 @@ async function processArtist(db: Db, f: Fetch, env: QueueEnv, pacer: Pacer, row:
       mbLater = true;
     }
   }
-  const wd = mb ? await soft(() => wdGenres(f, mb.mbid)) : null;
+  // Wikidata through the Deezer id (an ambiguous Deezer match may be the wrong artist), else the MusicBrainz id
+  let wd = dz?.status === "ok" ? await soft(() => wdGenres(f, { deezerId: dz.id })) : null;
+  if (!wd && mb) wd = await soft(() => wdGenres(f, { mbid: mb.mbid }));
 
   let lf: { tag: string; count: number }[] | null = null;
   const month = utcDay(now).slice(0, 7);
@@ -310,7 +312,11 @@ async function processMb(db: Db, f: Fetch, pacer: Pacer, row: Row, now: number):
   const input = JSON.parse(row.input) as ArtistInput;
   const mb = await mbArtist(pacer.paced("musicbrainz", f), input.name, input.sampleTitles);
   if (!mb) return;
-  const wd = await wdGenres(f, mb.mbid);
+  const [cur] = await db.all<{ name: string; tags: string; similar: string }>("SELECT name, tags, similar FROM artists WHERE key = ?", row.key);
+  if (!cur) return;
+  const old = JSON.parse(cur.tags) as Tag[];
+  // genres Wikidata already gave through the Deezer id stay; ask it by the MusicBrainz id only when it gave none
+  const wd = old.some(([s]) => s === "wikidata") ? null : await wdGenres(f, { mbid: mb.mbid });
   const fresh: Tag[] = [];
   for (const t of mb.tags) {
     const c = cleanTag(t.tag, input.name);
@@ -320,9 +326,7 @@ async function processMb(db: Db, f: Fetch, pacer: Pacer, row: Row, now: number):
     const c = cleanTag(g.replace(/ music$/, ""), input.name);
     if (c && !fresh.some(([s, x]) => s === "wikidata" && x === c)) fresh.push(["wikidata", c, 1]);
   }
-  const [cur] = await db.all<{ name: string; tags: string; similar: string }>("SELECT name, tags, similar FROM artists WHERE key = ?", row.key);
-  if (!cur) return;
-  const kept = (JSON.parse(cur.tags) as Tag[]).filter(([s]) => s !== "musicbrainz" && s !== "wikidata");
+  const kept = old.filter(([s]) => s !== "musicbrainz" && (s !== "wikidata" || !wd));
   const tags = JSON.stringify(sortTags([...kept, ...fresh]));
   // the cached view was built without these tags
   const view = (await computeViews(db, [{ key: row.key, name: cur.name, tags, similar: cur.similar }])).get(row.key)!;

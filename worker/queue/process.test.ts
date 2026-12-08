@@ -134,6 +134,30 @@ describe("processOne: MusicBrainz throttled (503 per shared IP)", () => {
     expect(await db.all("SELECT * FROM queue")).toEqual([]);
   });
 
+  it("finds the Wikidata genres through the Deezer id while MusicBrainz is down", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    const f = fakeFetch(mbDown);
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW);
+    expect(f.calls.some((u) => u.includes("P2722%3D5"))).toBe(true);
+    const [a] = await db.all<{ tags: string }>("SELECT tags FROM artists");
+    expect((JSON.parse(a.tags) as string[][]).filter((t) => t[0] === "wikidata").map((t) => t[1])).toEqual(["trap"]);
+  });
+
+  it("the follow-up keeps the Wikidata genres found through Deezer and does not ask Wikidata again", async () => {
+    const db = sqliteDb();
+    const c = clock();
+    await enqueue(db, [kizo], NOW);
+    await processOne(db, fakeFetch(mbDown), ENV, new Pacer(c.now, c.sleep), NOW);
+    await db.run("UPDATE queue SET next_try = ?", NOW);
+    const f = fakeFetch(artistRoutes);
+    await processOne(db, f, ENV, new Pacer(c.now, c.sleep), NOW + 3_600_000);
+    expect(f.calls.some((u) => u.includes("wikidata.org"))).toBe(false);
+    const [a] = await db.all<{ tags: string }>("SELECT tags FROM artists");
+    expect((JSON.parse(a.tags) as string[][]).filter((t) => t[0] === "wikidata").map((t) => t[1])).toEqual(["trap"]);
+  });
+
   it("the follow-up marks the artist as checked now, so a compaction running meanwhile does not take the older row", async () => {
     const db = sqliteDb();
     const c = clock();

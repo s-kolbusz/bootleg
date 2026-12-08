@@ -96,7 +96,17 @@ describe("wdGenres", () => {
       [/ids=Q1&props=claims/, { entities: { Q1: { claims: { P136: [{ mainsnak: { datavalue: { value: { id: "Q11401" } } } }] } } } }],
       [/ids=Q11401&props=labels/, { entities: { Q11401: { labels: { en: { value: "hip hop music" } } } } }],
     ]);
-    expect(await wdGenres(f, "mb-2")).toEqual({ genres: ["hip hop music"] });
+    expect(await wdGenres(f, { mbid: "mb-2" })).toEqual({ genres: ["hip hop music"] });
+    expect(f.calls[0]).toContain("P434%3Dmb-2");
+  });
+  it("finds the entity by its Deezer artist id (P2722), without MusicBrainz", async () => {
+    const f = fakeFetch([
+      ["list=search", { query: { search: [{ title: "Q1" }] } }],
+      [/ids=Q1&props=claims/, { entities: { Q1: { claims: { P136: [{ mainsnak: { datavalue: { value: { id: "Q11401" } } } }] } } } }],
+      [/ids=Q11401&props=labels/, { entities: { Q11401: { labels: { en: { value: "hip hop music" } } } } }],
+    ]);
+    expect(await wdGenres(f, { deezerId: 27 })).toEqual({ genres: ["hip hop music"] });
+    expect(f.calls[0]).toContain("P2722%3D27");
   });
 });
 

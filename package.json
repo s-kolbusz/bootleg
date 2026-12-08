@@ -19,6 +19,7 @@
     "memory:build": "tsx scripts/memory-build.ts",
     "memory:compact": "tsx scripts/memory-compact.ts",
     "memory:migrate": "tsx scripts/migrate-local.ts",
+    "memory:wikidata": "tsx scripts/backfill-wikidata.ts",
     "check:worker": "tsc -p tsconfig.worker.json"
   },
   "dependencies": {
