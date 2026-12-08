@@ -32,3 +32,27 @@ export async function wdGenres(f: Fetch, id: WdId): Promise<{ genres: string[] }
   const genres = ids.map((id) => l?.entities?.[id]?.labels?.en?.value).filter((x): x is string => !!x);
   return { genres };
 }
+
+const SPARQL = "https://query.wikidata.org/sparql";
+
+/**
+ * Genre labels for many Deezer artist ids in one SPARQL query (the bulk backfill;
+ * the per-artist search above is the queue's path). An id missing from the map has
+ * no Wikidata entity; an id two entities claim is left out, it may be the wrong artist.
+ */
+export async function wdGenresByDeezer(f: Fetch, ids: number[]): Promise<Map<number, string[]>> {
+  const query = `SELECT ?dz ?item ?gLabel WHERE { VALUES ?dz { ${ids.map((id) => `"${id}"`).join(" ")} } ?item wdt:P2722 ?dz . OPTIONAL { ?item wdt:P136 ?g . ?g rdfs:label ?gLabel FILTER(lang(?gLabel) = "en") } }`;
+  type B = { dz: { value: string }; item: { value: string }; gLabel?: { value: string } };
+  const res = await getJson<{ results?: { bindings?: B[] } }>(f, `${SPARQL}?${qs({ query, format: "json" })}`);
+  const items = new Map<number, Set<string>>();
+  const genres = new Map<number, string[]>();
+  for (const b of res?.results?.bindings ?? []) {
+    const id = Number(b.dz.value);
+    items.set(id, (items.get(id) ?? new Set()).add(b.item.value));
+    const g = genres.get(id) ?? [];
+    if (b.gLabel && !g.includes(b.gLabel.value)) g.push(b.gLabel.value);
+    genres.set(id, g);
+  }
+  for (const [id, s] of items) if (s.size > 1) genres.delete(id);
+  return genres;
+}

@@ -5,11 +5,9 @@ import { sqliteDb } from "../worker/test/sqlite";
 import { backfillWikidata } from "./backfill-wikidata";
 
 const routes: Route[] = [
-  [/P2722%3D5(&|$)/, { query: { search: [{ title: "Q5" }] } }],
-  [/P2722%3D/, { query: { search: [] } }],
-  [/ids=Q5&props=claims/, { entities: { Q5: { claims: { P136: [{ mainsnak: { datavalue: { value: { id: "Q1" } } } }] } } } }],
-  [/ids=Q1&props=labels/, { entities: { Q1: { labels: { en: { value: "trap music" } } } } }],
+  ["query.wikidata.org/sparql", { results: { bindings: [{ dz: { value: "5" }, item: { value: "http://www.wikidata.org/entity/Q5" }, gLabel: { value: "trap music" } }] } }],
 ];
+const asked = (calls: string[]) => calls.map((u) => decodeURIComponent(u)).join(" ");
 
 async function db3() {
   const db = sqliteDb();
@@ -31,14 +29,23 @@ describe("backfillWikidata", () => {
     expect(k.view).not.toContain("stale");
     expect(k.view_version).toBe(TAXONOMY_VERSION);
     expect(k.checked_at).toBe(1000);
-    expect(stats).toMatchObject({ asked: 2, found: 1 });
+    expect(stats).toMatchObject({ asked: 2, found: 1, failed: 0 });
   });
   it("skips ambiguous Deezer matches and artists that already have Wikidata genres", async () => {
     const db = await db3();
     const f = fakeFetch(routes);
     await backfillWikidata(db, f, { now: 1000, log: () => {} });
-    expect(f.calls.some((u) => u.includes("P2722%3D6"))).toBe(false);
-    expect(f.calls.some((u) => u.includes("P2722%3D7"))).toBe(false);
+    expect(asked(f.calls)).toContain('"5"');
+    expect(asked(f.calls)).not.toContain('"6"');
+    expect(asked(f.calls)).not.toContain('"7"');
     expect((await db.all<{ view: string }>("SELECT view FROM artists WHERE key IN ('twin','done','none')")).every((r) => r.view.includes("stale"))).toBe(true);
+  });
+  it("asks again after a refusal (429) instead of skipping the batch", async () => {
+    const db = await db3();
+    let n = 0;
+    const f = fakeFetch(routes);
+    const flaky = async (url: string, init?: RequestInit) => (n++ === 0 ? new Response("", { status: 429 }) : f(url, init));
+    const stats = await backfillWikidata(db, flaky, { now: 1000, log: () => {}, sleep: async () => {} });
+    expect(stats).toMatchObject({ asked: 2, found: 1, failed: 0 });
   });
 });

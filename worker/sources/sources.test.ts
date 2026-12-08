@@ -10,7 +10,7 @@ import { deezerArtist, deezerSimilar, deezerTrack } from "./deezer";
 import { QuotaError } from "./http";
 import { lastfmTags } from "./lastfm";
 import { mbArtist } from "./musicbrainz";
-import { wdGenres } from "./wikidata";
+import { wdGenres, wdGenresByDeezer } from "./wikidata";
 import { parseIsoDuration, ytDurations } from "./youtube";
 
 describe("deezerArtist", () => {
@@ -107,6 +107,23 @@ describe("wdGenres", () => {
     ]);
     expect(await wdGenres(f, { deezerId: 27 })).toEqual({ genres: ["hip hop music"] });
     expect(f.calls[0]).toContain("P2722%3D27");
+  });
+});
+
+describe("wdGenresByDeezer", () => {
+  const b = (dz: string, item: string, g?: string) => ({ dz: { value: dz }, item: { value: `http://www.wikidata.org/entity/${item}` }, ...(g ? { gLabel: { value: g } } : {}) });
+  it("asks for many Deezer ids in one SPARQL query and groups the genre labels", async () => {
+    const f = fakeFetch([["query.wikidata.org/sparql", { results: { bindings: [b("5", "Q5", "trap music"), b("5", "Q5", "hip hop music"), b("6", "Q6")] } }]]);
+    const m = await wdGenresByDeezer(f, [5, 6, 7]);
+    expect(f.calls).toHaveLength(1);
+    expect(f.calls[0]).toContain("format=json");
+    expect(m.get(5)).toEqual(["trap music", "hip hop music"]);
+    expect(m.get(6)).toEqual([]);
+    expect(m.has(7)).toBe(false);
+  });
+  it("skips a Deezer id that two Wikidata entities claim: it may be the wrong artist", async () => {
+    const f = fakeFetch([["query.wikidata.org/sparql", { results: { bindings: [b("5", "Q5", "trap music"), b("5", "Q9", "jazz")] } }]]);
+    expect((await wdGenresByDeezer(f, [5])).has(5)).toBe(false);
   });
 });
 
