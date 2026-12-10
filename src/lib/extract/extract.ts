@@ -5,7 +5,7 @@
  */
 import { TakeoutError } from "../takeout/errors";
 import type { IngestTakeoutResult } from "../takeout/ingest";
-import { artistKey, artistWords, attribute, topicArtistKeys, type Attribution } from "./artist";
+import { artistKey, artistWords, attribute, topicArtistKeys, topicArtistKeysOf, type Attribution } from "./artist";
 import { buildEntries, searchTimes, type Entry } from "./entries";
 import { intentScore } from "./intent";
 import { classifyMusic, type Rule } from "./music";
@@ -525,7 +525,8 @@ export async function completeSaved(
   const skip = new Set(saved.filter((s) => s.title).map((s) => s.videoId));
   const artists = result.artists.map((a) => ({ ...a }));
   const index = new Map(artists.map((a, i) => [a.key, i]));
-  const ctx = { topicKeys: new Set(index.keys()), knownArtistChannels: new Set<string>() };
+  // same topic keys as extract(): only "- Topic" channels, not every known artist
+  const ctx = { topicKeys: topicArtistKeysOf(result.channels.map((c) => c.name)), knownArtistChannels: new Set<string>() };
   const attributeNew = () => {
     for (const s of saved) {
       if (s.artist >= 0 || !s.title) continue;

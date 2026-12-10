@@ -283,3 +283,17 @@ describe("SEB-509 pkt 4", () => {
     expect(r.searches).toEqual([]);
   });
 });
+
+describe("SEB-509 pkt 7", () => {
+  it("completeSaved attributes like extract: only Topic channels count as artist channels", async () => {
+    const ing = fullTakeout();
+    // a non-Topic artist known only from a title "A - T" on a YT Music play
+    ing.watch[0].blocks.push(block({ at: T0 + 21 * DAY, id: "label000001", title: "Some Label Records - Showcase", channel: "Mixes", app: "ytm" }));
+    const r = await run(ing);
+    expect(artistIdx(r, "Some Label Records")).toBeGreaterThanOrEqual(0);
+    const fetcher = async (id: string) => ({ title: `Clip ${id}`, author_name: "Some Label Records" });
+    const done = await completeSaved(r, fetcher);
+    const label = artistIdx(done, "Some Label Records");
+    expect(done.saved.filter((s) => s.title?.startsWith("Clip ") && s.artist === label)).toEqual([]);
+  });
+});
