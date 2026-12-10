@@ -32,7 +32,8 @@ export interface ExtractOptions {
   signal?: AbortSignal;
 }
 
-const TOO_LITTLE_PLAYS = 50;
+/** Fewer plays in the summary year and the app shows its message instead of cards. */
+export const TOO_LITTLE_PLAYS = 50;
 const TOPIC_RE = /\s-\sTopic$/;
 
 // ---------------------------------------------------------------------------
@@ -450,9 +451,10 @@ export async function extract(ingested: IngestTakeoutResult, opts: ExtractOption
 /**
  * Recompute timing, recording splits, songs, intent, queues and the report
  * with newly known lengths. Entries, artists, channels, saved items, searches
- * and exclusions stay as they are; the summary year is kept.
+ * and exclusions stay as they are; the summary year is kept unless `opts`
+ * names another one.
  */
-export function retime(result: ExtractResult, durations: KnownDurations): ExtractResult {
+export function retime(result: ExtractResult, durations: KnownDurations, opts: { summaryYear?: number } = {}): ExtractResult {
   const ev = result.events;
   const base = (r: number) => (r < 0 ? null : result.recordings[r].key.replace(/#\d+$/, ""));
   const eventBase = ev.recording.map(base);
@@ -494,7 +496,15 @@ export function retime(result: ExtractResult, durations: KnownDurations): Extrac
     library,
   };
   const seedAll = false;
-  return finishPart(core, timePart(core, durations), { ...result, report: result.report }, { summaryYear: result.summaryYear, seedAll });
+  return finishPart(core, timePart(core, durations), { ...result, report: result.report }, { summaryYear: opts.summaryYear ?? result.summaryYear, seedAll });
+}
+
+/**
+ * The same result summarised for another year: report, queues and intent are
+ * recomputed for it; entries, recordings, lengths and exclusions stay.
+ */
+export function withSummaryYear(result: ExtractResult, year: number): ExtractResult {
+  return retime(result, knownDurationsOf(result), { summaryYear: year });
 }
 
 /** Known (YouTube/Deezer) lengths already in a result, for a retime that must not lose them. */
