@@ -267,3 +267,76 @@ describe("completeSaved", () => {
     expect(checkpoints).toEqual([]); // fewer than 25 items: no checkpoint
   });
 });
+
+describe("SEB-509 pkt 4", () => {
+  it("a search is confirmed by a play, not by a skip", async () => {
+    const evs = baseDays();
+    const at = T0 + 25 * DAY;
+    // Kizo skipped after 5 s, then Zalia played to the end
+    evs.push({ at: at + 60 * S, id: vid(2, 1), title: "Oczy", channel: "Kizo - Topic" });
+    evs.push({ at: at + 65 * S, id: vid(0, 1), title: "Bez Ciebie", channel: "Zalia - Topic" });
+    evs.push({ at: at + 265 * S, id: vid(0, 2), title: "Noc", channel: "Zalia - Topic" });
+    const searches: RawSearch[] = [{ query: "kizo", timeRaw: cet(at), tzLabel: "CET", timeIsUtc: false }];
+    const r = await run(ingested(evs, { searches }));
+    const k = r.events.t.indexOf(at + 60 * S);
+    expect(r.events.kind[k]).toBe("skip");
+    expect(r.searches).toEqual([]);
+  });
+});
+
+describe("SEB-509 pkt 4 (przegląd)", () => {
+  it("a played long form (a set) also confirms a search", async () => {
+    const evs = baseDays();
+    const at = T0 + 25 * DAY;
+    evs.push({ at: at + 60 * S, id: "kizoset0001", title: "Kizo live set", channel: "Kizo - Topic" });
+    evs.push({ at: at + 60 * S + 5400 * S, id: vid(0, 1), title: "Bez Ciebie", channel: "Zalia - Topic" });
+    const searches: RawSearch[] = [{ query: "kizo", timeRaw: cet(at), tzLabel: "CET", timeIsUtc: false }];
+    const r = await run(ingested(evs, { searches }), { knownDurations: new Map([["kizoset0001", { sec: 5400, source: "youtube" }]]) });
+    expect(r.events.kind[r.events.videoId.indexOf("kizoset0001")]).toBe("long");
+    expect(r.searches).toEqual([{ artist: artistIdx(r, "Kizo"), t: at }]);
+  });
+});
+
+describe("SEB-509 pkt 7", () => {
+  it("completeSaved attributes like extract: only Topic channels count as artist channels", async () => {
+    const ing = fullTakeout();
+    // a non-Topic artist known only from a title "A - T" on a YT Music play
+    ing.watch[0].blocks.push(block({ at: T0 + 21 * DAY, id: "label000001", title: "Some Label Records - Showcase", channel: "Mixes", app: "ytm" }));
+    const r = await run(ing);
+    expect(artistIdx(r, "Some Label Records")).toBeGreaterThanOrEqual(0);
+    const fetcher = async (id: string) => ({ title: `Clip ${id}`, author_name: "Some Label Records" });
+    const done = await completeSaved(r, fetcher);
+    const label = artistIdx(done, "Some Label Records");
+    expect(done.saved.filter((s) => s.title?.startsWith("Clip ") && s.artist === label)).toEqual([]);
+  });
+});
+
+describe("SEB-509 pkt 8", () => {
+  it("retime keeps a version ending in #N apart from the plain version", async () => {
+    const evs = baseDays();
+    for (let d = 0; d < 3; d++) {
+      evs.push({ at: T0 + d * DAY + 2000 * S, id: "remix000001", title: "Noc (Remix)", channel: "Zalia - Topic" });
+      evs.push({ at: T0 + d * DAY + 2400 * S, id: "remix000002", title: "Noc (Remix#2)", channel: "Zalia - Topic" });
+    }
+    evs.sort((a, b) => a.at - b.at);
+    const r = await run(ingested(evs));
+    const keys = (x: ExtractResult) => x.recordings.filter((y) => y.title.startsWith("Noc") && y.version).map((y) => y.key).sort();
+    expect(keys(r)).toHaveLength(2);
+    expect(keys(retime(r, new Map()))).toEqual(keys(r));
+  });
+});
+
+describe("SEB-509 pkt 6", () => {
+  it("checkpoints by time (at most once a minute), not every 25 items", async () => {
+    const r = await run(fullTakeout());
+    let clock = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => (clock += 10_000));
+    const checkpoints: number[] = [];
+    await completeSaved(r, async (id) => ({ title: `Clip ${id}`, author_name: "Some Label Records" }), {
+      onCheckpoint: (p) => void checkpoints.push(p.saved.filter((s) => s.title).length),
+    });
+    // 12 items, 10 s apart: a checkpoint about every 6 items, never 25 needed
+    expect(checkpoints.length).toBeGreaterThanOrEqual(1);
+    expect(checkpoints.length).toBeLessThanOrEqual(2);
+  });
+});

@@ -181,7 +181,7 @@ export async function runCli(argv: string[]): Promise<{ out: string; report: str
   for (let k = 0; k < result.events.t.length; k++) {
     const ch = result.events.channel[k];
     const play = result.events.kind[k] === "play" || result.events.kind[k] === "loop";
-    if (ch >= 0 && isRelease[ch]) {
+    if (play && ch >= 0 && isRelease[ch]) {
       release += 1;
       if (inYear(result.events.t[k])) releaseYear += 1;
     }
@@ -225,10 +225,13 @@ export async function runCli(argv: string[]): Promise<{ out: string; report: str
     row("YT Music latem, godziny 0–4", "784 ±3%", fmt(nights), within(nights, 784, 3) ? "PASS" : "FAIL");
   }
   row("Wpisy historii po połączeniu", "76 169 (oba eksporty razem)", fmt(entries), "—");
-  row("„Release - Topic” bez wykonawcy", "114", `${fmt(releaseYear)} w roku, ${fmt(release)} w całej historii`, releaseYear === 114 || release === 114 ? "PASS" : "FAIL");
-  row("Teledysk połączony z audio", "co najmniej 781", `${fmt(result.report.videoAudioJoined)} w roku, ${fmt(joinedAll)} w całej historii`, Math.max(result.report.videoAudioJoined, joinedAll) >= 781 ? "PASS" : "FAIL");
-  row("Pozycje z importów hurtowych", "457", `${fmt(bulkYear)} w roku, ${fmt(bulk)} w całej historii`, bulk === 457 || bulkYear === 457 ? "PASS" : "FAIL");
-  row("Potwierdzone wyszukania", "141", `${fmt(searchesYear)} w roku, ${fmt(result.searches.length)} w całej historii`, result.searches.length === 141 || searchesYear === 141 ? "PASS" : "FAIL");
+  // One scope per measure (SEB-509 pkt 5), as measured in docs/audit/przeglad-fable.md and przeglad-spec-fable.md:
+  // Release - Topic and searches: plays of the summary year; video+audio: the year (2 024 candidates);
+  // bulk imports: all saved items (457 of 1 004, none dated in the year).
+  row("„Release - Topic” bez wykonawcy (odtworzenia w roku)", "114", `${fmt(releaseYear)} (całość: ${fmt(release)})`, releaseYear === 114 ? "PASS" : "FAIL");
+  row("Teledysk połączony z audio (w roku)", "co najmniej 781", `${fmt(result.report.videoAudioJoined)} (całość: ${fmt(joinedAll)})`, result.report.videoAudioJoined >= 781 ? "PASS" : "FAIL");
+  row("Pozycje z importów hurtowych (cała historia)", "457", `${fmt(bulk)} (w roku: ${fmt(bulkYear)})`, bulk === 457 ? "PASS" : "FAIL");
+  row("Potwierdzone wyszukania (w roku)", "141", `${fmt(searchesYear)} (całość: ${fmt(result.searches.length)})`, searchesYear === 141 ? "PASS" : "FAIL");
   row("Kandydaci w enrichQueue", "1 913", fmt(result.enrichQueue.length), result.enrichQueue.length === 1913 ? "PASS" : "FAIL");
   row("Film w tle", "65", fmt(c.background), c.background === 65 ? "PASS" : "FAIL");
   row("Sesje", "763", fmt(c.sessions), c.sessions === 763 ? "PASS" : "FAIL");

@@ -77,3 +77,10 @@ describe("sniffing the real JSON export", () => {
     expect(sniffHistory(raw)).toMatchObject({ watchLinks: 1 });
   });
 });
+
+describe("SEB-509 pkt 3: NFD names", () => {
+  it("an empty watch history named in NFD (macOS) still counts as found", () => {
+    const empty = { kind: "html" as const, watchLinks: 0, searchLinks: 0 };
+    expect(looksLikeWatchHistory(empty, "historia oglądania.html".normalize("NFD"))).toBe(true);
+  });
+});

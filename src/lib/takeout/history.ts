@@ -74,6 +74,7 @@ const SEARCH_NAME_RE = /search|wyszukiw|such|recherche|b[uú]squeda|ricerche|pes
 const WATCH_NAME_RE = /watch|ogl[aą]d|wiedergabe|regard|reproducc|visualiz|cronologia|kijk|myactivity|moja aktywno/i;
 
 export function nameScore(name: string): number {
+  name = name.normalize("NFC");
   return (SEARCH_NAME_RE.test(name) ? -2 : 0) + (WATCH_NAME_RE.test(name) ? 1 : 0) + (/youtube/i.test(name) ? 1 : 0);
 }
 
@@ -84,6 +85,7 @@ export function nameScore(name: string): number {
 export function looksLikeWatchHistory(s: SniffResult | null, name = ""): boolean {
   if (!s) return false;
   if (s.watchLinks > 0) return s.watchLinks >= s.searchLinks;
+  name = name.normalize("NFC");
   return s.searchLinks === 0 && WATCH_NAME_RE.test(name) && !SEARCH_NAME_RE.test(name);
 }
 

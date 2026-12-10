@@ -255,7 +255,8 @@ export function parseCsv(text: string): string[][] {
 }
 
 function baseName(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
+  // NFC: macOS hands loose files over in NFD ("Später" as "Spa\u0308ter").
+  return path.slice(path.lastIndexOf("/") + 1).normalize("NFC");
 }
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
@@ -275,11 +276,11 @@ function isPlaylistIndex(name: string, rows: string[][]): boolean {
   return /^playlist/i.test(name) && (rows[0]?.length ?? 0) >= 3;
 }
 
-const watchLaterLower = new Set(WATCH_LATER_NAMES.map((n) => n.toLowerCase()));
+const watchLaterLower = new Set(WATCH_LATER_NAMES.map((n) => n.normalize("NFC").toLowerCase()));
 
 /** "Watch later-filmy.csv" → "watch later": the playlist title is the name before the last "-". */
 function isWatchLaterFile(name: string): boolean {
-  const stem = name.replace(/\.csv$/i, "");
+  const stem = name.normalize("NFC").replace(/\.csv$/i, "");
   const title = stem.includes("-") ? stem.slice(0, stem.lastIndexOf("-")) : stem;
   return watchLaterLower.has(title.trim().toLowerCase()) || watchLaterLower.has(stem.trim().toLowerCase());
 }

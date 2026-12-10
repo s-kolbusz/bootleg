@@ -5,7 +5,7 @@
  */
 import { TakeoutError } from "../takeout/errors";
 import type { IngestTakeoutResult } from "../takeout/ingest";
-import { artistKey, artistWords, attribute, topicArtistKeys, type Attribution } from "./artist";
+import { artistKey, artistWords, attribute, topicArtistKeys, topicArtistKeysOf, type Attribution } from "./artist";
 import { buildEntries, searchTimes, type Entry } from "./entries";
 import { intentScore } from "./intent";
 import { classifyMusic, type Rule } from "./music";
@@ -391,14 +391,16 @@ export async function extract(ingested: IngestTakeoutResult, opts: ExtractOption
   progress("saved", 1);
   check();
 
-  // ---- searches: confirmed by any entry of the artist within 10 minutes
+  // ---- searches: confirmed by a play (play, loop or long form; not a skip) of the artist within 10 minutes
   progress("searches", 0);
   const recWords = groups.map((g) => ({ index: 0, artist: artistIndex.get(g.artistKey) ?? -1, words: artistWords(g.title) }));
   core.searches = matchSearches(
     searchTimes(ingested.searches, deviceZone),
     artists.map((a, i) => ({ index: i, words: artistWords(a.name) })),
     recWords,
-    ev.t.map((t, k) => ({ t, artist: ev.artist[k] })).filter((p) => p.artist >= 0)
+    ev.t
+      .map((t, k) => ({ t, artist: ev.artist[k], kind: timed.rows[k].kind }))
+      .filter((p) => p.artist >= 0 && p.kind !== "skip")
   );
   progress("searches", 1);
   check();
@@ -454,13 +456,20 @@ export async function extract(ingested: IngestTakeoutResult, opts: ExtractOption
  */
 export function retime(result: ExtractResult, durations: KnownDurations): ExtractResult {
   const ev = result.events;
-  const base = (r: number) => (r < 0 ? null : result.recordings[r].key.replace(/#\d+$/, ""));
-  const eventBase = ev.recording.map(base);
+  // "key#n" is a split only when its plain key is a recording of the same
+  // artist, title and version; a version like "remix#2" stays its own key.
+  const keyIndex = new Map(result.recordings.map((r, i) => [r.key, i]));
+  const baseKeys = result.recordings.map((r) => {
+    const m = r.key.match(/^(.*)#\d+$/);
+    const o = m ? result.recordings[keyIndex.get(m[1]) ?? -1] : undefined;
+    return m && o && o.artist === r.artist && o.title === r.title && o.version === r.version ? m[1] : r.key;
+  });
+  const eventBase = ev.recording.map((r) => (r < 0 ? null : baseKeys[r]));
 
   // rebuild the pre-split groups from the recordings
   const groups = new Map<string, RecordingGroup>();
-  result.recordings.forEach((r) => {
-    const b = r.key.replace(/#\d+$/, "");
+  result.recordings.forEach((r, i) => {
+    const b = baseKeys[i];
     let g = groups.get(b);
     if (!g) {
       g = { base: b, artistKey: result.artists[r.artist]?.key ?? "", title: r.title, version: r.version, videos: [], plays: new Map(), clips: new Set(), guests: [] };
@@ -508,10 +517,13 @@ export function knownDurationsOf(result: ExtractResult): KnownDurations {
   return m;
 }
 
+const CHECKPOINT_MS = 60_000;
+
 /**
  * Saved but never played videos: title and channel from oEmbed, then the
  * artist (S10). Runs after the cards are shown; `onCheckpoint` gets the
- * partial result every 25 items so the work survives an interruption, and
+ * partial result at most once a minute (each save rewrites the whole result,
+ * ~18 MB) so the work survives an interruption, and
  * items that already have a title are skipped (resume).
  */
 export async function completeSaved(
@@ -523,7 +535,8 @@ export async function completeSaved(
   const skip = new Set(saved.filter((s) => s.title).map((s) => s.videoId));
   const artists = result.artists.map((a) => ({ ...a }));
   const index = new Map(artists.map((a, i) => [a.key, i]));
-  const ctx = { topicKeys: new Set(index.keys()), knownArtistChannels: new Set<string>() };
+  // same topic keys as extract(): only "- Topic" channels, not every known artist
+  const ctx = { topicKeys: topicArtistKeysOf(result.channels.map((c) => c.name)), knownArtistChannels: new Set<string>() };
   const attributeNew = () => {
     for (const s of saved) {
       if (s.artist >= 0 || !s.title) continue;
@@ -539,12 +552,15 @@ export async function completeSaved(
     }
   };
   let pending: Promise<void> = Promise.resolve();
+  let lastCheckpoint = Date.now();
   await fillFromOEmbed(saved, fetcher, {
     concurrency: 4,
     signal: opts.signal,
     skip,
-    onProgress: (done) => {
-      if (done % 25 === 0 && opts.onCheckpoint) {
+    onProgress: () => {
+      const now = Date.now();
+      if (now - lastCheckpoint >= CHECKPOINT_MS && opts.onCheckpoint) {
+        lastCheckpoint = now;
         const partial = { ...result, saved: saved.map((s) => ({ ...s })) };
         pending = pending.then(() => opts.onCheckpoint!(partial));
       }

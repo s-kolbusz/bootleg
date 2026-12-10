@@ -188,6 +188,17 @@ describe("ingestTakeout: history, searches and CSV files", () => {
     expect(r.watch[0].blocks[0].tzLabel).toBe("MEZ");
   });
 
+  it("skips Watch later when the file name is NFD (loose files from macOS)", async () => {
+    const files = [
+      asFile(makeHtml(history(fmt.pl), "Obejrzano"), "historia oglądania.html"),
+      asFile(csvPlaylist([["aaaaaaaaaaa", "2026-01-02T10:00:00+00:00"]]), "Später ansehen-videos.csv".normalize("NFD")),
+      asFile(csvPlaylist([["bbbbbbbbbbb", "2026-01-02T10:00:00+00:00"]]), "À regarder plus tard-vidéos.csv".normalize("NFD")),
+      asFile(csvPlaylist([["ccccccccccc", "2026-01-02T10:00:00+00:00"]]), "chill-filmy.csv"),
+    ];
+    const r = await ingestTakeout(files);
+    expect(r.playlists.map((p) => p.name)).toEqual(["chill-filmy.csv"]);
+  });
+
   it("loose files work like a zip", async () => {
     const files = [
       asFile(makeHtml(history(fmt.pl), "Obejrzano"), "historia oglądania.html"),

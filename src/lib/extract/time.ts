@@ -17,7 +17,7 @@ export interface LocalParts {
   dateKey: string;
 }
 
-const HOUR = 3_600_000;
+const BUCKET = 900_000; // 15 min: every real zone changes offset on a quarter hour UTC
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const offsetCache = new Map<string, number>();
 
@@ -38,12 +38,12 @@ function formatter(zone: string): Intl.DateTimeFormat {
   return f;
 }
 
-/** Offset of `zone` from UTC in minutes at `utcMs`. Cached per hour; zones change offset on the hour. */
+/** Offset of `zone` from UTC in minutes at `utcMs`. Cached per 15 minutes (St John's and Lord Howe switch on the half hour UTC). */
 export function deviceOffsetMin(zone: string, utcMs: number): number {
-  const key = `${zone}|${Math.floor(utcMs / HOUR)}`;
+  const key = `${zone}|${Math.floor(utcMs / BUCKET)}`;
   const hit = offsetCache.get(key);
   if (hit !== undefined) return hit;
-  const at = Math.floor(utcMs / HOUR) * HOUR;
+  const at = Math.floor(utcMs / BUCKET) * BUCKET;
   const p: Record<string, number> = {};
   for (const part of formatter(zone).formatToParts(new Date(at))) {
     if (part.type !== "literal") p[part.type] = Number(part.value);
@@ -55,7 +55,7 @@ export function deviceOffsetMin(zone: string, utcMs: number): number {
   return off;
 }
 
-const LITERAL_RE = /^(?:UTC|GMT)\s*([+-−])\s*(\d{1,2})(?::?(\d{2}))?$/i;
+const LITERAL_RE = /^(?:UTC|GMT)\s*([+\-−])\s*(\d{1,2})(?::?(\d{2}))?$/i;
 
 function literalOffset(label: string): number | null {
   const m = label.match(LITERAL_RE);
