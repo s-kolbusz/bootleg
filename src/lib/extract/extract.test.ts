@@ -267,3 +267,19 @@ describe("completeSaved", () => {
     expect(checkpoints).toEqual([]); // fewer than 25 items: no checkpoint
   });
 });
+
+describe("SEB-509 pkt 4", () => {
+  it("a search is confirmed by a play, not by a skip", async () => {
+    const evs = baseDays();
+    const at = T0 + 25 * DAY;
+    // Kizo skipped after 5 s, then Zalia played to the end
+    evs.push({ at: at + 60 * S, id: vid(2, 1), title: "Oczy", channel: "Kizo - Topic" });
+    evs.push({ at: at + 65 * S, id: vid(0, 1), title: "Bez Ciebie", channel: "Zalia - Topic" });
+    evs.push({ at: at + 265 * S, id: vid(0, 2), title: "Noc", channel: "Zalia - Topic" });
+    const searches: RawSearch[] = [{ query: "kizo", timeRaw: cet(at), tzLabel: "CET", timeIsUtc: false }];
+    const r = await run(ingested(evs, { searches }));
+    const k = r.events.t.indexOf(at + 60 * S);
+    expect(r.events.kind[k]).toBe("skip");
+    expect(r.searches).toEqual([]);
+  });
+});
