@@ -297,3 +297,18 @@ describe("SEB-509 pkt 7", () => {
     expect(done.saved.filter((s) => s.title?.startsWith("Clip ") && s.artist === label)).toEqual([]);
   });
 });
+
+describe("SEB-509 pkt 8", () => {
+  it("retime keeps a version ending in #N apart from the plain version", async () => {
+    const evs = baseDays();
+    for (let d = 0; d < 3; d++) {
+      evs.push({ at: T0 + d * DAY + 2000 * S, id: "remix000001", title: "Noc (Remix)", channel: "Zalia - Topic" });
+      evs.push({ at: T0 + d * DAY + 2400 * S, id: "remix000002", title: "Noc (Remix#2)", channel: "Zalia - Topic" });
+    }
+    evs.sort((a, b) => a.at - b.at);
+    const r = await run(ingested(evs));
+    const keys = (x: ExtractResult) => x.recordings.filter((y) => y.title.startsWith("Noc") && y.version).map((y) => y.key).sort();
+    expect(keys(r)).toHaveLength(2);
+    expect(keys(retime(r, new Map()))).toEqual(keys(r));
+  });
+});

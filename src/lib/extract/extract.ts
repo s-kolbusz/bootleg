@@ -456,13 +456,20 @@ export async function extract(ingested: IngestTakeoutResult, opts: ExtractOption
  */
 export function retime(result: ExtractResult, durations: KnownDurations): ExtractResult {
   const ev = result.events;
-  const base = (r: number) => (r < 0 ? null : result.recordings[r].key.replace(/#\d+$/, ""));
-  const eventBase = ev.recording.map(base);
+  // "key#n" is a split only when its plain key is a recording of the same
+  // artist, title and version; a version like "remix#2" stays its own key.
+  const keyIndex = new Map(result.recordings.map((r, i) => [r.key, i]));
+  const baseKeys = result.recordings.map((r) => {
+    const m = r.key.match(/^(.*)#\d+$/);
+    const o = m ? result.recordings[keyIndex.get(m[1]) ?? -1] : undefined;
+    return m && o && o.artist === r.artist && o.title === r.title && o.version === r.version ? m[1] : r.key;
+  });
+  const eventBase = ev.recording.map((r) => (r < 0 ? null : baseKeys[r]));
 
   // rebuild the pre-split groups from the recordings
   const groups = new Map<string, RecordingGroup>();
-  result.recordings.forEach((r) => {
-    const b = r.key.replace(/#\d+$/, "");
+  result.recordings.forEach((r, i) => {
+    const b = baseKeys[i];
     let g = groups.get(b);
     if (!g) {
       g = { base: b, artistKey: result.artists[r.artist]?.key ?? "", title: r.title, version: r.version, videos: [], plays: new Map(), clips: new Set(), guests: [] };
