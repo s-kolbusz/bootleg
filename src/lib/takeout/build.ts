@@ -10,7 +10,8 @@ import { computeArchetype } from "./archetype";
 import { buildFlags, seasonIntensities, seasonTitle, SEASONS } from "./copy";
 import type { PlayEvent } from "./classify";
 import { TakeoutError } from "./errors";
-import { CITY_META, classifyScene } from "./scenes";
+import type { ArtistInfo, TrackInfo } from "../enrich/api";
+import { CITY_META, classifyScene, type Scene } from "./scenes";
 
 export const MIN_YEAR_PLAYS = 50;
 /** Fallback track length when we cannot infer one from repeat plays. */
@@ -122,12 +123,29 @@ interface TrackAgg {
 
 export function buildDataset(
   events: PlayEvent[],
-  opts: { includeRegularYt: boolean; year?: number }
+  opts: {
+    includeRegularYt: boolean;
+    year?: number;
+    /** Shared-memory answers by artist name (spec W4.2): genre, city and photo; the offline dictionary is the fallback. */
+    artistInfo?: Map<string, ArtistInfo>;
+    /** Shared-memory answers by `${artist}\u0000${title}`: cover and release year. */
+    tracks?: Map<string, TrackInfo>;
+  }
 ): BuildResult {
   const targetYear = opts.year ?? detectYear(events);
   if (targetYear === null) {
     throw new TakeoutError("too-few-plays", `No year has at least ${MIN_YEAR_PLAYS} plays (${events.length} music events total)`);
   }
+  const infoOf = (name: string) => opts.artistInfo?.get(name);
+  const imageOf = (name: string) => infoOf(name)?.image ?? null;
+  /** Scene and city: the shared memory first, then the offline dictionary. */
+  const sceneOf = (name: string): Scene | null => {
+    const i = infoOf(name);
+    const m = i?.microgenres[0];
+    if (i && (m || i.city)) return { id: m?.id ?? `city-${i.city}`, city: i.city ?? "", pl: m?.pl ?? "", en: m?.en ?? "" };
+    return classifyScene(name);
+  };
+  const trackOf = (artist: string, title: string) => opts.tracks?.get(`${artist}\u0000${title}`);
 
   // ---- per-track duration inferred from typical gaps between YTM plays
   const trackGaps = new Map<string, number[]>();
@@ -293,13 +311,15 @@ export function buildDataset(
         dayArtistTrack.set(daKey, tm);
       }
 
-      const sc = classifyScene(e.artist);
-      if (sc) {
+      const sc = sceneOf(e.artist);
+      if (sc && sc.city && CITY_META[sc.city]) {
         mappedPlays += 1;
         inc(cityPlays, sc.city);
         const cm = cityArtists.get(sc.city) || new Map<string, number>();
         inc(cm, e.artist);
         cityArtists.set(sc.city, cm);
+      }
+      if (sc && sc.en) {
         const sr = sceneCounts.get(sc.id) || { pl: sc.pl, en: sc.en, plays: 0, artists: new Map(), tracks: new Set() };
         sr.plays += 1;
         inc(sr.artists, e.artist);
@@ -348,7 +368,8 @@ export function buildDataset(
     const sec = artistSec.get(name) || 0;
     const rawS = rawStartsByArtist.get(name) || plays;
     const sk = skipsByArtist.get(name) || 0;
-    const sc = classifyScene(name);
+    const sc = sceneOf(name);
+    const info = infoOf(name);
     return {
       ...(rank ? { rank } : {}),
       name,
@@ -357,17 +378,18 @@ export function buildDataset(
       hours: Math.round((sec / 3600) * 10) / 10,
       active_days: (artistDays.get(name) || new Set()).size,
       skip_rate_pct: Math.round((1000 * sk) / Math.max(1, rawS)) / 10,
-      microgenres: sc ? [sc.en] : [],
+      microgenres: info && info.microgenres.length > 0 ? info.microgenres.map((m) => m.en) : sc?.en ? [sc.en] : [],
       primary_genre_pl: sc?.pl ?? "",
       primary_genre_en: sc?.en ?? "",
-      image: null,
+      image: imageOf(name),
       alltime_plays: artistAllTime.get(name) || plays,
       years_active: [...(artistYears.get(name) || [targetYear])].sort((a, b) => a - b),
     };
   };
 
   const fmtTrack = (tr: TrackAgg, rank?: number): TrackRecord => {
-    const sc = classifyScene(tr.artist);
+    const sc = sceneOf(tr.artist);
+    const ti = trackOf(tr.artist, tr.title);
     return {
       ...(rank ? { rank } : {}),
       title: tr.title,
@@ -375,9 +397,8 @@ export function buildDataset(
       plays: tr.plays,
       distinct_days: tr.days.size,
       minutes: Math.round(tr.sec / 60),
-      // release year unknown until enrichment
-      year: null,
-      cover: null,
+      year: ti?.year ?? null,
+      cover: ti?.cover ?? null,
       preview_url: null,
       primary_genre_pl: sc?.pl ?? "",
       primary_genre_en: sc?.en ?? "",
@@ -451,7 +472,7 @@ export function buildDataset(
   const artistMarathons = [...topPerArtistDay.entries()]
     .sort((a, b) => b[1].plays - a[1].plays)
     .slice(0, 4)
-    .map(([artist, info]) => ({ date: info.date, artist, plays: info.plays, image: null }));
+    .map(([artist, info]) => ({ date: info.date, artist, plays: info.plays, image: imageOf(artist) }));
 
   const peakDayEntry = [...byDay.entries()].sort((a, b) => b[1].length - a[1].length)[0];
   const peakDay = peakDayEntry[0];
@@ -534,7 +555,7 @@ export function buildDataset(
     .map(([a]) => {
       const rs = rawStartsByArtist.get(a) || 1;
       const sk = skipsByArtist.get(a) || 0;
-      return { name: a, raw_starts: rs, skips: sk, skip_rate_pct: Math.round((1000 * sk) / rs) / 10, image: null };
+      return { name: a, raw_starts: rs, skips: sk, skip_rate_pct: Math.round((1000 * sk) / rs) / 10, image: imageOf(a) };
     })
     .filter((x) => x.skips > 0)
     .sort((a, b) => b.skip_rate_pct - a.skip_rate_pct)[0];
@@ -542,7 +563,7 @@ export function buildDataset(
     .map(([a, validP]) => {
       const rs = rawStartsByArtist.get(a) || validP;
       const sk = skipsByArtist.get(a) || 0;
-      return { name: a, raw_starts: rs, valid_plays: validP, skips: sk, completion_pct: Math.round(1000 * (1 - sk / rs)) / 10, image: null };
+      return { name: a, raw_starts: rs, valid_plays: validP, skips: sk, completion_pct: Math.round(1000 * (1 - sk / rs)) / 10, image: imageOf(a) };
     })
     .sort((a, b) => b.completion_pct - a.completion_pct || b.valid_plays - a.valid_plays)[0];
 
@@ -567,7 +588,7 @@ export function buildDataset(
       if (it.title) inc(tc, it.title);
     }
     const topA = topEntry(ac)?.[0] || "";
-    const sc = topA ? classifyScene(topA) : null;
+    const sc = topA ? sceneOf(topA) : null;
     return {
       month: monKey,
       plays: items.length,
@@ -602,7 +623,7 @@ export function buildDataset(
   const microgenres = [...sceneCounts.entries()]
     .sort((a, b) => b[1].plays - a[1].plays)
     .map(([id, sc]) => {
-      const topA = sortedEntries(sc.artists).slice(0, 4).map(([name]) => ({ name, image: null }));
+      const topA = sortedEntries(sc.artists).slice(0, 4).map(([name]) => ({ name, image: imageOf(name) }));
       return {
         id,
         label_pl: sc.pl,
@@ -646,7 +667,7 @@ export function buildDataset(
       if (share < 0.6) continue;
       if (!breakout || season * share > breakout.season * breakout.share) breakout = { name, season, share };
     }
-    const sc = topA ? classifyScene(topA[0]) : null;
+    const sc = topA ? sceneOf(topA[0]) : null;
     return {
       id: sr.id,
       months_pl: sr.mpl,
@@ -708,7 +729,7 @@ export function buildDataset(
   const quiz =
     topArtistsOut.length >= 3
       ? shuffleSeeded(
-          topArtistsOut.slice(0, 3).map((a, i) => ({ name: a.name, image: null, plays: a.plays, is_winner: i === 0 })),
+          topArtistsOut.slice(0, 3).map((a, i) => ({ name: a.name, image: a.image, plays: a.plays, is_winner: i === 0 })),
           `${targetYear}|${topArtistsOut.slice(0, 3).map((a) => a.name).join("|")}`
         )
       : [];
@@ -851,10 +872,43 @@ export function buildDataset(
     slide_audio: {},
   };
 
+  if (opts.tracks) applyReleaseYears(dataset);
+
   return {
     dataset,
     coverage: { firstDate: evYear[0].day, lastDate: evYear[evYear.length - 1].day, monthsInYear: yearMonths.size },
     ytmPlays: ytmValid.length,
     regularYtPlays: ytMusicValid.length,
   };
+}
+
+/**
+ * Listening age, release-year shares and the oldest throwback from the
+ * release years of the top 10 tracks (moved from the old browser-side enrichment).
+ * Needs at least 3 dated tracks.
+ */
+function applyReleaseYears(ds: WrappedDataset): void {
+  const dated = ds.top_tracks.slice(0, 10).filter((t): t is typeof t & { year: number } => !!t.year && t.year >= 1950 && t.year <= ds.meta.year);
+  if (dated.length < 3) return;
+  const totalW = dated.reduce((s, x) => s + x.plays, 0) || 1;
+  const meanYear = dated.reduce((s, x) => s + x.year * x.plays, 0) / totalW;
+  const baseYear = ds.meta.year;
+  const age = Math.max(18, Math.min(68, Math.round(20 + Math.max(0, (baseYear - meanYear) * 1.5))));
+  const freshPct = Math.round((100 * dated.filter((x) => x.year >= baseYear - 1).reduce((s, x) => s + x.plays, 0)) / totalW);
+  ds.competitive.listening_age = age;
+  ds.competitive.mean_release_year = Math.round(meanYear);
+  ds.competitive.listening_age_basis_pl = `Śr. rok wydania Twoich hitów: ${Math.round(meanYear)} · ${freshPct}% premier ${baseYear - 1}-${String(baseYear).slice(-2)}`;
+  ds.competitive.listening_age_basis_en = `Avg release year: ${Math.round(meanYear)} · ${freshPct}% ${baseYear - 1}-${String(baseYear).slice(-2)} drops`;
+  ds.overview.fresh_2025_2026_pct = freshPct;
+  ds.overview.dated_tracks_count = dated.length;
+  let acc = 0;
+  for (const x of [...dated].sort((a, b) => a.year - b.year)) {
+    acc += x.plays;
+    if (acc >= totalW / 2) {
+      ds.overview.median_release_year = x.year;
+      break;
+    }
+  }
+  const throwback = ds.top_tracks.find((t) => t.year && t.year <= baseYear - 14);
+  if (throwback && !ds.competitive.oldest_throwback) ds.competitive.oldest_throwback = throwback;
 }

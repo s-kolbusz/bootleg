@@ -1,0 +1,187 @@
+{
+  "artists": {
+    "taxonomyVersion": "v1",
+    "done": [
+      {
+        "key": "bedoes",
+        "name": "Bedoes",
+        "image": "img-bedoes",
+        "fans": 900,
+        "microgenres": [
+          {
+            "id": "polish-rap",
+            "pl": "polish rap",
+            "en": "polish rap",
+            "weight": 0.8181818181818181
+          },
+          {
+            "id": "emo-rap",
+            "pl": "emo rap",
+            "en": "emo rap",
+            "weight": 0.18181818181818182
+          }
+        ],
+        "scene": null,
+        "city": null,
+        "approximate": false,
+        "status": "ok"
+      },
+      {
+        "key": "kizo",
+        "name": "Kizo",
+        "image": "img-kizo",
+        "fans": 1000,
+        "microgenres": [
+          {
+            "id": "polski-club-rap",
+            "pl": "polski rap klubowy",
+            "en": "polski club-rap",
+            "weight": 0.5
+          },
+          {
+            "id": "party-trap-pl",
+            "pl": "imprezowy trap",
+            "en": "party trap pl",
+            "weight": 0.3333333333333333
+          },
+          {
+            "id": "summer-club-hip-hop",
+            "pl": "letni hip-hop klubowy",
+            "en": "summer club hip-hop",
+            "weight": 0.16666666666666666
+          }
+        ],
+        "scene": "polish_club_rap",
+        "city": "warsaw",
+        "approximate": false,
+        "status": "ok"
+      },
+      {
+        "key": "malik montana",
+        "name": "Malik Montana",
+        "image": "img-malik",
+        "fans": 70,
+        "microgenres": [
+          {
+            "id": "polski-street-trap",
+            "pl": "polski trap uliczny",
+            "en": "polski street trap",
+            "weight": 0.5
+          },
+          {
+            "id": "warsaw-trap",
+            "pl": "warszawski trap",
+            "en": "warsaw trap",
+            "weight": 0.3333333333333333
+          },
+          {
+            "id": "heavy-808-rap",
+            "pl": "ciężki bas 808",
+            "en": "heavy 808 rap",
+            "weight": 0.16666666666666666
+          }
+        ],
+        "scene": "polish_street_trap",
+        "city": "warsaw",
+        "approximate": false,
+        "status": "ok"
+      },
+      {
+        "key": "nikt",
+        "name": "Nikt",
+        "image": null,
+        "fans": null,
+        "microgenres": [],
+        "scene": null,
+        "city": null,
+        "approximate": false,
+        "status": "not-found"
+      },
+      {
+        "key": "szpaku",
+        "name": "Szpaku",
+        "image": null,
+        "fans": 50,
+        "microgenres": [
+          {
+            "id": "cached",
+            "pl": "c",
+            "en": "c",
+            "weight": 1
+          }
+        ],
+        "scene": null,
+        "city": null,
+        "approximate": false,
+        "status": "ok"
+      }
+    ],
+    "pending": [],
+    "limit": null
+  },
+  "tracks": {
+    "done": [
+      {
+        "artistKey": "kizo",
+        "title": "Hot",
+        "album": "Album",
+        "cover": "cover",
+        "durationSec": 180,
+        "year": 2020,
+        "guests": [
+          "Bedoes"
+        ],
+        "status": "ok"
+      },
+      {
+        "artistKey": "kizo",
+        "title": "Cold",
+        "album": null,
+        "cover": null,
+        "durationSec": null,
+        "year": null,
+        "guests": [],
+        "status": "not-found"
+      }
+    ],
+    "pending": [],
+    "limit": null
+  },
+  "videos": {
+    "durations": {
+      "vfresh00001": {
+        "sec": 200,
+        "source": "youtube"
+      }
+    },
+    "pending": [],
+    "limit": null
+  },
+  "known": {
+    "taxonomyVersion": "v1",
+    "parts": 1,
+    "artists": [
+      "bedoes",
+      "dawno",
+      "kizo",
+      "malik montana",
+      "nikt",
+      "queued one",
+      "szpaku"
+    ],
+    "videos": [
+      "vfresh00001",
+      "vqueued0001",
+      "vqueued0002",
+      "vzero000001"
+    ],
+    "channels": [
+      "UCkizo"
+    ],
+    "tracks": [
+      "kizo|cold",
+      "kizo|hot",
+      "kizo|queued"
+    ]
+  }
+}

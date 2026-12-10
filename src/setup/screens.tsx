@@ -3,7 +3,7 @@ import { Check } from "@phosphor-icons/react";
 import { animate, motion, useReducedMotion } from "motion/react";
 import type { Dict } from "../i18n";
 import { EASE, T } from "../lib/motion";
-import type { ParseStage, TakeoutErrorCode } from "../lib/takeoutClient";
+import type { EnrichState, ParseStage, TakeoutErrorCode } from "../lib/takeoutClient";
 import type { WrappedDataset } from "../types/wrapped";
 
 export type Stage = ParseStage | "covers";
@@ -224,6 +224,68 @@ export function RevealScreen({ t, dataset, onDone }: { t: Dict; dataset: Wrapped
       >
         {t.reveal.skip}
       </button>
+    </div>
+  );
+}
+
+/* ---------------- Enrichment waiting (spec W9, E6/E7) ---------------- */
+
+export function EnrichWaitScreen({
+  t,
+  state,
+  onShowNow,
+  onRetry,
+  onCancel,
+}: {
+  t: Dict;
+  state: EnrichState;
+  onShowNow: () => void;
+  onRetry: () => void;
+  onCancel: () => void;
+}) {
+  const e = t.enrich;
+  const resetsAt = state.resetsAt ? new Date(state.resetsAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
+  const title = state.phase === "waiting-limit" ? e.limitTitle : state.phase === "error" ? e.errorTitle : e.queueTitle;
+  const body =
+    state.phase === "waiting-limit" ? e.limitBody(resetsAt) : state.phase === "error" ? e.errorBody : e.queueBody(Math.max(1, Math.round((state.etaSec ?? 60) / 60)));
+  const pct = state.total > 0 ? state.done / state.total : 0;
+  return (
+    <div className="flex flex-col max-w-[440px]">
+      <h2 tabIndex={-1} data-step-focus className={H}>
+        {title}
+      </h2>
+      <p className="mt-3 text-[15px] text-ink/80 text-pretty" aria-live="polite">
+        {body}
+      </p>
+      {state.total > 0 && (
+        <>
+          <div
+            className="mt-6 h-1.5 w-full rounded-full bg-white/10 overflow-hidden"
+            role="progressbar"
+            aria-label={t.processing.progressLabel}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(pct * 100)}
+          >
+            <div className="h-full rounded-full bg-accent origin-left" style={{ transform: `scaleX(${Math.max(0.03, pct)})` }} />
+          </div>
+          <p className="mt-3 text-[14px] text-muted tnum">{e.progress(state.done, state.total)}</p>
+        </>
+      )}
+      <p className="mt-6 text-[14px] text-muted text-pretty">{e.minutesNote}</p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        {state.phase === "error" && (
+          <button type="button" className="btn btn-lg btn-primary" onClick={onRetry}>
+            {e.retry}
+          </button>
+        )}
+        <button type="button" className={state.phase === "error" ? "btn btn-lg btn-quiet" : "btn btn-lg btn-primary"} onClick={onShowNow}>
+          {e.showNow}
+        </button>
+        <button type="button" className="btn btn-lg btn-quiet" onClick={onCancel}>
+          {t.processing.cancel}
+        </button>
+      </div>
     </div>
   );
 }

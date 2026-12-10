@@ -178,7 +178,30 @@ export function UploadDock(p: DockProps) {
           {p.startLabel}
         </button>
       )}
+      <ConsentNote t={t} enrich={p.coversEnabled && p.online} />
     </div>
+  );
+}
+
+/** Starting counts as accepting the privacy page and, with enrichment, YouTube's terms (YouTube API Services policy III.A). */
+function ConsentNote({ t, enrich }: { t: Dict; enrich: boolean }) {
+  const parts = (enrich ? t.setup.consent : t.setup.consentOff).split(/(\{privacy\}|\{youtube\})/);
+  return (
+    <p className="mt-3 text-[13px] leading-snug text-muted text-pretty">
+      {parts.map((part, i) =>
+        part === "{privacy}" ? (
+          <a key={i} href="#privacy" className="link-quiet underline underline-offset-2">
+            {t.setup.consentPrivacy}
+          </a>
+        ) : part === "{youtube}" ? (
+          <a key={i} href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="link-quiet underline underline-offset-2">
+            {t.setup.consentYoutube}
+          </a>
+        ) : (
+          part
+        )
+      )}
+    </p>
   );
 }
 

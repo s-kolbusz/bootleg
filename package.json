@@ -9,10 +9,18 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "build:release": "SITE_URL=https://bootleg.kolbusz.xyz pnpm build",
-    "deploy": "pnpm build:release && wrangler deploy",
+    "deploy": "pnpm build:release && pnpm memory:build && wrangler deploy",
     "test": "vitest run",
     "check:real": "tsx scripts/real-data-check.ts",
-    "extract": "tsx scripts/extract.ts"
+    "extract": "tsx scripts/extract.ts",
+    "enrich": "tsx scripts/enrich.ts",
+    "local-queue": "tsx scripts/local-queue.ts",
+    "seed:popular": "tsx scripts/seed-popular.ts",
+    "memory:build": "tsx scripts/memory-build.ts",
+    "memory:compact": "tsx scripts/memory-compact.ts",
+    "memory:migrate": "tsx scripts/migrate-local.ts",
+    "memory:wikidata": "tsx scripts/backfill-wikidata.ts",
+    "check:worker": "tsc -p tsconfig.worker.json"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.2.5",

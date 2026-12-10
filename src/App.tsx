@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { isEnrichPending } from "./lib/enrich/pending";
 import { MotionConfig } from "motion/react";
 import { LandingView } from "./components/LandingView";
 import { Toast } from "./components/shell/Toast";
@@ -8,7 +9,7 @@ import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
 import { refreshDatasetCopy } from "./lib/takeout/copy";
 import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveResult, saveSettings, type ShellSettings } from "./lib/persist";
-import type { TakeoutSession } from "./lib/takeoutClient";
+import type { EnrichSession, TakeoutSession } from "./lib/takeoutClient";
 import { withViewTransition } from "./lib/viewTransition";
 import type { WrappedDataset } from "./types/wrapped";
 
@@ -43,7 +44,7 @@ const hasViewTransitions = typeof document !== "undefined" && "startViewTransiti
 export function App() {
   const [settings, setSettings] = useState<ShellSettings>(loadSettings);
   const [view, setView] = useState<View>("boot");
-  const [setupEntry, setSetupEntry] = useState<{ entry: "resume" | "upload"; welcomeBack: boolean }>({
+  const [setupEntry, setSetupEntry] = useState<{ entry: "resume" | "upload" | "enrich"; welcomeBack: boolean }>({
     entry: "resume",
     welcomeBack: false,
   });
@@ -62,6 +63,10 @@ export function App() {
   const pendingDemoOpen = useRef(false);
   const sessionRef = useRef<TakeoutSession | null>(null);
   sessionRef.current = result?.session ?? null;
+  /** Worker of an enrichment resumed at app start (no upload in this visit). */
+  const resumedRef = useRef<EnrichSession | null>(null);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   const { lang } = settings;
   const t = dict(lang);
@@ -113,8 +118,38 @@ export function App() {
         setHasSaved(true);
         setResult({ dataset: refreshDatasetCopy(saved.dataset), isDemo: false, regularYtPlays: saved.regularYtPlays, session: null });
         setSettings((st) => ({ ...st, includeRegularYt: saved.includeRegularYt ?? true }));
+        // an unfinished enrichment (limit, closed tab) or a newer genre table: carry on in the background
+        const st = loadSettings();
+        if (st.coversEnabled && navigator.onLine) {
+          const includeRegularYt = saved.includeRegularYt ?? true;
+          import("./lib/takeoutClient").then(({ resumeEnrichment }) =>
+            resumeEnrichment(
+              { includeRegularYt, enabled: true },
+              () => {},
+              (dataset) => {
+                if (!alive) return;
+                let replaced = false;
+                setResult((r) => {
+                  if (!r || r.isDemo || r.session) return r; // a new upload took over
+                  replaced = true;
+                  return { ...r, dataset };
+                });
+                if (replaced) saveResult({ dataset, regularYtPlays: saved.regularYtPlays, includeRegularYt, savedAt: Date.now() });
+              },
+              (s) => (resumedRef.current = s)
+            )
+          );
+        }
       }
-      if (!comingBack) setView(saved ? "player" : "landing");
+      if (comingBack) return;
+      // an upload whose tab closed while its first enrichment waited: back to the waiting screen
+      const st = loadSettings();
+      if (!saved && isEnrichPending() && st.coversEnabled && navigator.onLine) {
+        setSetupEntry({ entry: "enrich", welcomeBack: false });
+        setView("setup");
+        return;
+      }
+      setView(saved ? "player" : "landing");
     });
     return () => {
       alive = false;
@@ -174,11 +209,7 @@ export function App() {
     patchSettings({ includeRegularYt: on });
     setRecomputing(true);
     try {
-      let ds = await session.recompute({ includeRegularYt: on });
-      if (settings.coversEnabled) {
-        const { enrichDatasetInBrowser } = await import("./lib/enrichDatasetBrowser");
-        ds = await enrichDatasetInBrowser(ds).catch(() => ds);
-      }
+      const ds = await session.recompute({ includeRegularYt: on });
       if (!isCurrent()) return;
       setResult((r) => (r && r.session === session ? { ...r, dataset: ds } : r));
       persist(ds, current.regularYtPlays, on);
@@ -190,8 +221,10 @@ export function App() {
   };
 
   const clearData = async () => {
-    // stop the worker first so no background save lands after the clear
+    // stop the workers first so no background save lands after the clear
     result?.session?.dispose();
+    resumedRef.current?.dispose();
+    resumedRef.current = null;
     await clearResult();
     waiting.clear();
     wizardStep.clear();
@@ -231,10 +264,20 @@ export function App() {
         onBack={() => go(result && !result.isDemo ? "player" : "landing")}
         onDone={({ session, dataset }) => {
           result?.session?.dispose();
+          resumedRef.current?.dispose();
+          resumedRef.current = null;
           patchSettings({ includeRegularYt: true });
           setResult({ dataset, isDemo: false, regularYtPlays: session.info.regularYtPlays, session });
           persist(dataset, session.info.regularYtPlays, true);
           go("player");
+        }}
+        onEnriched={async (session, dataset) => {
+          if (sessionRef.current !== session) return; // still in setup: SetupFlow keeps it until hand-over
+          const includeRegularYt = settingsRef.current.includeRegularYt;
+          const ds = includeRegularYt ? dataset : await session.recompute({ includeRegularYt: false }).catch(() => null);
+          if (!ds || sessionRef.current !== session) return;
+          setResult((r) => (r && r.session === session ? { ...r, dataset: ds } : r));
+          persist(ds, session.info.regularYtPlays, includeRegularYt);
         }}
       />
     );

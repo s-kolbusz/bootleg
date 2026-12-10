@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlayEvent } from "./classify";
 import { buildDataset, detectYear, LISTENING_AGE_UNKNOWN, shuffleSeeded } from "./build";
 import { TakeoutError } from "./errors";
+import type { ArtistInfo, TrackInfo } from "../enrich/api";
 
 let seq = 0;
 /** Events back to back; gap of each event is the time to the next one. */
@@ -140,5 +141,45 @@ describe("shuffleSeeded", () => {
     const middle = seeds.filter((s) => shuffleSeeded(["w", "x", "y"], s)[1] === "w").length;
     expect(middle).toBeLessThan(seeds.length);
     expect(shuffleSeeded([1, 2, 3], "seed")).toEqual(shuffleSeeded([1, 2, 3], "seed"));
+  });
+});
+
+describe("buildDataset with enrichment", () => {
+  const info = (over: Partial<ArtistInfo>): ArtistInfo => ({
+    key: "nova fjord", name: "Nova Fjord", image: "https://cdn.example/nova.jpg", fans: 10,
+    microgenres: [{ id: "uk-garage", pl: "uk garage", en: "uk garage", weight: 1 }],
+    scene: "uk_garage_stutter", city: "london", approximate: false, status: "ok", ...over,
+  });
+  const evs = () => events({ start: new Date(2025, 2, 3, 18), gaps: Array(80).fill(200), artist: () => "Nova Fjord", title: (i) => `Song ${i % 5}` });
+
+  it("takes genre, city and photo from the shared memory for an artist the dictionary does not know", () => {
+    const plain = buildDataset(evs(), { includeRegularYt: false }).dataset;
+    expect(plain.sound_cities).toEqual([]);
+    const ds = buildDataset(evs(), { includeRegularYt: false, artistInfo: new Map([["Nova Fjord", info({})]]) }).dataset;
+    expect(ds.sound_cities[0].id).toBe("london");
+    expect(ds.top_artists[0].image).toBe("https://cdn.example/nova.jpg");
+    expect(ds.top_artists[0].primary_genre_en).toBe("uk garage");
+    expect(ds.microgenres[0].label_pl).toBe("uk garage");
+  });
+
+  it("lets the shared memory place a dictionary artist too (Malik Montana → Warsaw)", () => {
+    const e = events({ start: new Date(2025, 2, 3, 18), gaps: Array(80).fill(200), artist: () => "Malik Montana" });
+    const ds = buildDataset(e, { includeRegularYt: false, artistInfo: new Map([["Malik Montana", info({ key: "malik montana", name: "Malik Montana", city: "warsaw", image: "https://cdn.example/malik.jpg" })]]) }).dataset;
+    expect(ds.sound_cities[0].id).toBe("warsaw");
+    expect(ds.top_artists[0].image).toBe("https://cdn.example/malik.jpg");
+  });
+
+  it("gives tracks their cover and release year, and the listening age from 3+ dated tracks", () => {
+    const tracks = new Map<string, TrackInfo>();
+    for (let s = 0; s < 5; s++) {
+      tracks.set(`Nova Fjord\u0000Song ${s}`, { artistKey: "nova fjord", title: `Song ${s}`, album: null, cover: `https://cdn.example/c${s}.jpg`, durationSec: 200, year: 2010 + s, guests: [], status: "ok" });
+    }
+    const plain = buildDataset(evs(), { includeRegularYt: false }).dataset;
+    expect(plain.competitive.listening_age).toBe(LISTENING_AGE_UNKNOWN);
+    const ds = buildDataset(evs(), { includeRegularYt: false, tracks }).dataset;
+    expect(ds.top_tracks[0].cover).toMatch(/^https:\/\/cdn\.example\/c\d\.jpg$/);
+    expect(ds.top_tracks[0].year).toBeGreaterThanOrEqual(2010);
+    expect(ds.competitive.listening_age).toBeGreaterThan(LISTENING_AGE_UNKNOWN);
+    expect(ds.overview.dated_tracks_count).toBe(5);
   });
 });

@@ -4,8 +4,13 @@
  * script. Keeps the extraction result so a recompute never re-reads the file.
  */
 import type { WrappedDataset } from "../../types/wrapped";
+import type { ArtistInfo, EnrichApi, TrackInfo } from "../enrich/api";
+import { createEnricher, enrichmentSoFar, type Enrichment, type EnrichState, type EnricherDeps } from "../enrich/client";
+import { inlineImages, type FetchImage } from "../enrich/images";
+import { loadEnrichment } from "../enrich/store";
+import type { KvStore } from "../extract/store";
 import { toPlayEvents } from "../extract/adapter";
-import { completeSaved, extract } from "../extract/extract";
+import { completeSaved, extract, knownDurationsOf, retime } from "../extract/extract";
 import type { OEmbedFetch } from "../extract/saved";
 import { loadExtract, saveExtract } from "../extract/store";
 import type { ExtractResult } from "../extract/types";
@@ -45,19 +50,51 @@ function deviceZone(): string {
   }
 }
 
+/** What enrichment needs; null = this engine never enriches (tests of parsing, Node scripts). */
+export interface EnrichEnv {
+  api: EnrichApi;
+  kv: KvStore;
+  fetchImage: FetchImage;
+  batch?: EnricherDeps["batch"];
+  /** The memory snapshot; the page origin must be given in a blob: worker (see takeout.worker.ts). */
+  snapshot?: EnricherDeps["snapshot"];
+}
+
+export interface EnrichRunOptions {
+  includeRegularYt: boolean;
+  /** The settings toggle: off = not a single request to /api/enrich. Default on. */
+  enabled?: boolean;
+  signal?: AbortSignal;
+}
+
 interface ExtractStoreLike {
   saveExtract: (r: ExtractResult) => Promise<void>;
   loadExtract: () => Promise<ExtractResult | null>;
 }
 
+function infoOf(result: ExtractResult, built: ReturnType<typeof buildDataset>, historyEntriesFound: number): SessionInfo {
+  return {
+    year: built.dataset.meta.year,
+    ytmPlays: built.ytmPlays,
+    regularYtPlays: built.regularYtPlays,
+    sourceFiles: result.sources.filter((s) => s.role === "watch").map((s) => s.name),
+    historyEntriesFound,
+    coverage: built.coverage,
+    unparsedDates: result.report.skipped.badDate,
+  };
+}
+
 export class TakeoutEngine {
   private result: ExtractResult | null = null;
   private year: number | null = null;
+  private enrichment: Omit<Enrichment, "result"> | null = null;
+  private onDataset: ((d: WrappedDataset) => void) | null = null;
 
   /** `oembed`: titles of saved, never played videos; the worker passes the browser fetcher. */
   constructor(
     private readonly store: ExtractStoreLike = { saveExtract, loadExtract },
-    private readonly oembed: OEmbedFetch | null = null
+    private readonly oembed: OEmbedFetch | null = null,
+    private readonly enrichEnv: EnrichEnv | null = null
   ) {}
 
   /**
@@ -116,18 +153,21 @@ export class TakeoutEngine {
     this.year = built.dataset.meta.year;
     onProgress?.({ stage: "done", pct: 1, events: events.length });
 
-    return {
-      dataset: built.dataset,
-      info: {
-        year: built.dataset.meta.year,
-        ytmPlays: built.ytmPlays,
-        regularYtPlays: built.regularYtPlays,
-        sourceFiles: result.sources.filter((s) => s.role === "watch").map((s) => s.name),
-        historyEntriesFound: ingested.watch.length,
-        coverage: built.coverage,
-        unparsedDates: result.report.skipped.badDate,
-      },
-    };
+    return { dataset: built.dataset, info: infoOf(result, built, ingested.watch.length) };
+  }
+
+  /**
+   * The stored extract as if just parsed (no enrichment applied): for a tab
+   * closed while enrichment waited, before any cards were kept. null = nothing stored.
+   */
+  async load(): Promise<{ dataset: WrappedDataset; info: SessionInfo } | null> {
+    const result = await this.store.loadExtract().catch(() => null);
+    if (!result) return null;
+    const built = buildDataset(toPlayEvents(result, null, { includeRegularYt: true }), { includeRegularYt: true, year: result.summaryYear });
+    this.result = result;
+    this.year = built.dataset.meta.year;
+    this.enrichment = null;
+    return { dataset: built.dataset, info: infoOf(result, built, result.sources.filter((s) => s.role === "watch").reduce((n, s) => n + s.entries, 0)) };
   }
 
   /**
@@ -139,20 +179,107 @@ export class TakeoutEngine {
     if (!this.oembed || !r || !r.saved.some((s) => !s.played && !s.title)) return;
     const done = await completeSaved(r, this.oembed, {
       signal,
-      onCheckpoint: (partial) => this.saveIfStillOurs(partial),
+      onCheckpoint: (partial) => {
+        const cur = this.result;
+        return cur?.createdAt === r.createdAt ? this.saveIfStillOurs({ ...cur, saved: partial.saved }) : undefined;
+      },
     });
-    if (this.result !== r) return;
-    this.result = done;
-    await this.saveIfStillOurs(done);
+    // enrichment may have replaced the result of the same upload meanwhile: keep its lengths too
+    const cur = this.result;
+    if (cur?.createdAt !== r.createdAt) return;
+    this.result = cur === r ? done : withTitles(cur, done);
+    await this.saveIfStillOurs(this.result);
   }
 
   /** Rebuild for the same year from the kept result (so the toggle never switches years). */
-  recompute(opts: { includeRegularYt: boolean }): WrappedDataset {
+  async recompute(opts: { includeRegularYt: boolean }): Promise<WrappedDataset> {
     if (!this.result || this.year === null) throw new TakeoutError("read-failed", "Nothing parsed yet");
-    return buildDataset(toPlayEvents(this.result, null, opts), { includeRegularYt: opts.includeRegularYt, year: this.year }).dataset;
+    return this.datasetFrom(this.result, this.enrichment, opts.includeRegularYt);
+  }
+
+  /** Cards from a result plus the shared-memory answers, with photos inlined. */
+  private async datasetFrom(result: ExtractResult, e: Omit<Enrichment, "result"> | null, includeRegularYt: boolean): Promise<WrappedDataset> {
+    const nameOf = new Map(result.artists.map((a) => [a.key, a.name]));
+    const artistInfo = e ? new Map<string, ArtistInfo>(Object.values(e.artists).map((i) => [nameOf.get(i.key) ?? i.name, i])) : undefined;
+    const tracks = e
+      ? new Map<string, TrackInfo>(Object.values(e.tracks).map((t) => [`${nameOf.get(t.artistKey) ?? t.artistKey}\u0000${t.title}`, t]))
+      : undefined;
+    const ds = buildDataset(toPlayEvents(result, null, { includeRegularYt }), { includeRegularYt, year: this.year ?? result.summaryYear, artistInfo, tracks }).dataset;
+    return this.enrichEnv && e ? inlineImages(ds, this.enrichEnv.fetchImage) : ds;
+  }
+
+  /**
+   * Ask the shared memory (spec W10). `onDataset` gets the cards when every
+   * queue is settled; a limit or an error ends the run with only the state,
+   * and "show now" (showNow) gives partial cards meanwhile.
+   */
+  async enrich(onState: (s: EnrichState) => void, onDataset: (d: WrappedDataset) => void, opts: EnrichRunOptions): Promise<void> {
+    const env = this.enrichEnv;
+    const r = this.result;
+    if (!env || !r || opts.enabled === false) return;
+    this.onDataset = onDataset;
+    let last: EnrichState["phase"] | null = null;
+    const enricher = createEnricher({ api: env.api, store: env.kv, rnd: Math.random, now: Date.now, batch: env.batch, snapshot: env.snapshot });
+    const done = await enricher.run(
+      r,
+      (s) => {
+        last = s.phase;
+        onState(s);
+      },
+      opts.signal
+    );
+    // the saved videos' titles (completeSaved) may have arrived for the same upload meanwhile: keep them
+    const cur = this.result;
+    if (cur?.createdAt !== r.createdAt) return;
+    const result = cur === r ? done.result : withTitles(done.result, cur);
+    this.enrichment = done;
+    this.result = result;
+    await this.saveIfStillOurs(result);
+    if (last === "done") onDataset(await this.datasetFrom(result, done, opts.includeRegularYt));
+  }
+
+  /** "Show now with a partial analysis": cards from what the saved progress has, while the run goes on. */
+  async showNow(opts: { includeRegularYt: boolean }): Promise<WrappedDataset | null> {
+    const env = this.enrichEnv;
+    if (!env || !this.result) return null;
+    const e = await enrichmentSoFar(env.kv, this.result);
+    const ds = await this.datasetFrom(e.result, e, opts.includeRegularYt);
+    this.onDataset?.(ds);
+    return ds;
+  }
+
+  /**
+   * App opened with a kept result: continue an unfinished enrichment, or
+   * re-fetch genres when the taxonomy changed. Returns whether it ran.
+   */
+  async resume(onState: (s: EnrichState) => void, onDataset: (d: WrappedDataset) => void, opts: EnrichRunOptions): Promise<boolean> {
+    const env = this.enrichEnv;
+    if (!env || opts.enabled === false) return false;
+    if (!this.result) {
+      this.result = await this.store.loadExtract().catch(() => null);
+      if (!this.result) return false;
+      this.year = this.result.summaryYear;
+    }
+    const saved = await loadEnrichment(env.kv, this.result.createdAt);
+    if (saved) this.enrichment = saved;
+    if (saved?.complete) {
+      const known = await env.api.known().catch(() => null);
+      if (!known || known.taxonomyVersion === saved.taxonomyVersion) return false;
+    }
+    await this.enrich(onState, onDataset, opts);
+    return true;
   }
 
   dispose() {
     this.result = null;
   }
+}
+
+/**
+ * `base` with the saved videos' titles and the artists they brought from
+ * `titled`, a result of the same upload (completeSaved only fills `saved`
+ * and appends to `artists`), timed with the lengths `base` already has.
+ */
+function withTitles(base: ExtractResult, titled: ExtractResult): ExtractResult {
+  return retime({ ...base, artists: titled.artists, saved: titled.saved }, knownDurationsOf(base));
 }

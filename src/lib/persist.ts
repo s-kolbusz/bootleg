@@ -3,7 +3,9 @@
  * so a reload goes straight back to the player. No dependencies.
  */
 import type { ColorwayId, ExportFormat, Lang, Tone, WrappedDataset } from "../types/wrapped";
-import { clearExtract } from "./extract/store";
+import { clearExtract, createIdbStore } from "./extract/store";
+import { clearEnrichPending } from "./enrich/pending";
+import { clearEnrichment } from "./enrich/store";
 
 const DB = "bis-store";
 const STORE = "kv";
@@ -67,7 +69,7 @@ export async function saveResult(r: SavedResult): Promise<void> {
   }
 }
 
-/** Removes the saved cards and the extraction result: the same button (D9). */
+/** Removes the saved cards, the extraction result and the enrichment progress: the same button (D9). */
 export async function clearResult(): Promise<void> {
   try {
     await tx("readwrite", (s) => s.delete(KEY));
@@ -75,6 +77,10 @@ export async function clearResult(): Promise<void> {
     /* ignore */
   }
   await clearExtract();
+  clearEnrichPending();
+  await clearEnrichment(createIdbStore()).catch(() => {
+    /* no IndexedDB */
+  });
 }
 
 /* Settings are small and needed synchronously on first paint: localStorage. */
