@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asFile, fmt, makeDays, makeHtml, makeZip } from "../__fixtures__/synthetic";
+import { asFile, fmt, makeDays, makeHtml, makeZip, MULTI_YEAR, multiYearHistory } from "../__fixtures__/synthetic";
 import { createExtractStore, createMemoryStore } from "../extract/store";
 import { TakeoutError } from "./errors";
 import { TakeoutEngine } from "./engine";
@@ -230,5 +230,151 @@ describe("TakeoutEngine enrichment", () => {
     await run;
     expect(datasets.length).toBe(2);
     expect(datasets[1].top_artists[0].image).toMatch(/^data:image/);
+  });
+});
+
+describe("TakeoutEngine year switch and channel exclusions", () => {
+  const multiZip = () => asFile(makeZip({ "Takeout/YouTube/history/watch-history.html": makeHtml(multiYearHistory()) }), "t.zip");
+  const artistsOf = (d: { top_artists: { name: string }[] }) => d.top_artists.map((a) => a.name);
+
+  it("gives the years and the suspect channels, also to a fresh engine after a reload", async () => {
+    const store = createExtractStore(createMemoryStore());
+    await new TakeoutEngine(store).parse([multiZip()]);
+    const c = await new TakeoutEngine(store).choices();
+    expect(c?.year).toBe(2026);
+    expect(c?.years.map((y) => y.year)).toEqual([2026, 2025]);
+    expect(c?.channels.map((x) => x.name)).toEqual(["Chill Corner", "Bass Vault"]);
+  });
+
+  it("gives null when no extract can be loaded", async () => {
+    expect(await new TakeoutEngine(createExtractStore(createMemoryStore())).choices()).toBeNull();
+    const kv = createMemoryStore();
+    await kv.put("extract-result", { schemaVersion: 0 });
+    expect(await new TakeoutEngine(createExtractStore(kv)).choices()).toBeNull();
+  });
+
+  it("rebuilds the cards for another year and stores it", async () => {
+    const store = createExtractStore(createMemoryStore());
+    await new TakeoutEngine(store).parse([multiZip()]);
+    const engine = new TakeoutEngine(store); // after a reload: nothing parsed in this engine
+    const res = await engine.setYear(2025, { includeRegularYt: true });
+    expect(res.dataset.meta.year).toBe(2025);
+    expect(artistsOf(res.dataset)).toEqual(expect.arrayContaining(MULTI_YEAR.older));
+    expect(artistsOf(res.dataset)).not.toEqual(expect.arrayContaining(MULTI_YEAR.recent));
+    expect(res.choices.year).toBe(2025);
+    expect(res.choices.channels.map((x) => [x.name, x.plays])).toEqual([["Chill Corner", 5]]);
+    expect((await store.loadExtract())?.summaryYear).toBe(2025);
+    // the regular-YouTube toggle keeps the chosen year
+    expect((await engine.recompute({ includeRegularYt: false })).meta.year).toBe(2025);
+  });
+
+  it("refuses a year without enough plays", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store);
+    await engine.parse([multiZip()]);
+    await expect(engine.setYear(2024, { includeRegularYt: true })).rejects.toBeInstanceOf(TakeoutError);
+    expect((await store.loadExtract())?.summaryYear).toBe(2026);
+  });
+
+  it("excludes a channel from the cards, stores it, and restores it", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store);
+    const parsed = await engine.parse([multiZip()]);
+    const id = (await engine.choices())!.channels[0].id;
+    const off = await engine.setExclusions([id], { includeRegularYt: true });
+    expect(off.regularYtPlays).toBe(parsed.info.regularYtPlays - 12);
+    expect(off.choices.channels.find((c) => c.id === id)?.excluded).toBe(true);
+    expect((await store.loadExtract())?.exclusions.channels).toEqual([id]);
+    const on = await engine.setExclusions([], { includeRegularYt: true });
+    expect(on.regularYtPlays).toBe(parsed.info.regularYtPlays);
+    expect((await store.loadExtract())?.exclusions.channels).toEqual([]);
+  });
+});
+
+describe("TakeoutEngine enrichment after a year switch", () => {
+  const multiZip = () => asFile(makeZip({ "Takeout/YouTube/history/watch-history.html": makeHtml(multiYearHistory()) }), "t.zip");
+  function api(o: { gate?: Promise<void> } = {}) {
+    const asked: string[] = [];
+    const a: import("../enrich/api").EnrichApi = {
+      known: async () => ({ taxonomyVersion: "v1", parts: 1, artists: ["decoy"], videos: ["decoy000001"], channels: [], tracks: ["decoy|song"] }),
+      artists: async (items) => {
+        asked.push(...items.map((i) => i.name));
+        if (o.gate) await o.gate;
+        return {
+          taxonomyVersion: "v1",
+          done: items.map((i) => ({ key: i.key, name: i.name, image: `https://cdn.example/${encodeURIComponent(i.key)}.jpg`, fans: 1, microgenres: [], scene: null, city: null, approximate: false, status: "ok" as const })),
+          pending: [],
+          limit: null,
+        };
+      },
+      tracks: async (items) => ({ done: items.map((i) => ({ artistKey: i.artistKey, title: i.title, album: null, cover: null, durationSec: 200, year: 2020, guests: [], status: "ok" as const })), pending: [], limit: null }),
+      videos: async (ids) => ({ durations: Object.fromEntries(ids.map((id) => [id, { sec: 240, source: "youtube" as const }])), pending: [], limit: null }),
+    };
+    return { api: a, asked };
+  }
+  const env = (a: import("../enrich/api").EnrichApi) => ({ api: a, kv: createMemoryStore(), fetchImage: async (u: string) => `data:image/jpeg;base64,${u.length}`, snapshot: async () => emptySnapshot() });
+
+  it("asks about the new year's artists and gives cards of that year", async () => {
+    const { api: a, asked } = api();
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store, null, env(a));
+    await engine.parse([multiZip()]);
+    await engine.setYear(2025, { includeRegularYt: true });
+    const datasets: { meta: { year: number } }[] = [];
+    await engine.enrich(() => {}, (d) => datasets.push(d), { includeRegularYt: true });
+    expect(asked).toEqual(expect.arrayContaining(MULTI_YEAR.older));
+    expect(datasets.at(-1)?.meta.year).toBe(2025);
+    expect((await store.loadExtract())?.summaryYear).toBe(2025);
+  });
+
+  it("drops a run started before the switch: it neither gives cards nor stores the old year", async () => {
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const { api: a } = api({ gate });
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store, null, env(a));
+    await engine.parse([multiZip()]);
+    const old: unknown[] = [];
+    const run = engine.enrich(() => {}, (d) => old.push(d), { includeRegularYt: true });
+    await new Promise((r) => setTimeout(r, 10));
+    await engine.setYear(2025, { includeRegularYt: true });
+    open();
+    await run;
+    expect(old).toEqual([]);
+    expect((await store.loadExtract())?.summaryYear).toBe(2025);
+  });
+
+  it("keeps the exclusions made while a run was going on", async () => {
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const { api: a } = api({ gate });
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store, null, env(a));
+    await engine.parse([multiZip()]);
+    const run = engine.enrich(() => {}, () => {}, { includeRegularYt: true });
+    await new Promise((r) => setTimeout(r, 10));
+    const id = (await engine.choices())!.channels[0].id;
+    await engine.setExclusions([id], { includeRegularYt: true });
+    open();
+    await run;
+    expect((await store.loadExtract())?.exclusions.channels).toEqual([id]);
+  });
+
+  it("never saves a stale copy over a result another worker stored after this one loaded it", async () => {
+    const kv = createMemoryStore();
+    const store = createExtractStore(createMemoryStore());
+    await new TakeoutEngine(store).parse([multiZip()]);
+    const panel = new TakeoutEngine(store, null, { ...env(api().api), kv });
+    await panel.choices(); // the panel's worker loads its copy after a reload
+    const resumed = new TakeoutEngine(store, null, { ...env(api().api), kv });
+    await resumed.resume(() => {}, () => {}, { includeRegularYt: true }); // the boot-time run ends and stores lengths
+    expect([...knownDurationsOf((await store.loadExtract())!).values()].some((d) => d.source === "youtube")).toBe(true);
+    const id = (await panel.choices())!.channels[0].id;
+    const res = await panel.setExclusions([id], { includeRegularYt: true });
+    const stored = (await store.loadExtract())!;
+    expect(stored.exclusions.channels).toEqual([id]);
+    expect([...knownDurationsOf(stored).values()].some((d) => d.source === "youtube")).toBe(true);
+    // and the panel's cards use the enrichment the other worker stored
+    expect(res.dataset.top_artists.some((a) => a.image?.startsWith("data:image"))).toBe(true);
   });
 });

@@ -10,7 +10,8 @@ import { inlineImages, type FetchImage } from "../enrich/images";
 import { loadEnrichment } from "../enrich/store";
 import type { KvStore } from "../extract/store";
 import { toPlayEvents } from "../extract/adapter";
-import { completeSaved, extract, knownDurationsOf, retime } from "../extract/extract";
+import { suspectChannels, yearChoices, type SuspectChannel, type YearChoice } from "../extract/choices";
+import { completeSaved, extract, knownDurationsOf, retime, withSummaryYear } from "../extract/extract";
 import type { OEmbedFetch } from "../extract/saved";
 import { loadExtract, saveExtract } from "../extract/store";
 import type { ExtractResult } from "../extract/types";
@@ -36,6 +37,21 @@ export interface SessionInfo {
   coverage: { firstDate: string; lastDate: string; monthsInYear: number };
   /** Video entries whose date could not be read (dropped). */
   unparsedDates: number;
+}
+
+/** What the "Customize" panel can change in a kept result. */
+export interface Choices {
+  /** The summary year now shown. */
+  year: number;
+  years: YearChoice[];
+  channels: SuspectChannel[];
+}
+
+/** Cards after a year switch or an exclusion change. */
+export interface Changed {
+  dataset: WrappedDataset;
+  regularYtPlays: number;
+  choices: Choices;
 }
 
 const SPAN = { unzip: [0, 0.1], read: [0.1, 0.8], compute: [0.8, 1] } as const;
@@ -89,6 +105,10 @@ export class TakeoutEngine {
   private year: number | null = null;
   private enrichment: Omit<Enrichment, "result"> | null = null;
   private onDataset: ((d: WrappedDataset) => void) | null = null;
+  /** The enrichment run going on, stopped by a year switch. */
+  private enrichRun: AbortController | null = null;
+  /** Bumped by a year switch: a run started before it must not bring the old year back. */
+  private yearGen = 0;
 
   /** `oembed`: titles of saved, never played videos; the worker passes the browser fetcher. */
   constructor(
@@ -218,6 +238,10 @@ export class TakeoutEngine {
     const r = this.result;
     if (!env || !r || opts.enabled === false) return;
     this.onDataset = onDataset;
+    const gen = this.yearGen;
+    const ac = new AbortController();
+    this.enrichRun = ac;
+    opts.signal?.addEventListener("abort", () => ac.abort(), { once: true });
     let last: EnrichState["phase"] | null = null;
     const enricher = createEnricher({ api: env.api, store: env.kv, rnd: Math.random, now: Date.now, batch: env.batch, snapshot: env.snapshot });
     const done = await enricher.run(
@@ -226,12 +250,15 @@ export class TakeoutEngine {
         last = s.phase;
         onState(s);
       },
-      opts.signal
-    );
+      ac.signal
+    ).finally(() => {
+      if (this.enrichRun === ac) this.enrichRun = null;
+    });
     // the saved videos' titles (completeSaved) may have arrived for the same upload meanwhile: keep them
     const cur = this.result;
-    if (cur?.createdAt !== r.createdAt) return;
-    const result = cur === r ? done.result : withTitles(done.result, cur);
+    if (cur?.createdAt !== r.createdAt || this.yearGen !== gen) return;
+    // so may channel exclusions made in the panel
+    const result = { ...(cur === r ? done.result : withTitles(done.result, cur)), exclusions: cur.exclusions };
     this.enrichment = done;
     this.result = result;
     await this.saveIfStillOurs(result);
@@ -268,6 +295,82 @@ export class TakeoutEngine {
     }
     await this.enrich(onState, onDataset, opts);
     return true;
+  }
+
+  /** The kept result, loaded from the store when this engine has none yet (after a reload). */
+  private async kept(): Promise<ExtractResult | null> {
+    if (this.result) return this.result;
+    const result = await this.store.loadExtract().catch(() => null);
+    if (!result || this.result) return this.result ?? result;
+    this.result = result;
+    this.year = result.summaryYear;
+    if (this.enrichEnv) {
+      const saved = await loadEnrichment(this.enrichEnv.kv, result.createdAt).catch(() => null);
+      if (saved && !this.enrichment) this.enrichment = saved;
+    }
+    return result;
+  }
+
+  /**
+   * The kept result as stored now, before an edit: another worker (a run
+   * resumed at app start) may have stored lengths and photos after this one
+   * loaded its copy. A stored result of another upload is never taken.
+   */
+  private async fresh(): Promise<ExtractResult | null> {
+    const r = await this.kept();
+    if (!r) return null;
+    const stored = await this.store.loadExtract().catch(() => null);
+    if (!stored || stored.createdAt !== r.createdAt) return r;
+    this.result = stored;
+    this.year = stored.summaryYear;
+    if (this.enrichEnv) {
+      const saved = await loadEnrichment(this.enrichEnv.kv, stored.createdAt).catch(() => null);
+      if (saved) this.enrichment = saved;
+    }
+    return stored;
+  }
+
+  private choicesOf(r: ExtractResult): Choices {
+    const year = this.year ?? r.summaryYear;
+    return { year, years: yearChoices(r), channels: suspectChannels(r, year) };
+  }
+
+  /** Years and suspect channels of the kept result; null = nothing that can be loaded (a new upload is needed). */
+  async choices(): Promise<Choices | null> {
+    const r = await this.kept();
+    return r ? this.choicesOf(r) : null;
+  }
+
+  private async changed(r: ExtractResult, includeRegularYt: boolean): Promise<Changed> {
+    await this.saveIfStillOurs(r);
+    const year = this.year ?? r.summaryYear;
+    const regularYtPlays = buildDataset(toPlayEvents(r, null, { includeRegularYt: true }), { includeRegularYt: true, year }).regularYtPlays;
+    return { dataset: await this.datasetFrom(r, this.enrichment, includeRegularYt), regularYtPlays, choices: this.choicesOf(r) };
+  }
+
+  /**
+   * Summarise another year. Stops an enrichment run of the old year; the
+   * caller starts a new one (enrich) for the new year's artists.
+   */
+  async setYear(year: number, opts: { includeRegularYt: boolean }): Promise<Changed> {
+    const r = await this.fresh();
+    if (!r) throw new TakeoutError("read-failed", "Nothing stored");
+    if (!yearChoices(r).some((y) => y.year === year)) throw new TakeoutError("too-few-plays", `Only a few plays in ${year}`);
+    this.yearGen++;
+    this.enrichRun?.abort();
+    const next = withSummaryYear(r, year);
+    this.result = next;
+    this.year = year;
+    return this.changed(next, opts.includeRegularYt);
+  }
+
+  /** One-click channel exclusions (by channel ID); the whole list replaces the stored one. */
+  async setExclusions(channels: string[], opts: { includeRegularYt: boolean }): Promise<Changed> {
+    const r = await this.fresh();
+    if (!r) throw new TakeoutError("read-failed", "Nothing stored");
+    const next = { ...r, exclusions: { channels: [...new Set(channels)] } };
+    this.result = next;
+    return this.changed(next, opts.includeRegularYt);
   }
 
   dispose() {

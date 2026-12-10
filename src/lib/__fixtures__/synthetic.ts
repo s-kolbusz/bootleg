@@ -134,6 +134,51 @@ export function makeDays(start: Date, days: number, perDay: number, format = fmt
 }
 
 // ---------------------------------------------------------------------------
+// Several years (year switch, channel exclusions)
+
+/** `perDay` YT Music plays a day by the given (made-up) artists, from `start`. */
+export function musicDays(start: Date, n: number, perDay: number, artists: string[]): FixturePlay[] {
+  const out: FixturePlay[] = [];
+  for (let d = 0; d < n; d++) {
+    for (let i = 0; i < perDay; i++) {
+      const at = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d, 18, 0, 0);
+      at.setSeconds(i * 200);
+      const a = artists[i % artists.length];
+      out.push({ app: "ytm", title: `${a} Song ${i % 3}`, channel: `${a} - Topic`, videoId: `${a.slice(0, 4).replace(/\W/g, "x")}${String(i % 3).padStart(7, "0")}`, time: fmt.en(at) });
+    }
+  }
+  return out;
+}
+
+/** One regular-YouTube video with a music signal (rule 5) on a non-artist channel, played once a day at `hour`. */
+export function suspectVideo(start: Date, n: number, channel: string, videoId: string, hour = 12): FixturePlay[] {
+  return Array.from({ length: n }, (_, d) => ({
+    app: "yt" as const,
+    title: `Late Night Mix ${channel} (Official Video)`,
+    channel,
+    videoId,
+    time: fmt.en(new Date(start.getFullYear(), start.getMonth(), start.getDate() + d, hour, 0, 0)),
+  }));
+}
+
+/** Made-up artists of the older and the recent year in multiYearHistory(). */
+export const MULTI_YEAR = { older: ["Moss Choir", "Velvet Kettle"], recent: ["Nova Fjord", "Kizo"] };
+const OLD = MULTI_YEAR.older;
+const NEW = MULTI_YEAR.recent;
+
+/** 2024 too thin, 2025 and 2026 full, plus two regular-YouTube channels found only by rule 5. */
+export function multiYearHistory(): FixturePlay[] {
+  return [
+    ...musicDays(new Date(2024, 5, 1), 2, 3, OLD), // 6 plays: too few
+    ...musicDays(new Date(2025, 2, 1), 30, 4, OLD), // 120 plays
+    ...suspectVideo(new Date(2025, 2, 1), 5, "Chill Corner", "chillcorn01"),
+    ...musicDays(new Date(2026, 0, 10), 40, 5, NEW), // 200 plays
+    ...suspectVideo(new Date(2026, 0, 10), 12, "Chill Corner", "chillcorn01"),
+    ...suspectVideo(new Date(2026, 0, 10), 7, "Bass Vault", "bassvault01", 9),
+  ];
+}
+
+// ---------------------------------------------------------------------------
 // Listening profiles: realistic-looking synthetic histories for the card
 // gallery (scripts/gallery). Deterministic for a given seed. Made-up names or
 // public artist names only; no real listening history.

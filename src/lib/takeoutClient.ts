@@ -8,13 +8,13 @@
  */
 import type { WrappedDataset } from "../types/wrapped";
 import type { EnrichState } from "./enrich/client";
-import type { ParseProgress, ParseStage, SessionInfo, TakeoutEngine } from "./takeout/engine";
+import type { Changed, Choices, ParseProgress, ParseStage, SessionInfo, TakeoutEngine } from "./takeout/engine";
 import { TakeoutError, type TakeoutErrorCode } from "./takeout/errors";
 import type { WorkerCall, WorkerRequest, WorkerResponse } from "./takeout/protocol";
 import workerUrl from "./takeout.worker.ts?worker&url";
 
 export { TakeoutError };
-export type { EnrichState, ParseProgress, ParseStage, SessionInfo, TakeoutErrorCode };
+export type { Changed, Choices, EnrichState, ParseProgress, ParseStage, SessionInfo, TakeoutErrorCode };
 
 export interface EnrichOptions {
   includeRegularYt: boolean;
@@ -29,6 +29,12 @@ export interface EnrichSession {
   /** Partial cards now (they arrive through the running enrich's onDataset). */
   showNow(opts: { includeRegularYt: boolean }): Promise<void>;
   recompute(opts: { includeRegularYt: boolean }): Promise<WrappedDataset>;
+  /** Years and suspect channels; null = the kept result cannot be loaded (a new upload is needed). */
+  choices(): Promise<Choices | null>;
+  /** Summarise another year (stops an enrichment of the old one; call enrich for the new one). */
+  setYear(year: number, opts: { includeRegularYt: boolean }): Promise<Changed>;
+  /** Replace the excluded channel IDs. */
+  setExclusions(channels: string[], opts: { includeRegularYt: boolean }): Promise<Changed>;
   dispose(): void;
 }
 
@@ -67,6 +73,15 @@ async function parseInline(files: File[], opts: ParseOptions): Promise<TakeoutSe
     recompute: async (o) => {
       if (!engine) throw abortedError();
       return engine.recompute(o);
+    },
+    choices: async () => (engine ? engine.choices() : null),
+    setYear: async (year, o) => {
+      if (!engine) throw abortedError();
+      return engine.setYear(year, o);
+    },
+    setExclusions: async (channels, o) => {
+      if (!engine) throw abortedError();
+      return engine.setExclusions(channels, o);
     },
     // no worker, no enrichment environment: enrichment is a no-op inline
     enrich: async () => {},
@@ -140,6 +155,11 @@ export function coolTakeout(): void {
   warmWorker = null;
 }
 
+function changedOf(r: WorkerResponse): Changed {
+  if (r.type !== "changed") throw new TakeoutError("read-failed", "Unexpected worker reply");
+  return { dataset: r.dataset, regularYtPlays: r.regularYtPlays, choices: r.choices };
+}
+
 /** One worker with request/response plumbing; streams (progress, enrichment) go to listeners by id. */
 function connect(signal?: AbortSignal) {
   let worker: Worker | null = warmWorker ?? spawnWorker();
@@ -207,6 +227,13 @@ function connect(signal?: AbortSignal) {
       if (r.type !== "recomputed") throw new TakeoutError("read-failed", "Unexpected worker reply");
       return r.dataset;
     },
+    choices: async () => {
+      const r = await call({ type: "choices" });
+      if (r.type !== "choices") throw new TakeoutError("read-failed", "Unexpected worker reply");
+      return r.choices;
+    },
+    setYear: async (year, { includeRegularYt }) => changedOf(await call({ type: "set-year", year, includeRegularYt })),
+    setExclusions: async (channels, { includeRegularYt }) => changedOf(await call({ type: "set-exclusions", channels, includeRegularYt })),
     enrich: async (onState, onDataset, opts) => {
       if (!opts.enabled) return;
       await call({ type: "enrich", ...opts }, enrichStream(onState, onDataset));
@@ -281,4 +308,13 @@ export async function resumeEnrichment(
     w.terminate(abortedError());
     return null;
   }
+}
+
+/**
+ * A worker holding the kept result, for the "Customize" panel when no upload
+ * happened in this visit. null = no worker here.
+ */
+export function openKeptSession(): EnrichSession | null {
+  if (typeof Worker === "undefined") return null;
+  return connect().session;
 }

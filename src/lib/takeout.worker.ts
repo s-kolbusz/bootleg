@@ -43,6 +43,12 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
       if (msg.type === "enrich") await engine.enrich(onState, onDataset, opts);
       else ran = await engine.resume(onState, onDataset, opts);
       post({ type: "enrich-end", id: msg.id, ran });
+    } else if (msg.type === "choices") {
+      post({ type: "choices", id: msg.id, choices: await engine.choices() });
+    } else if (msg.type === "set-year") {
+      post({ type: "changed", id: msg.id, ...(await engine.setYear(msg.year, { includeRegularYt: msg.includeRegularYt })) });
+    } else if (msg.type === "set-exclusions") {
+      post({ type: "changed", id: msg.id, ...(await engine.setExclusions(msg.channels, { includeRegularYt: msg.includeRegularYt })) });
     } else if (msg.type === "show-now") {
       post({ type: "shown", id: msg.id, dataset: await engine.showNow({ includeRegularYt: msg.includeRegularYt }) });
     }
