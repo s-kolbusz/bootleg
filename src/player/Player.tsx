@@ -12,7 +12,7 @@ import type { ShellSettings } from "../lib/persist";
 import { fadeUp, slideIn } from "../lib/motion";
 import { resolveSlidePalette } from "../theme/colorways";
 import type { WrappedDataset } from "../types/wrapped";
-import { CustomizePanel } from "./CustomizePanel";
+import { CustomizePanel, type EditsProp } from "./CustomizePanel";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { MoreSheet } from "./MoreSheet";
 import { ShareSheet } from "./ShareSheet";
@@ -35,6 +35,8 @@ export interface PlayerProps {
   settings: ShellSettings;
   onSettings: (patch: Partial<ShellSettings>) => void;
   regularYt: { plays: number; available: boolean; busy: boolean; onChange: (v: boolean) => void } | null;
+  /** Year switch and channel exclusions; null = hide (demo). */
+  edits: Omit<EditsProp, "regularYtOn"> | null;
   blendCode: string | null;
   /** Open the comparison right away (someone sent a #blend= link). */
   autoOpenCompare: boolean;
@@ -410,6 +412,7 @@ export default function Player(props: PlayerProps) {
       lang={lang}
       onLang={(v) => onSettings({ lang: v })}
       regularYt={isDemo || !props.regularYt ? null : { ...props.regularYt, on: settings.includeRegularYt }}
+      edits={isDemo || !props.edits ? null : { ...props.edits, regularYtOn: settings.includeRegularYt }}
     />
   );
 

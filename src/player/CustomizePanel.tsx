@@ -4,8 +4,25 @@ import { PanelHeader } from "../components/shell/PanelHeader";
 import { Segmented } from "../components/shell/Segmented";
 import { SwitchRow } from "../components/shell/Switch";
 import type { Dict } from "../i18n";
+import type { Choices, EnrichState } from "../lib/takeoutClient";
 import { COLORWAY_OPTIONS } from "../theme/colorways";
 import type { ColorwayId, Lang, Tone } from "../types/wrapped";
+
+/** Year switch and channel exclusions of the user's own result. */
+export interface EditsProp {
+  /** idle/loading: not known yet; missing: the kept result cannot be loaded, a new upload is needed. */
+  status: "idle" | "loading" | "missing" | "ready";
+  choices: Choices | null;
+  busy: boolean;
+  /** The background photo-and-genre run after a year switch; null = none. */
+  enrich: EnrichState | null;
+  /** Channel exclusions only matter while regular-YouTube music is counted. */
+  regularYtOn: boolean;
+  load: () => void;
+  onYear: (year: number) => void;
+  onChannel: (id: string, counted: boolean) => void;
+  onNewFile: () => void;
+}
 
 interface Props {
   t: Dict;
@@ -26,6 +43,8 @@ interface Props {
     busy: boolean;
     onChange: (v: boolean) => void;
   };
+  /** null = hide (demo) */
+  edits: EditsProp | null;
 }
 
 function Label({ children, htmlFor }: { children: string; htmlFor?: string }) {
@@ -50,6 +69,11 @@ export function CustomizePanel(p: Props) {
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
+
+  const load = p.edits?.load;
+  useEffect(() => {
+    load?.();
+  }, [load]);
 
   return (
     <section
@@ -144,6 +168,8 @@ export function CustomizePanel(p: Props) {
           </div>
         )}
 
+        {p.edits && <EditSections t={t} e={p.edits} />}
+
         <div>
           <Label>{t.customize.language}</Label>
           <Segmented
@@ -158,5 +184,75 @@ export function CustomizePanel(p: Props) {
         </div>
       </div>
     </section>
+  );
+}
+
+const WORKING: EnrichState["phase"][] = ["artists", "tracks", "videos", "waiting-queue"];
+
+function EditSections({ t, e }: { t: Dict; e: EditsProp }) {
+  if (e.status === "missing") {
+    return (
+      <div>
+        <p className="text-[13px] leading-snug text-muted text-pretty mb-2">{t.customize.reupload}</p>
+        <button type="button" className="btn btn-quiet" onClick={e.onNewFile}>
+          {t.customize.reuploadButton}
+        </button>
+      </div>
+    );
+  }
+  const c = e.choices;
+  if (e.status !== "ready" || !c) {
+    return e.status === "loading" ? <p className="text-[13px] text-muted">{t.customize.loading}</p> : null;
+  }
+  const enrichNote = e.enrich ? (WORKING.includes(e.enrich.phase) ? t.customize.enriching : e.enrich.phase === "waiting-limit" ? t.customize.enrichLater : null) : null;
+  return (
+    <>
+      {c.years.length > 1 && (
+        <div>
+          <Label>{t.customize.year}</Label>
+          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t.customize.year}>
+            {c.years.map(({ year }) => {
+              const on = year === c.year;
+              return (
+                <button
+                  key={year}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={e.busy}
+                  onClick={() => !on && e.onYear(year)}
+                  className={`press min-h-[44px] px-2 rounded-ui-s text-[14px] font-semibold tabular-nums disabled:opacity-50 ${
+                    on ? "bg-white/10 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:bg-white/5 hover:text-ink"
+                  }`}
+                >
+                  {year}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[13px] leading-snug text-muted mt-1.5 text-pretty" aria-live="polite">
+            {e.busy ? t.customize.recomputing : enrichNote ?? t.customize.yearHelp}
+          </p>
+        </div>
+      )}
+
+      {e.regularYtOn && c.channels.length > 0 && (
+        <div>
+          <Label>{t.customize.channels}</Label>
+          <p className="text-[13px] leading-snug text-muted mb-2 text-pretty">{t.customize.channelsHelp}</p>
+          <div className="flex flex-col gap-1">
+            {c.channels.map((ch) => (
+              <SwitchRow
+                key={ch.id}
+                checked={!ch.excluded}
+                disabled={e.busy}
+                onChange={(counted) => e.onChannel(ch.id, counted)}
+                label={ch.name}
+                help={t.customize.channelPlays(ch.plays, c.year)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

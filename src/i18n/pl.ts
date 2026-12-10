@@ -219,6 +219,17 @@ export const pl = {
     regularYtHelp: (c: number) => `Teledyski, sety DJ-skie i kanały Topic: +${n(c)} ${plural(c, "odtworzenie", "odtworzenia", "odtworzeń")}.`,
     regularYtUnavailable: "Aby zmienić to ustawienie, wgraj plik ponownie.",
     recomputing: "Przeliczanie…",
+    year: "Year", // PL-TODO
+    yearHelp: "Only years with enough plays are listed.", // PL-TODO
+    enriching: "Fetching photos and genres for this year…", // PL-TODO
+    enrichLater: "Photos and genres for this year will finish later.", // PL-TODO
+    channels: "Channels counted as music", // PL-TODO
+    channelsHelp: "We guessed that these regular YouTube channels play music. Switch off any that don't.", // PL-TODO
+    channelPlays: (c: number, year: number) => `${n(c)} ${c === 1 ? "play" : "plays"} in ${year}`, // PL-TODO
+    loading: "Loading…", // PL-TODO
+    reupload: "To change the year or the channels, upload your file again.", // PL-TODO
+    reuploadButton: "Upload file", // PL-TODO
+    changeFailed: "Couldn't apply that change. Try again.", // PL-TODO
     language: "Język",
     paletteNames: { "wrapped-mix": "Mix", "yt-crimson": "Karmin", "acid-lime": "Limonka", ultraviolet: "Ultrafiolet", "cobalt-night": "Kobalt", "solar-cream": "Krem" } as Record<string, string>,
   },

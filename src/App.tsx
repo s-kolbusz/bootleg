@@ -9,7 +9,7 @@ import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
 import { refreshDatasetCopy } from "./lib/takeout/copy";
 import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveResult, saveSettings, type ShellSettings } from "./lib/persist";
-import type { EnrichSession, TakeoutSession } from "./lib/takeoutClient";
+import type { Choices, EnrichSession, EnrichState, TakeoutSession } from "./lib/takeoutClient";
 import { withViewTransition } from "./lib/viewTransition";
 import type { WrappedDataset } from "./types/wrapped";
 
@@ -63,10 +63,22 @@ export function App() {
   const pendingDemoOpen = useRef(false);
   const sessionRef = useRef<TakeoutSession | null>(null);
   sessionRef.current = result?.session ?? null;
+  const resultRef = useRef(result);
+  resultRef.current = result;
   /** Worker of an enrichment resumed at app start (no upload in this visit). */
   const resumedRef = useRef<EnrichSession | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  /** Year switch and channel exclusions (Customize): what the kept result offers. */
+  const [edits, setEdits] = useState<{ status: "idle" | "loading" | "missing" | "ready"; choices: Choices | null }>({ status: "idle", choices: null });
+  const [editBusy, setEditBusy] = useState(false);
+  const [editEnrich, setEditEnrich] = useState<EnrichState | null>(null);
+  /** The worker the panel edits through: the upload's session, or one opened on the kept result after a reload. */
+  const editRef = useRef<EnrichSession | null>(null);
+  /** A worker opened only for the panel (no upload in this visit); disposed with the result. */
+  const keptRef = useRef<EnrichSession | null>(null);
+  /** Bumped when the result is replaced or cleared: late answers of an older one are dropped. */
+  const editEpoch = useRef(0);
 
   const { lang } = settings;
   const t = dict(lang);
@@ -178,6 +190,7 @@ export function App() {
       else pendingDemoOpen.current = true;
       return;
     }
+    resetEdits();
     setResult({ dataset: demo, isDemo: true, regularYtPlays: 0, session: null });
     go("player");
   }, [demo, demoError, go, t]);
@@ -220,7 +233,97 @@ export function App() {
     }
   };
 
+  const resetEdits = () => {
+    editEpoch.current++;
+    keptRef.current?.dispose();
+    keptRef.current = null;
+    editRef.current = null;
+    setEdits({ status: "idle", choices: null });
+    setEditBusy(false);
+    setEditEnrich(null);
+  };
+
+  /** Customize opened on the user's own cards: find what can be changed (loads the kept result on demand). */
+  const loadEdits = useCallback(() => {
+    if (edits.status !== "idle") return;
+    const epoch = editEpoch.current;
+    setEdits({ status: "loading", choices: null });
+    (async () => {
+      let session: EnrichSession | null = sessionRef.current;
+      if (!session) {
+        const { openKeptSession } = await import("./lib/takeoutClient");
+        keptRef.current ??= openKeptSession();
+        session = keptRef.current;
+      }
+      const choices = session ? await session.choices().catch(() => null) : null;
+      if (editEpoch.current !== epoch) return;
+      editRef.current = choices ? session : null;
+      setEdits(choices ? { status: "ready", choices } : { status: "missing", choices: null });
+    })();
+  }, [edits.status]);
+
+  /** Photos and genres of the new year's artists in the background, as after an upload. */
+  const enrichEdited = (session: EnrichSession, epoch: number) => {
+    if (!settingsRef.current.coversEnabled) return;
+    const includeRegularYt = settingsRef.current.includeRegularYt;
+    session
+      .enrich(
+        (st) => {
+          if (editEpoch.current === epoch) setEditEnrich(st.phase === "done" || st.phase === "error" ? null : st);
+        },
+        async (dataset) => {
+          const inc = settingsRef.current.includeRegularYt;
+          const ds = inc === includeRegularYt ? dataset : await session.recompute({ includeRegularYt: inc }).catch(() => null);
+          const r = resultRef.current;
+          if (!ds || editEpoch.current !== epoch || !r || r.isDemo) return;
+          setResult((cur) => (cur && !cur.isDemo ? { ...cur, dataset: ds } : cur));
+          persist(ds, r.regularYtPlays, inc);
+        },
+        { includeRegularYt, enabled: true }
+      )
+      .catch(() => {
+        /* the worker was closed (new upload, data cleared) */
+      })
+      .finally(() => {
+        if (editEpoch.current === epoch) setEditEnrich((st) => (st && st.phase === "waiting-limit" ? st : null));
+      });
+  };
+
+  const applyEdit = async (change: (s: EnrichSession, o: { includeRegularYt: boolean }) => Promise<import("./lib/takeoutClient").Changed>, yearChanged: boolean) => {
+    const session = editRef.current;
+    if (!session || editBusy) return;
+    const epoch = editEpoch.current;
+    // a run resumed at app start would save the old year or the old exclusions over the change: this worker takes over
+    const resumed = resumedRef.current;
+    if (resumed && resumed !== session) {
+      resumed.dispose();
+      resumedRef.current = null;
+    }
+    const includeRegularYt = settingsRef.current.includeRegularYt;
+    setEditBusy(true);
+    try {
+      const ch = await change(session, { includeRegularYt });
+      if (editEpoch.current !== epoch) return;
+      setResult((r) => (r && !r.isDemo ? { ...r, dataset: ch.dataset, regularYtPlays: ch.regularYtPlays } : r));
+      persist(ch.dataset, ch.regularYtPlays, includeRegularYt);
+      setEdits({ status: "ready", choices: ch.choices });
+      if (yearChanged || resumed) enrichEdited(session, epoch);
+    } catch {
+      if (editEpoch.current === epoch) setToast(t.customize.changeFailed);
+    } finally {
+      if (editEpoch.current === epoch) setEditBusy(false);
+    }
+  };
+
+  const changeYear = (year: number) => applyEdit((s, o) => s.setYear(year, o), true);
+  const toggleChannel = (id: string, counted: boolean) => {
+    const now = edits.choices?.channels.filter((c) => c.excluded).map((c) => c.id) ?? [];
+    const next = counted ? now.filter((x) => x !== id) : [...now, id];
+    return applyEdit((s, o) => s.setExclusions(next, o), false);
+  };
+
   const clearData = async () => {
+    resetEdits();
     // stop the workers first so no background save lands after the clear
     result?.session?.dispose();
     resumedRef.current?.dispose();
@@ -263,6 +366,7 @@ export function App() {
         onCovers={(v) => patchSettings({ coversEnabled: v })}
         onBack={() => go(result && !result.isDemo ? "player" : "landing")}
         onDone={({ session, dataset }) => {
+          resetEdits();
           result?.session?.dispose();
           resumedRef.current?.dispose();
           resumedRef.current = null;
@@ -304,6 +408,20 @@ export function App() {
         suspended={privacyOpen}
         onCompareAutoOpened={() => setBlendPending(false)}
         onHome={() => go("landing")}
+        edits={
+          result.isDemo
+            ? null
+            : {
+                status: edits.status,
+                choices: edits.choices,
+                busy: editBusy || recomputing,
+                enrich: editEnrich,
+                load: loadEdits,
+                onYear: changeYear,
+                onChannel: toggleChannel,
+                onNewFile: () => startSetup("upload"),
+              }
+        }
         onNewFile={() => startSetup("upload")}
         onClearData={clearData}
         onToast={setToast}
