@@ -149,7 +149,13 @@ export function App() {
                 if (replaced) saveResult({ dataset, regularYtPlays: saved.regularYtPlays, includeRegularYt, savedAt: Date.now() });
               },
               (s) => (resumedRef.current = s)
-            )
+            ).then((res) => {
+              // the run is over (or had nothing to do): an edit later must not take it for one still going
+              if (res && resumedRef.current === res.session) {
+                res.session.dispose();
+                resumedRef.current = null;
+              } else if (!res) resumedRef.current = null;
+            })
           );
         }
       }
@@ -212,11 +218,14 @@ export function App() {
     setHasSaved(true);
   };
 
+  /** The regular-YouTube toggle and the panel's edits both rebuild the cards: one at a time, so the last reply matches the switches. */
+  const opBusy = useRef(false);
   const recomputeId = useRef(0);
   const toggleRegularYt = async (on: boolean) => {
     const current = result;
     const session = current?.session;
-    if (!current || !session) return;
+    if (!current || !session || opBusy.current) return;
+    opBusy.current = true;
     const id = ++recomputeId.current;
     const isCurrent = () => recomputeId.current === id && sessionRef.current === session;
     patchSettings({ includeRegularYt: on });
@@ -229,6 +238,7 @@ export function App() {
     } catch {
       if (isCurrent()) patchSettings({ includeRegularYt: !on });
     } finally {
+      opBusy.current = false;
       if (recomputeId.current === id) setRecomputing(false);
     }
   };
@@ -263,13 +273,16 @@ export function App() {
   }, [edits.status]);
 
   /** Photos and genres of the new year's artists in the background, as after an upload. */
+  const enrichRunId = useRef(0);
   const enrichEdited = (session: EnrichSession, epoch: number) => {
     if (!settingsRef.current.coversEnabled) return;
+    const run = ++enrichRunId.current;
+    const mine = () => editEpoch.current === epoch && enrichRunId.current === run;
     const includeRegularYt = settingsRef.current.includeRegularYt;
     session
       .enrich(
         (st) => {
-          if (editEpoch.current === epoch) setEditEnrich(st.phase === "done" || st.phase === "error" ? null : st);
+          if (mine()) setEditEnrich(st.phase === "done" || st.phase === "error" ? null : st);
         },
         async (dataset) => {
           const inc = settingsRef.current.includeRegularYt;
@@ -285,13 +298,14 @@ export function App() {
         /* the worker was closed (new upload, data cleared) */
       })
       .finally(() => {
-        if (editEpoch.current === epoch) setEditEnrich((st) => (st && st.phase === "waiting-limit" ? st : null));
+        if (mine()) setEditEnrich((st) => (st && st.phase === "waiting-limit" ? st : null));
       });
   };
 
   const applyEdit = async (change: (s: EnrichSession, o: { includeRegularYt: boolean }) => Promise<import("./lib/takeoutClient").Changed>, yearChanged: boolean) => {
     const session = editRef.current;
-    if (!session || editBusy) return;
+    if (!session || opBusy.current) return;
+    opBusy.current = true;
     const epoch = editEpoch.current;
     // a run resumed at app start would save the old year or the old exclusions over the change: this worker takes over
     const resumed = resumedRef.current;
@@ -311,6 +325,7 @@ export function App() {
     } catch {
       if (editEpoch.current === epoch) setToast(t.customize.changeFailed);
     } finally {
+      opBusy.current = false;
       if (editEpoch.current === epoch) setEditBusy(false);
     }
   };
@@ -399,7 +414,7 @@ export function App() {
             : {
                 plays: result.regularYtPlays,
                 available: Boolean(result.session),
-                busy: recomputing,
+                busy: recomputing || editBusy,
                 onChange: toggleRegularYt,
               }
         }

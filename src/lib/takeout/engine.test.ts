@@ -359,4 +359,22 @@ describe("TakeoutEngine enrichment after a year switch", () => {
     await run;
     expect((await store.loadExtract())?.exclusions.channels).toEqual([id]);
   });
+
+  it("never saves a stale copy over a result another worker stored after this one loaded it", async () => {
+    const kv = createMemoryStore();
+    const store = createExtractStore(createMemoryStore());
+    await new TakeoutEngine(store).parse([multiZip()]);
+    const panel = new TakeoutEngine(store, null, { ...env(api().api), kv });
+    await panel.choices(); // the panel's worker loads its copy after a reload
+    const resumed = new TakeoutEngine(store, null, { ...env(api().api), kv });
+    await resumed.resume(() => {}, () => {}, { includeRegularYt: true }); // the boot-time run ends and stores lengths
+    expect([...knownDurationsOf((await store.loadExtract())!).values()].some((d) => d.source === "youtube")).toBe(true);
+    const id = (await panel.choices())!.channels[0].id;
+    const res = await panel.setExclusions([id], { includeRegularYt: true });
+    const stored = (await store.loadExtract())!;
+    expect(stored.exclusions.channels).toEqual([id]);
+    expect([...knownDurationsOf(stored).values()].some((d) => d.source === "youtube")).toBe(true);
+    // and the panel's cards use the enrichment the other worker stored
+    expect(res.dataset.top_artists.some((a) => a.image?.startsWith("data:image"))).toBe(true);
+  });
 });

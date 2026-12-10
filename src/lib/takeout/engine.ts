@@ -311,6 +311,25 @@ export class TakeoutEngine {
     return result;
   }
 
+  /**
+   * The kept result as stored now, before an edit: another worker (a run
+   * resumed at app start) may have stored lengths and photos after this one
+   * loaded its copy. A stored result of another upload is never taken.
+   */
+  private async fresh(): Promise<ExtractResult | null> {
+    const r = await this.kept();
+    if (!r) return null;
+    const stored = await this.store.loadExtract().catch(() => null);
+    if (!stored || stored.createdAt !== r.createdAt) return r;
+    this.result = stored;
+    this.year = stored.summaryYear;
+    if (this.enrichEnv) {
+      const saved = await loadEnrichment(this.enrichEnv.kv, stored.createdAt).catch(() => null);
+      if (saved) this.enrichment = saved;
+    }
+    return stored;
+  }
+
   private choicesOf(r: ExtractResult): Choices {
     const year = this.year ?? r.summaryYear;
     return { year, years: yearChoices(r), channels: suspectChannels(r, year) };
@@ -334,7 +353,7 @@ export class TakeoutEngine {
    * caller starts a new one (enrich) for the new year's artists.
    */
   async setYear(year: number, opts: { includeRegularYt: boolean }): Promise<Changed> {
-    const r = await this.kept();
+    const r = await this.fresh();
     if (!r) throw new TakeoutError("read-failed", "Nothing stored");
     if (!yearChoices(r).some((y) => y.year === year)) throw new TakeoutError("too-few-plays", `Only a few plays in ${year}`);
     this.yearGen++;
@@ -347,7 +366,7 @@ export class TakeoutEngine {
 
   /** One-click channel exclusions (by channel ID); the whole list replaces the stored one. */
   async setExclusions(channels: string[], opts: { includeRegularYt: boolean }): Promise<Changed> {
-    const r = await this.kept();
+    const r = await this.fresh();
     if (!r) throw new TakeoutError("read-failed", "Nothing stored");
     const next = { ...r, exclusions: { channels: [...new Set(channels)] } };
     this.result = next;
