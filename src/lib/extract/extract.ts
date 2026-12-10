@@ -517,10 +517,13 @@ export function knownDurationsOf(result: ExtractResult): KnownDurations {
   return m;
 }
 
+const CHECKPOINT_MS = 60_000;
+
 /**
  * Saved but never played videos: title and channel from oEmbed, then the
  * artist (S10). Runs after the cards are shown; `onCheckpoint` gets the
- * partial result every 25 items so the work survives an interruption, and
+ * partial result at most once a minute (each save rewrites the whole result,
+ * ~18 MB) so the work survives an interruption, and
  * items that already have a title are skipped (resume).
  */
 export async function completeSaved(
@@ -549,12 +552,15 @@ export async function completeSaved(
     }
   };
   let pending: Promise<void> = Promise.resolve();
+  let lastCheckpoint = Date.now();
   await fillFromOEmbed(saved, fetcher, {
     concurrency: 4,
     signal: opts.signal,
     skip,
-    onProgress: (done) => {
-      if (done % 25 === 0 && opts.onCheckpoint) {
+    onProgress: () => {
+      const now = Date.now();
+      if (now - lastCheckpoint >= CHECKPOINT_MS && opts.onCheckpoint) {
+        lastCheckpoint = now;
         const partial = { ...result, saved: saved.map((s) => ({ ...s })) };
         pending = pending.then(() => opts.onCheckpoint!(partial));
       }

@@ -312,3 +312,18 @@ describe("SEB-509 pkt 8", () => {
     expect(keys(retime(r, new Map()))).toEqual(keys(r));
   });
 });
+
+describe("SEB-509 pkt 6", () => {
+  it("checkpoints by time (at most once a minute), not every 25 items", async () => {
+    const r = await run(fullTakeout());
+    let clock = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => (clock += 10_000));
+    const checkpoints: number[] = [];
+    await completeSaved(r, async (id) => ({ title: `Clip ${id}`, author_name: "Some Label Records" }), {
+      onCheckpoint: (p) => void checkpoints.push(p.saved.filter((s) => s.title).length),
+    });
+    // 12 items, 10 s apart: a checkpoint about every 6 items, never 25 needed
+    expect(checkpoints.length).toBeGreaterThanOrEqual(1);
+    expect(checkpoints.length).toBeLessThanOrEqual(2);
+  });
+});
