@@ -10,7 +10,7 @@ import { inlineImages, type FetchImage } from "../enrich/images";
 import { loadEnrichment } from "../enrich/store";
 import type { KvStore } from "../extract/store";
 import { toPlayEvents } from "../extract/adapter";
-import { completeSaved, extract } from "../extract/extract";
+import { completeSaved, extract, knownDurationsOf, retime } from "../extract/extract";
 import type { OEmbedFetch } from "../extract/saved";
 import { loadExtract, saveExtract } from "../extract/store";
 import type { ExtractResult } from "../extract/types";
@@ -179,11 +179,16 @@ export class TakeoutEngine {
     if (!this.oembed || !r || !r.saved.some((s) => !s.played && !s.title)) return;
     const done = await completeSaved(r, this.oembed, {
       signal,
-      onCheckpoint: (partial) => this.saveIfStillOurs(partial),
+      onCheckpoint: (partial) => {
+        const cur = this.result;
+        return cur?.createdAt === r.createdAt ? this.saveIfStillOurs({ ...cur, saved: partial.saved }) : undefined;
+      },
     });
-    if (this.result !== r) return;
-    this.result = done;
-    await this.saveIfStillOurs(done);
+    // enrichment may have replaced the result of the same upload meanwhile: keep its lengths too
+    const cur = this.result;
+    if (cur?.createdAt !== r.createdAt) return;
+    this.result = cur === r ? done : withTitles(cur, done);
+    await this.saveIfStillOurs(this.result);
   }
 
   /** Rebuild for the same year from the kept result (so the toggle never switches years). */
@@ -223,11 +228,14 @@ export class TakeoutEngine {
       },
       opts.signal
     );
-    if (this.result !== r) return;
+    // the saved videos' titles (completeSaved) may have arrived for the same upload meanwhile: keep them
+    const cur = this.result;
+    if (cur?.createdAt !== r.createdAt) return;
+    const result = cur === r ? done.result : withTitles(done.result, cur);
     this.enrichment = done;
-    this.result = done.result;
-    await this.saveIfStillOurs(done.result);
-    if (last === "done") onDataset(await this.datasetFrom(done.result, done, opts.includeRegularYt));
+    this.result = result;
+    await this.saveIfStillOurs(result);
+    if (last === "done") onDataset(await this.datasetFrom(result, done, opts.includeRegularYt));
   }
 
   /** "Show now with a partial analysis": cards from what the saved progress has, while the run goes on. */
@@ -265,4 +273,13 @@ export class TakeoutEngine {
   dispose() {
     this.result = null;
   }
+}
+
+/**
+ * `base` with the saved videos' titles and the artists they brought from
+ * `titled`, a result of the same upload (completeSaved only fills `saved`
+ * and appends to `artists`), timed with the lengths `base` already has.
+ */
+function withTitles(base: ExtractResult, titled: ExtractResult): ExtractResult {
+  return retime({ ...base, artists: titled.artists, saved: titled.saved }, knownDurationsOf(base));
 }

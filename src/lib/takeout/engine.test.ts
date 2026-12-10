@@ -4,6 +4,7 @@ import { createExtractStore, createMemoryStore } from "../extract/store";
 import { TakeoutError } from "./errors";
 import { TakeoutEngine } from "./engine";
 import { emptySnapshot } from "../enrich/snapshot";
+import { knownDurationsOf } from "../extract/extract";
 
 const zipOf = (days: number, perDay: number) =>
   asFile(makeZip({ "Takeout/YouTube/history/watch-history.html": makeHtml(makeDays(new Date(2026, 0, 10), days, perDay, fmt.en)) }), "t.zip");
@@ -30,15 +31,16 @@ describe("TakeoutEngine storage", () => {
   });
 });
 
+const zipWithSaved = () =>
+  asFile(
+    makeZip({
+      "Takeout/YouTube/history/watch-history.html": makeHtml(makeDays(new Date(2026, 0, 10), 40, 5, fmt.en)),
+      "Takeout/YouTube/playlists/chill-videos.csv": "Identyfikator filmu,Sygnatura czasowa utworzenia filmu z playlisty\nzzzzzzzzzzz,2026-02-01T10:00:00+00:00\n",
+    }),
+    "t.zip"
+  );
+
 describe("TakeoutEngine background titles (oEmbed)", () => {
-  const zipWithSaved = () =>
-    asFile(
-      makeZip({
-        "Takeout/YouTube/history/watch-history.html": makeHtml(makeDays(new Date(2026, 0, 10), 40, 5, fmt.en)),
-        "Takeout/YouTube/playlists/chill-videos.csv": "Identyfikator filmu,Sygnatura czasowa utworzenia filmu z playlisty\nzzzzzzzzzzz,2026-02-01T10:00:00+00:00\n",
-      }),
-      "t.zip"
-    );
   const fetcher = async () => ({ title: "Glass Hours", author_name: "Nova Fjord - Topic" });
 
   it("fills titles of saved, never played videos and stores them", async () => {
@@ -161,6 +163,52 @@ describe("TakeoutEngine enrichment", () => {
     expect(second.calls).toContain("videos");
     expect(second.calls).not.toContain("artists"); // already answered before the tab closed
     expect(datasets.length).toBe(1);
+  });
+
+  it("still shows the cards with photos when the saved videos' titles arrive while enrichment runs", async () => {
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    const { api } = fakeApi({ gate });
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store, async () => ({ title: "Glass Hours", author_name: "Nova Fjord - Topic" }), {
+      api,
+      kv: createMemoryStore(),
+      fetchImage: async (u) => `data:image/jpeg;base64,${u.length}`,
+      batch: { artists: 1 },
+      snapshot: async () => emptySnapshot(),
+    });
+    await engine.parse([zipWithSaved()]);
+    const datasets: { top_artists: { image: string | null }[] }[] = [];
+    // as the worker does: titles in the background right after parsing, enrichment at the same time
+    const run = engine.enrich(() => {}, (d) => datasets.push(d), { includeRegularYt: true });
+    await engine.completeSaved();
+    open();
+    await run;
+    expect(datasets.length).toBe(1);
+    expect(datasets[0].top_artists[0].image).toMatch(/^data:image/);
+    const stored = (await store.loadExtract())!;
+    expect(stored.saved.find((x) => x.videoId === "zzzzzzzzzzz")?.title).toBe("Glass Hours");
+  });
+
+  it("keeps both the lengths and the saved videos' titles when enrichment ends first", async () => {
+    const { api } = fakeApi();
+    const store = createExtractStore(createMemoryStore());
+    let release!: () => void;
+    const slow = new Promise<void>((r) => (release = r));
+    const engine = new TakeoutEngine(store, async () => (await slow, { title: "Glass Hours", author_name: "Nova Fjord - Topic" }), {
+      api,
+      kv: createMemoryStore(),
+      fetchImage: async (u) => `data:image/jpeg;base64,${u.length}`,
+      snapshot: async () => emptySnapshot(),
+    });
+    await engine.parse([zipWithSaved()]);
+    const titles = engine.completeSaved();
+    await engine.enrich(() => {}, () => {}, { includeRegularYt: true });
+    release();
+    await titles;
+    const stored = (await store.loadExtract())!;
+    expect(stored.saved.find((x) => x.videoId === "zzzzzzzzzzz")?.title).toBe("Glass Hours");
+    expect([...knownDurationsOf(stored).values()].some((d) => d.source === "youtube")).toBe(true);
   });
 
   it("load gives null when nothing is stored", async () => {
