@@ -131,3 +131,14 @@ describe("searchTimes", () => {
     expect(out.map((s) => s.t)).toEqual([Date.UTC(2026, 11, 5, 22, 18, 10), Date.UTC(2026, 11, 5, 22, 19, 10)]);
   });
 });
+
+describe("SEB-509 pkt 2", () => {
+  it("HTML without a zone label after JSON still marks the timezone as assumed", () => {
+    const j = [json("aaaaaaaaaaa", T0)];
+    const bare = html("bbbbbbbbbbb", T0 + 200_000);
+    const h = [{ ...bare, timeRaw: bare.timeRaw.replace(/ CET$/, ""), tzLabel: null }];
+    const r = buildEntries([file("j", j, "json"), file("h", h)], Z);
+    expect(r.entries).toHaveLength(2);
+    expect(r.timezone.assumed).toBe(true);
+  });
+});

@@ -39,9 +39,14 @@ function topicName(channelName: string): string | null {
 }
 
 export function topicArtistKeys(entries: Entry[]): Set<string> {
+  return topicArtistKeysOf(entries.map((e) => e.channelName));
+}
+
+/** Artist keys of "Artist - Topic" channel names (collectives excluded). */
+export function topicArtistKeysOf(channelNames: Iterable<string>): Set<string> {
   const out = new Set<string>();
-  for (const e of entries) {
-    const n = topicName(e.channelName);
+  for (const name of channelNames) {
+    const n = topicName(name);
     if (!n) continue;
     const k = artistKey(n);
     if (k && !collectiveKeys.has(k)) out.add(k);

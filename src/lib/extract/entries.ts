@@ -95,6 +95,8 @@ function toUtcList(
       offsets.set(p.tzLabel, off);
     }
     const s = labelStats.get(p.tzLabel) ?? { count: 0, ...off };
+    // JSON (UTC) shares the null key with label-less HTML; keep the HTML's "assumed".
+    s.assumed = s.assumed || off.assumed;
     s.count += 1;
     labelStats.set(p.tzLabel, s);
     return toSecond(toUtcMs(p.wall, off.offsetMin));

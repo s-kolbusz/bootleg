@@ -63,3 +63,15 @@ describe("toUtcMs and localParts", () => {
     expect(localParts(Date.UTC(2026, 11, 6, 12), "Europe/Warsaw").weekday).toBe(6);
   });
 });
+
+describe("SEB-509", () => {
+  it("UTC15 (no sign) is not a literal offset; falls back, assumed", () => {
+    expect(resolveOffset("UTC15", "Europe/Warsaw", JAN)).toEqual({ offsetMin: 60, assumed: true });
+  });
+
+  it("half-hour DST switch (St John's, 8.03.2026 at 05:30 UTC) gives the right local hour", () => {
+    // 05:45 UTC is 03:15 NDT (UTC−2:30), not 02:15 NST.
+    expect(localParts(Date.UTC(2026, 2, 8, 5, 45), "America/St_Johns").hour).toBe(3);
+    expect(localParts(Date.UTC(2026, 2, 8, 5, 15), "America/St_Johns").hour).toBe(1);
+  });
+});

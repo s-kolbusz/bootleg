@@ -192,7 +192,7 @@ export class TakeoutEngine {
 
   /**
    * Titles of saved but never played videos from oEmbed, after the cards are
-   * shown. Progress is stored every 25 items; nothing here changes the cards.
+   * shown. Progress is stored at most once a minute; nothing here changes the cards.
    */
   async completeSaved(signal?: AbortSignal): Promise<void> {
     const r = this.result;
