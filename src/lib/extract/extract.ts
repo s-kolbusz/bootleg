@@ -391,7 +391,7 @@ export async function extract(ingested: IngestTakeoutResult, opts: ExtractOption
   progress("saved", 1);
   check();
 
-  // ---- searches: confirmed by a play (play or loop, not a skip) of the artist within 10 minutes
+  // ---- searches: confirmed by a play (play, loop or long form; not a skip) of the artist within 10 minutes
   progress("searches", 0);
   const recWords = groups.map((g) => ({ index: 0, artist: artistIndex.get(g.artistKey) ?? -1, words: artistWords(g.title) }));
   core.searches = matchSearches(
@@ -400,7 +400,7 @@ export async function extract(ingested: IngestTakeoutResult, opts: ExtractOption
     recWords,
     ev.t
       .map((t, k) => ({ t, artist: ev.artist[k], kind: timed.rows[k].kind }))
-      .filter((p) => p.artist >= 0 && (p.kind === "play" || p.kind === "loop"))
+      .filter((p) => p.artist >= 0 && p.kind !== "skip")
   );
   progress("searches", 1);
   check();

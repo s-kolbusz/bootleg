@@ -284,6 +284,19 @@ describe("SEB-509 pkt 4", () => {
   });
 });
 
+describe("SEB-509 pkt 4 (przegląd)", () => {
+  it("a played long form (a set) also confirms a search", async () => {
+    const evs = baseDays();
+    const at = T0 + 25 * DAY;
+    evs.push({ at: at + 60 * S, id: "kizoset0001", title: "Kizo live set", channel: "Kizo - Topic" });
+    evs.push({ at: at + 60 * S + 5400 * S, id: vid(0, 1), title: "Bez Ciebie", channel: "Zalia - Topic" });
+    const searches: RawSearch[] = [{ query: "kizo", timeRaw: cet(at), tzLabel: "CET", timeIsUtc: false }];
+    const r = await run(ingested(evs, { searches }), { knownDurations: new Map([["kizoset0001", { sec: 5400, source: "youtube" }]]) });
+    expect(r.events.kind[r.events.videoId.indexOf("kizoset0001")]).toBe("long");
+    expect(r.searches).toEqual([{ artist: artistIdx(r, "Kizo"), t: at }]);
+  });
+});
+
 describe("SEB-509 pkt 7", () => {
   it("completeSaved attributes like extract: only Topic channels count as artist channels", async () => {
     const ing = fullTakeout();
