@@ -51,14 +51,14 @@ export function Slide07TopArtistsList({
             ? roastCopy.eyebrow
             : top5.length < 5
             ? lang === "pl"
-              ? "EKIPA, KTÓRA ZDOMINOWAŁA ROK"
+              ? "EKIPA ROKU"
               : "THE ONES RUNNING YOUR QUEUE"
             : lang === "pl"
-            ? "PIĄTKA Z KLUCZAMI DO KOLEJKI"
+            ? "STAŁY SKŁAD KOLEJKI"
             : "THE FIVE RUNNING YOUR QUEUE"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastCopy ? roastCopy.headline : lang === "pl" ? `Ekipa, która zdominowała ${year}` : `Your ${year} Heavyweights`}
+          {roastCopy ? roastCopy.headline : lang === "pl" ? `Oni rządzili w ${year}` : `Your ${year} Heavyweights`}
         </h2>
       </div>
 

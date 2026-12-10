@@ -72,10 +72,10 @@ export function Slide03Microgenres({
         >
           {noGhosting
             ? lang === "pl"
-              ? "DRUGIE RANDKI · ZERO DUCHÓW"
+              ? "ZERO GHOSTINGU · NA BIS"
               : "SECOND DATES · EVERY ARTIST GOT ONE"
             : lang === "pl"
-            ? `JEDNORAZOWE ZNAJOMOŚCI · ${competitive.ghosting_pct}% NA RAZ`
+            ? `JEDNORAZOWE ZNAJOMOŚCI · ${competitive.ghosting_pct}%`
             : `ARTIST GHOSTING · ${competitive.ghosting_pct}% ONE-PLAY ONLY`}
         </span>
 
@@ -101,7 +101,7 @@ export function Slide03Microgenres({
           {tone === "roast"
             ? getMicrogenresRoastSub(data, lang)
             : lang === "pl"
-            ? "Mikrogatunki rozpoznane. Algorytm nadal składa Twoją playlistę w całość."
+            ? "Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość."
             : "The algorithm still has no clue what your actual genre is."}
         </p>
       </div>
@@ -159,7 +159,7 @@ export function Slide03Microgenres({
               className="rounded-[24px] px-7 flex items-center font-sans text-[25px] leading-[1.34] font-semibold"
             >
               {lang === "pl"
-                ? "Mapa zna tylko część wykonawców. Jeśli kogoś tu brakuje, lista rozpoznanych scen ma jeszcze pracę domową."
+                ? "Mapa rozpoznaje tylko część wykonawców. Brakuje kogoś? Nasza lista scen ma jeszcze braki."
                 : "Scenes come from a built-in list of well-known artists. Whoever is not on it lands off the map, which says more about the list than about your taste."}
             </div>
           )}

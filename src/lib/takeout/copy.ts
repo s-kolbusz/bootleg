@@ -49,20 +49,20 @@ export function buildFlags(i: FlagInputs): WrappedDataset["flags"] {
     ms && ms.raw_starts >= SKIP_FLAG_MIN_STARTS && ms.skips >= SKIP_FLAG_MIN_SKIPS && ms.skip_rate_pct >= SKIP_FLAG_MIN_RATE_PCT ? ms : null;
   const ghosted = i.onePlayArtists >= GHOST_FLAG_MIN_ARTISTS && i.ghostingPct >= GHOST_FLAG_MIN_PCT;
   const topN = Math.min(10, i.uniqueArtists);
-  const onePlayPl = `${fmtPl(i.onePlayArtists)} ${plPlural(i.onePlayArtists, "wykonawcy", "wykonawców", "wykonawców")}`;
+  const onePlayPl = `${fmtPl(i.onePlayArtists)} ${plPlural(i.onePlayArtists, "wykonawca", "wykonawców", "wykonawców")}`;
 
   // Each half of the red flag only when its number is there (no "And 0 artists?").
   let red_flag_pl: string;
   let red_flag_en: string;
   if (skipFlag) {
     red_flag_pl =
-      `Najczęściej wciskano „dalej” przy ${skipFlag.name}: ${Math.round(skipFlag.skip_rate_pct)}% prób (${skipFlag.skips}/${skipFlag.raw_starts}).` +
-      (ghosted ? ` Jedna randka dla ${onePlayPl}, potem następny.` : "");
+      `Najczęściej wciskasz „dalej” przy ${skipFlag.name}: ${Math.round(skipFlag.skip_rate_pct)}% prób (${skipFlag.skips}/${skipFlag.raw_starts}).` +
+      (ghosted ? ` ${onePlayPl} na jeden raz. Bez bisów.` : "");
     red_flag_en =
       `You skipped ${skipFlag.name} ${Math.round(skipFlag.skip_rate_pct)}% of the time (${skipFlag.skips}/${skipFlag.raw_starts}).` +
       (ghosted ? ` And ${fmtEn(i.onePlayArtists)} artists? One play, zero callbacks.` : "");
   } else if (ghosted) {
-    red_flag_pl = `Jedna randka dla ${onePlayPl} (${i.ghostingPct}% wszystkich). Bez dogrywek.`;
+    red_flag_pl = `${onePlayPl} tylko na jeden odsłuch (${i.ghostingPct}% wszystkich). Bez bisów.`;
     red_flag_en = `Played ${fmtEn(i.onePlayArtists)} artists once (${i.ghostingPct}% of all artists). Zero second dates.`;
   } else if (isTinyCircle(i.uniqueArtists, i.top10SharePct)) {
     red_flag_pl = `${i.uniqueArtists} ${plPlural(i.uniqueArtists, "wykonawca", "wykonawców", "wykonawców")} przez cały rok. Lista gości zamknięta.`;
@@ -80,10 +80,10 @@ export function buildFlags(i: FlagInputs): WrappedDataset["flags"] {
   let green_flag_pl: string;
   let green_flag_en: string;
   if (ns && ns.skips === 0) {
-    green_flag_pl = `${decPl(comp)}% utworów gra ponad 30 s bez „dalej”. Przy ${ns.name}: ani jednego skoku do następnego (${ns.valid_plays}/${ns.raw_starts}).`;
+    green_flag_pl = `${decPl(comp)}% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy ${ns.name}: ani jednego pominięcia (${ns.valid_plays}/${ns.raw_starts}).`;
     green_flag_en = `${comp}% of tracks clear 30 seconds. ${ns.name}: zero skips (${ns.valid_plays}/${ns.raw_starts}).`;
   } else if (ns) {
-    green_flag_pl = `${decPl(comp)}% utworów gra ponad 30 s bez „dalej”. Przy ${ns.name} finał wygrywa w ${decPl(ns.completion_pct)}% prób.`;
+    green_flag_pl = `${decPl(comp)}% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy ${ns.name} słuchasz do końca w ${decPl(ns.completion_pct)}% przypadków.`;
     green_flag_en = `${comp}% of tracks clear 30 seconds. ${ns.name} gets played through ${ns.completion_pct}% of the time.`;
   } else {
     green_flag_pl = `${decPl(comp)}% utworów dostaje ponad 30 s na własny występ.`;
@@ -120,29 +120,29 @@ export const SEASONS: { id: string; m: number[]; mpl: string; men: string }[] = 
 const SEASON_TITLES: Record<string, Record<SeasonIntensity, { pl: string; en: string }>> = {
   era_1: {
     peak: {
-      pl: "Pełny rozbieg · Głośno od stycznia",
+      pl: "Mocny start · Głośno od stycznia",
       en: "Winter Overdrive · Loud From Day One",
     },
-    middle: { pl: "Rozruch z przytupem · Własne tempo", en: "Winter Warm-Up · Cold Mornings" },
+    middle: { pl: "Spokojny start · Własne tempo", en: "Winter Warm-Up · Cold Mornings" },
     quiet: {
-      pl: "Powolny rozbieg · Muzyka nabiera tempa",
+      pl: "Powolny start · Muzyka nabiera tempa",
       en: "Winter Hibernation · Slow Start",
     },
   },
   era_2: {
-    peak: { pl: "Sezon na dokładkę · Pełna moc", en: "Summer Overdrive · Peak Rotation" },
+    peak: { pl: "Lato na pełnej · Bez hamulców", en: "Summer Overdrive · Peak Rotation" },
     middle: {
       pl: "Wakacyjny dryf · Własne tempo",
       en: "Summer Cruise · Steady Rotation",
     },
     quiet: {
-      pl: "Wakacyjna sjesta · Muzyka na urlopie",
+      pl: "Wakacyjny luz · Muzyka na urlopie",
       en: "Summer Siesta · Out of Office",
     },
   },
   era_3: {
     peak: {
-      pl: "Finał na pełnej · Mocne wejście na metę",
+      pl: "Mocny finał · Jesień na pełnej",
       en: "Autumn Overdrive · Strong Finish",
     },
     middle: { pl: "Finał bez napisów · Jeszcze jeden numer", en: "Autumn Night Mode · Final Lap" },

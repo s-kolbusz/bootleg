@@ -49,7 +49,7 @@ export function Slide06TopArtistHero({
             style={{ backgroundColor: theme.secondary, color: "#111216" }}
             className="inline-block px-5 py-2 rounded-full font-display font-black text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
           >
-          {lang === "pl" ? "TEST PAMIĘCI · OSTATNIA SZANSA" : "HONESTY CHECK"}
+          {lang === "pl" ? "TEST PAMIĘCI · ZGADNIJ" : "HONESTY CHECK"}
           </span>
 
           <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-4">
@@ -63,7 +63,7 @@ export function Slide06TopArtistHero({
             className="font-sans text-[25px] leading-[1.34] font-semibold mt-3"
           >
             {lang === "pl"
-              ? "Jedna z tych nazw dostała klucz zapasowy. Która?"
+              ? "Ktoś z tej trójki ma zapasowe klucze. Kto?"
               : "One of these three saw you more often than your actual friends."}
           </p>
         </div>
@@ -98,7 +98,7 @@ export function Slide06TopArtistHero({
           style={{ color: theme.textMuted }}
           className="shrink-0 text-center font-sans text-[22px] font-bold"
         >
-          {lang === "pl" ? "Wybierz wykonawcę. Kto zgarnął kolejkę?" : "Tap an artist to reveal the winner"}
+          {lang === "pl" ? "Wybierz wykonawcę. Kto był numerem jeden?" : "Tap an artist to reveal the winner"}
         </div>
       </div>
     );
@@ -117,7 +117,7 @@ export function Slide06TopArtistHero({
                 ? "Trafione. Ten lokator nie płaci czynszu."
                 : "Nailed it! You knew who owned your speaker."
               : lang === "pl"
-              ? `Pudło: ${quizPicked} nie dostało klucza do kolejki`
+              ? `Pudło — ${quizPicked} to jednak nie ten lokator`
               : `Nope (${quizPicked}) - the king was obvious`
             : lang === "pl"
             ? returning

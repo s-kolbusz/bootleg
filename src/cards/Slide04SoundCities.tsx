@@ -40,7 +40,7 @@ export function Slide04SoundCities({
       ? `${topCities[0].name_pl} w roli głównej, ${topCities[1].name_pl} gościnnie`
       : topCities.length === 1
         ? `Mapa brzmień ma faworyta: ${topCities[0].name_pl}`
-        : "Mapa brzmień ma wolne miejsca. Pinezki w drodze.";
+        : "Mapa brzmień: pinezki w drodze.";
   const headlineEn =
     topCities.length >= 2
       ? `Mostly ${topCities[0].name_en}, with detours to ${topCities[1].name_en}`
@@ -77,7 +77,7 @@ export function Slide04SoundCities({
           <div style={{ backgroundColor: theme.surface }} className="shrink-0 rounded-[28px] px-7 py-6">
             <p className="font-sans text-[27px] font-semibold leading-[1.34]">
               {lang === "pl"
-                ? "Mapa zna tylko część wykonawców. Twoje brzmienia czekają na pinezki, nie na etykietkę."
+                ? "Mapa rozpoznaje tylko część wykonawców. Twoje brzmienia czekają na swoje miejsce."
                 : "We place artists on the map with a built-in list of well-known scenes. None of your top artists are on it yet, so this year your music stays off the map."}
             </p>
           </div>
@@ -140,10 +140,10 @@ export function Slide04SoundCities({
                   ? roastCities.nightKicker
                   : quietNights
                   ? lang === "pl"
-                    ? "NOCNA ZMIANA (23:00–05:00) · GŁÓWNIE POZA SŁUŻBĄ"
+                    ? "NOCNA ZMIANA (23:00–05:00) · RACZEJ ŚPISZ"
                     : "NIGHT SHIFT (11 PM - 5 AM) · MOSTLY OFF DUTY"
                   : lang === "pl"
-                  ? "NOCNA ZMIANA (23:00–05:00) · SEN JEST DLA SŁABYCH"
+                  ? "NOCNA ZMIANA (23:00–05:00) · SEN? NIE DZIŚ"
                   : "NIGHT SHIFT (11 PM - 5 AM) · SLEEP IS OVERRATED"}
               </span>
               <span

@@ -17,11 +17,11 @@ export interface ArchetypeParams {
  * refreshed with the current copy (see refreshDatasetCopy in copy.ts). */
 export const ARCHETYPE_COPY: Record<string, Pick<ListeningPersonality, "pl" | "en">> = {
   serial_ghoster: {
-    pl: { title: "Randka bez dogrywki", tagline: "Pierwszy odsłuch dla wielu wykonawców. Druga randka? Lista gości jest krótka." },
+    pl: { title: "Klub bez bisów", tagline: "Wielu wykonawców słuchasz tylko raz. Na bis mało kto się łapie." },
     en: { title: "Serial Artist Ghoster", tagline: "You hand out first listens like flyers. Second plays? Strictly invite-only." },
   },
   after_hours_hunter: {
-    pl: { title: "Nocna sowa", tagline: "Twoje najlepsze playlisty zaczynają się wtedy, gdy rozsądni ludzie idą spać." },
+    pl: { title: "Nocny tropiciel", tagline: "Twoje najlepsze odkrycia wpadają wtedy, gdy rozsądni ludzie idą spać." },
     en: { title: "After-Hours Sound Hunter", tagline: "Your best queues start right when sensible people go to sleep." },
   },
   night_owl_overthinker: {
@@ -49,7 +49,7 @@ export const ARCHETYPE_COPY: Record<string, Pick<ListeningPersonality, "pl" | "e
     en: { title: "Nonstop Marathoner", tagline: "Your headphone battery deserves hazard pay this year." },
   },
   sunrise_commuter: {
-    pl: { title: "Budzik z beatem", tagline: "Muzyka melduje się przed kawą. Kawa może nadrobić zaległości." },
+    pl: { title: "Budzik z bitem", tagline: "Muzyka melduje się przed kawą. Kawa może nadrobić zaległości." },
     en: { title: "Sunrise Commuter", tagline: "The headphones are already clocking overtime before your first coffee." },
   },
 };
@@ -133,7 +133,7 @@ export function computeArchetype(p: ArchetypeParams): ListeningPersonality {
     en: winner.en,
     axes: [
       { id: "exploration", left_pl: "Sprawdzone hity", right_pl: "Nowe tropy", left_en: "Familiarity", right_en: "Exploration", score: explorationScore },
-      { id: "loyalty", left_pl: "Jedna randka", right_pl: "Druga randka", left_en: "Restless", right_en: "Deep Loyalty", score: loyaltyScore },
+      { id: "loyalty", left_pl: "Na jeden raz", right_pl: "Wierny skład", left_en: "Restless", right_en: "Deep Loyalty", score: loyaltyScore },
       { id: "chronotype", left_pl: "Dzienna zmiana", right_pl: "Nocna zmiana", left_en: "Daylight", right_en: "After Hours", score: nocturnalScore },
     ],
   };
