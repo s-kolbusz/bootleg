@@ -219,17 +219,17 @@ export const pl = {
     regularYtHelp: (c: number) => `Teledyski, sety DJ-skie i kanały Topic: +${n(c)} ${plural(c, "odtworzenie", "odtworzenia", "odtworzeń")}.`,
     regularYtUnavailable: "Aby zmienić to ustawienie, wgraj plik ponownie.",
     recomputing: "Przeliczanie…",
-    year: "Year", // PL-TODO
-    yearHelp: "Only years with enough plays are listed.", // PL-TODO
-    enriching: "Fetching photos and genres for this year…", // PL-TODO
-    enrichLater: "Photos and genres for this year will finish later.", // PL-TODO
-    channels: "Channels counted as music", // PL-TODO
-    channelsHelp: "We guessed that these regular YouTube channels play music. Switch off any that don't.", // PL-TODO
-    channelPlays: (c: number, year: number) => `${n(c)} ${c === 1 ? "play" : "plays"} in ${year}`, // PL-TODO
-    loading: "Loading…", // PL-TODO
-    reupload: "To change the year or the channels, upload your file again.", // PL-TODO
-    reuploadButton: "Upload file", // PL-TODO
-    changeFailed: "Couldn't apply that change. Try again.", // PL-TODO
+    year: "Rok",
+    yearHelp: "Na liście są tylko lata z wystarczającą liczbą odtworzeń.",
+    enriching: "Pobieranie zdjęć i gatunków…",
+    enrichLater: "Zdjęcia i gatunki z tego roku pojawią się później.",
+    channels: "Kanały liczone jako muzyka",
+    channelsHelp: "Wybraliśmy kanały ze zwykłego YouTube, które wyglądają na muzyczne. Wyłącz te, które nie pasują.",
+    channelPlays: (c: number, year: number) => `${n(c)} ${plural(c, "odtworzenie", "odtworzenia", "odtworzeń")} w ${year} roku`,
+    loading: "Wczytywanie…",
+    reupload: "Aby zmienić rok lub kanały, wgraj plik ponownie.",
+    reuploadButton: "Wgraj plik",
+    changeFailed: "Nie udało się wprowadzić zmiany. Spróbuj ponownie.",
     language: "Język",
     paletteNames: { "wrapped-mix": "Mix", "yt-crimson": "Karmin", "acid-lime": "Limonka", ultraviolet: "Ultrafiolet", "cobalt-night": "Kobalt", "solar-cream": "Krem" } as Record<string, string>,
   },
