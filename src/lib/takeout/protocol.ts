@@ -1,6 +1,6 @@
 import type { WrappedDataset } from "../../types/wrapped";
 import type { EnrichState } from "../enrich/client";
-import type { ParseProgress, SessionInfo } from "./engine";
+import type { Changed, Choices, ParseProgress, SessionInfo } from "./engine";
 import type { TakeoutErrorCode } from "./errors";
 
 export type WorkerCall =
@@ -11,7 +11,11 @@ export type WorkerCall =
   /** Enrichment (spec W10): states and datasets stream back with the same id until "enrich-end". */
   | { type: "enrich"; includeRegularYt: boolean; enabled: boolean }
   | { type: "resume"; includeRegularYt: boolean; enabled: boolean }
-  | { type: "show-now"; includeRegularYt: boolean };
+  | { type: "show-now"; includeRegularYt: boolean }
+  /** Years and suspect channels of the kept result (loaded from the store when needed). */
+  | { type: "choices" }
+  | { type: "set-year"; year: number; includeRegularYt: boolean }
+  | { type: "set-exclusions"; channels: string[]; includeRegularYt: boolean };
 export type WorkerRequest = WorkerCall & { id: number };
 
 export type WorkerResponse =
@@ -23,4 +27,6 @@ export type WorkerResponse =
   | { type: "enrich-end"; id: number; ran: boolean }
   | { type: "none"; id: number }
   | { type: "shown"; id: number; dataset: WrappedDataset | null }
+  | { type: "choices"; id: number; choices: Choices | null }
+  | ({ type: "changed"; id: number } & Changed)
   | { type: "error"; id: number; code: TakeoutErrorCode; message: string };
