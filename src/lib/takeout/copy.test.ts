@@ -151,6 +151,6 @@ describe("seasonIntensities", () => {
     const era = { id: "era_2", months_pl: "Maj–Sie", months_en: "May - Aug" };
     expect(seasonTitle(era, "quiet").en).not.toBe(seasonTitle(era, "peak").en);
     expect(seasonTitle(era, "quiet").pl).not.toContain("Pełna moc");
-    expect(seasonTitle(era, "peak").pl).toContain("Pełna moc");
+    expect(seasonTitle(era, "peak").pl).toContain("Bez hamulców");
   });
 });

@@ -23,13 +23,13 @@ export function getIntroRoast(data: WrappedDataset, lang: Lang): string {
   const joinedMidYear = !hasPreviousYear(data) && activeDayShare(data).since !== null;
   if (joinedMidYear && days < 250) {
     return lang === "pl"
-      ? `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką, ${avgTxt} dziennie. YouTube dopiero zbiera rachunki, a słuchawki już wyrabiają nadgodziny.`
+      ? `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką, ${avgTxt} dziennie. Późny start, a słuchawki już wyrabiają nadgodziny.`
       : `${days} ${days === 1 ? "day" : "days"} and ${avgTxt} a day since you showed up. Late to the party, loud on arrival.`;
   }
   if (lang === "pl") {
     return days >= 250
       ? `${days} dni w roku i ${avgTxt} dziennie. Słuchawki zgłosiły nadgodziny.`
-      : `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką i ${avgTxt} dziennie. Cisza przez cały rok stała pod drzwiami.`;
+      : `${days} ${plPlural(days, "dzień", "dni", "dni")} z muzyką i ${avgTxt} dziennie. Cisza nie miała tu wiele do powiedzenia.`;
   }
   return days >= 250
     ? `${days} active days at ${avgTxt} a day. Your headphones filed for overtime.`
@@ -55,16 +55,16 @@ export function getMicrogenresRoastSub(data: WrappedDataset, lang: Lang): string
   // 0% is not a punchline: say what it means (every artist came back at least once).
   if (ghost === 0) {
     return lang === "pl"
-      ? "Każdy wykonawca dostał drugą randkę. Algorytm może odwołać sesję terapeutyczną."
+      ? "Każdy wykonawca dostał drugą szansę. Algorytm może odwołać terapię."
       : "Not one artist left after a single play. Everybody got a second listen.";
   }
   if (ghost < 15) {
     return lang === "pl"
-      ? `Tylko ${ghost}% wykonawców na jedną randkę. Algorytm może odwołać sesję terapeutyczną.`
+      ? `Tylko ${ghost}% wykonawców na jeden raz. Algorytm może odwołać terapię.`
       : `Only ${ghost}% one-play artists. You know what you like and you are not taking questions.`;
   }
   if (lang === "pl") {
-    return `${ghost}% wykonawców na jedną randkę. Twój algorytm potrzebuje psychoterapii.`;
+    return `${ghost}% wykonawców na jeden raz. Twój algorytm potrzebuje terapii.`;
   }
   return `${ghost}% one-play artists. Even your algorithm gave up predicting you.`;
 }
@@ -121,7 +121,7 @@ export function getTopArtistRoastCaption(artist: ArtistRecord, lang: Lang, valid
   const share = validPlays ? (100 * artist.plays) / Math.max(1, validPlays) : 100;
   if (share < 8) {
     return lang === "pl"
-      ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours}). Numer jeden wygrał casting do Twojej kolejki.`
+      ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} (${hours}). Nawet lider nie gra solo.`
       : `${fmtNum(artist.plays, lang)} plays across ${artist.active_days} days (${hours}). On top, but the rest of the queue put up a fight.`;
   }
   if (lang === "pl") {
@@ -141,14 +141,14 @@ export function getTopArtistsRoast(
 } {
   if (lang === "pl") {
     return {
-      eyebrow: "LUDZIE, KTÓRZY ZJEDLI TWÓJ CZAS",
+      eyebrow: "ZŁODZIEJE TWOJEGO CZASU",
       headline: count >= 5 ? "Piątka z zakazem opuszczania kolejki" : `${count} ${plPlural(count, "wykonawca", "wykonawców", "wykonawców")} z kluczem do kolejki`,
       roles: [
-        "Głośnik w dzierżawie na stałe",
-        "Jazda na gapę bez końca",
-        "Nocna zmiana w słuchawkach",
-        "Zawsze poza kolejką",
-        "Na doczepkę, ale zostaje",
+        "Głośnik na wyłączność",
+        "Stały punkt programu",
+        "Nocny dyżur w słuchawkach",
+        "Wchodzi bez kolejki",
+        "Gość, który został",
       ],
     };
   }
@@ -171,7 +171,7 @@ export function getTopTracksRoastHeadline(lang: Lang, count = 5): string {
       ? `${count} ${plPlural(count, "utwór bez prawa do pauzy", "utwory bez prawa do pauzy", "utworów bez prawa do pauzy")}`
       : `${count} ${count === 1 ? "track" : "tracks"} you refused to let rest`;
   }
-  return lang === "pl" ? "Pięć numerów, które zajechały głośnik" : "Five tracks you refused to let rest";
+  return lang === "pl" ? "Rok miał te pięć refrenów" : "Five tracks you refused to let rest";
 }
 
 /** `sessionHours` = the longest session; the "no silence" joke needs a real marathon. */
@@ -185,7 +185,7 @@ export function getObsessionsRoast(
     return {
       eyebrow: "DIAGNOZA: BRAK PRZYCISKU PAUZY",
       headline: short ? `${dateStr}: sesja bez przerwy` : `${dateStr}: dzień bez ciszy (dosłownie)`,
-      marathonSub: short ? "bez ani jednej przerwy" : "Słuchawki błagały o litość, a głośność i tak szła w górę.",
+      marathonSub: short ? "bez ani jednej przerwy" : "Słuchawki prosiły o przerwę. Nie dostały jej.",
     };
   }
   return {
@@ -221,16 +221,16 @@ export function getPersonalityRoast(
   if (lang === "pl") {
     return {
       tagline: fewSkips
-      ? `Przy „${topArtist}” rzadko wciskasz „dalej”. Ten numer ma wejściówkę bez kolejki.`
+        ? `Przy „${topArtist}” rzadko wciskasz „dalej”. Pełny kredyt zaufania.`
         : `${brutal} ${plPlural(brutalN, "utwór pominięty", "utwory pominięte", "utworów pominiętych")} przed 5. sekundą, a potem powrót do „${topArtist}”. Kolejka lubi dramy.`,
       redFlag: ghostAndSkip
         ? `${onePlay} ${plPlural(onePlayN, "wykonawca na jedną randkę", "wykonawców na jedną randkę", "wykonawców na jedną randkę")}; ${brutal} ${plPlural(brutalN, "szybkie pominięcie", "szybkie pominięcia", "szybkich pominięć")} przed 5. sekundą. Casting bez dogrywek.`
         : tinyCircle
-          ? `Cały rok w kolejce: ${artistsN} ${plPlural(artistsN, "wykonawca", "wykonawców", "wykonawców")}. Nowych miejsc brak.`
+          ? `Cały rok z ${artistsN} ${plPlural(artistsN, "wykonawcą", "wykonawcami", "wykonawcami")}. Lista gości zamknięta.`
           : scattered
           ? `${fmtNum(artistsN, lang)} wykonawców, a top 10 zgarnęło tylko ${top10}%. Każdy dostaje swoją szansę, nikt nie dostaje pierścionka.`
             : `Pierwsze ${topN} miejsc zgarnęło ${top10}% odsłuchów. Nowi muszą wziąć numerek.`,
-      greenFlag: `${comp}% utworów gra ponad 30 s. „${topTrack}” ma u Ciebie stałą rezerwację.`,
+      greenFlag: `${comp}% utworów gra u Ciebie ponad 30 s. „${topTrack}” ma stałą rezerwację.`,
     };
   }
   return {

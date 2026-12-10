@@ -527,7 +527,7 @@ function BlendPoster({
               ))
             ) : (
               <span className="font-sans text-[24px] font-semibold opacity-75">
-                {lang === "pl" ? "Zero wspólnych artystów w Top 25, czyli dwa osobne światy." : "Zero overlap in Top 25: completely opposite queues."}
+                {lang === "pl" ? "Brak wspólnych artystów w Top 25. Dwa różne światy." : "Zero overlap in Top 25: completely opposite queues."}
               </span>
             )}
           </div>

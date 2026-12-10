@@ -169,7 +169,7 @@ export function computeBlendComparison(me: BlendProfile, friend: BlendProfile, l
     verdictPl = "Jedno auto, jeden kabel AUX. Kolejka utworów raczej bez negocjacji.";
     verdictEn = "Same car, zero fight over the queue. Practically the same playlist.";
   } else if (compatibilityPct >= 45) {
-    verdictPl = "Dobra muzyka na wspólną podróż, choć po 23:00 gusta się rozchodzą.";
+    verdictPl = "Na wspólną podróż będzie co puścić, choć po 23:00 gusta się rozchodzą.";
     verdictEn = "Solid road-trip overlap, though after 11 PM your queues split up fast.";
   } else {
     verdictPl = "Dwa różne muzyczne światy. Przydadzą się dwie pary słuchawek.";

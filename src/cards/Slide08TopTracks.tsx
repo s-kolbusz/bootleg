@@ -31,7 +31,7 @@ export function Slide08TopTracks({
           style={{ color: theme.accent }}
           className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase"
         >
-          {lang === "pl" ? "LICZNIK ZUŻYCIA GŁOŚNIKA" : "IF TRACKS HAD AN ODOMETER"}
+          {lang === "pl" ? "TWOJE HITY NA LICZNIKU" : "IF TRACKS HAD AN ODOMETER"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
           {tone === "roast"
