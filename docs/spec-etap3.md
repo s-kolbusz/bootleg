@@ -18,7 +18,7 @@ Dziś każdy słuchacz dostaje te same 12 kart, także wtedy, gdy jego dane na k
 **W zakresie:**
 - mechanizm wyboru;
 - warunki dla 10 obecnych kart środkowych;
-- 7 nowych typów kart;
+- 10 nowych typów kart;
 - panel kart w „Dostosuj”;
 - przeliczanie starych wyników;
 - pula tekstów;
@@ -33,7 +33,7 @@ Dziś każdy słuchacz dostaje te same 12 kart, także wtedy, gdy jego dane na k
 
 | # | Ustalenie |
 |---|---|
-| U1 | Pula na start: 10 obecnych kart środkowych z warunkami i 7 nowych typów. Wstęp i podsumowanie są stałe. Nie ma limitu 12 ani innego górnego limitu. |
+| U1 | Pula na start: 10 obecnych kart środkowych z warunkami i 10 nowych typów (7 z przeglądu Fable minus miesiąc szczytu i noc, plus 5 dodanych 12.12). Wstęp i podsumowanie są stałe. Nie ma limitu 12 ani innego górnego limitu. |
 | U2 | Karta wchodzi, gdy ma dane i ocenę ciekawości powyżej progu. |
 | U3 | Stała kolejność opowieści. Ocena decyduje tylko o tym, czy karta wchodzi, a nie o miejscu. |
 | U4 | Progi są ustawiane ręcznie na danych Sebastiana, w jednym pliku. Poprawka po SEB-510. |
@@ -55,24 +55,29 @@ Kolejność jest stała (U3). Obecne karty zachowują swój dzisiejszy porządek
 | Poz. | Id | Karta | Obecna? | Dane potrzebne do warunku |
 |---|---|---|---|---|
 | 1 | `intro` | Rok bez filtra | tak (01), stała | — |
-| 2 | `minutes` | Minuty, które się uzbierały | tak (02) | minuty w roku |
-| 3 | `peak-month` | Miesiąc szczytu | **nowa** | odsłuchy w miesiącach roku |
+| 2 | `first-track` | Pierwszy utwór roku | **nowa** | odsłuchy z pierwszych dni roku |
+| 3 | `minutes` | Minuty, które się uzbierały | tak (02) | minuty w roku |
 | 4 | `microgenres` | Mikrogatunki i nagłe zwroty | tak (03) | pokrycie odsłuchów gatunkiem |
 | 5 | `cities` | Miasta i nocne odsłuchy | tak (04) | pokrycie odsłuchów miastem |
-| 6 | `true-night` | Prawdziwa noc | **nowa** | odsłuchy 00–05 czasu lokalnego |
-| 7 | `eras` | Wiek muzyczny i epoki | tak (05) | pokrycie rokiem wydania |
-| 8 | `long-forms` | Długie formy: sety i koncerty | **nowa** | zdarzenia `long` w roku |
-| 9 | `top-artist` | Quiz i numer jeden | tak (06) | top 3 wykonawców |
-| 10 | `top-artists` | Twoja top piątka | tak (07) | top 5 wykonawców |
+| 6 | `eras` | Wiek muzyczny i epoki | tak (05) | pokrycie rokiem wydania |
+| 7 | `long-forms` | Długie formy: sety i koncerty | **nowa** | zdarzenia `long` w roku |
+| 8 | `top-artist` | Quiz i numer jeden | tak (06) | top 3 wykonawców |
+| 9 | `top-artists` | Twoja top piątka | tak (07) | top 5 wykonawców |
+| 10 | `top-guest` | Ulubiony gość | **nowa** | goście w nagraniach (`recordings.guests`) |
 | 11 | `top-tracks` | Pięć utworów na pętli | tak (08) | top 5 utworów |
-| 12 | `searched` | Szukane ręcznie | **nowa** | potwierdzone wyszukiwania w roku |
-| 13 | `obsessions` | Maratony i rekordy | tak (09) | pętle, maratony, rekord dnia |
-| 14 | `loop-of-year` | Pętla roku | **nowa** | zdarzenia `loop` w roku |
-| 15 | `comebacks` | Powroty | **nowa** | dni odsłuchów wykonawcy w całej historii |
-| 16 | `personality` | Archetyp i czerwone flagi | tak (10) | top wykonawców, przewinięcia |
-| 17 | `discoveries` | Nowe odkrycia i starzy znajomi | tak (11) | top wykonawców roku (karta ma dziś wariant pierwszego roku) |
-| 18 | `most-loyal` | Najwierniejszy wykonawca | **nowa** | historia z co najmniej 2 lat |
-| 19 | `summary` | Rok w jednej karcie | tak (12), stała | — |
+| 12 | `year-long-track` | Utwór, który przetrwał rok | **nowa** | miesiące z odsłuchem utworu w roku |
+| 13 | `searched` | Szukane ręcznie | **nowa** | potwierdzone wyszukiwania w roku |
+| 14 | `obsessions` | Maratony i rekordy | tak (09) | pętle, maratony, rekord dnia |
+| 15 | `loop-of-year` | Pętla roku | **nowa** | zdarzenia `loop` w roku |
+| 16 | `comebacks` | Powroty | **nowa** | dni odsłuchów wykonawcy |
+| 17 | `personality` | Archetyp i czerwone flagi | tak (10) | top wykonawców, przewinięcia |
+| 18 | `rise` | Awans roku | **nowa** | odsłuchy wykonawców w roku i rok wcześniej |
+| 19 | `drop` | Rozstanie roku | **nowa** | odsłuchy wykonawców w roku i rok wcześniej |
+| 20 | `discoveries` | Nowe odkrycia i starzy znajomi | tak (11) | top wykonawców roku (karta ma dziś wariant pierwszego roku) |
+| 21 | `most-loyal` | Najwierniejszy wykonawca | **nowa** | historia z co najmniej 2 lat |
+| 22 | `summary` | Rok w jednej karcie | tak (12), stała | — |
+
+Miesiąc szczytu i prawdziwa noc wypadły z puli (decyzja 12.12): karta 02 już nazywa miesiąc szczytu i ma wykres miesięcy, a karta 04 ma wykres 24 godzin i liczbę nocnych odsłuchów. Pięć kart dodanych 12.12 po tej decyzji: `first-track`, `top-guest`, `year-long-track`, `rise`, `drop`.
 
 **Karty rdzenia:** `minutes`, `top-artist`, `top-artists` i `top-tracks` mają ocenę równą progowi zawsze, gdy mają dane. Bez nich wynik nie jest podsumowaniem roku. Słuchacz może je wyłączyć ręcznie (U12).
 
@@ -118,8 +123,11 @@ Poniższe wartości są wyjściowe. Wykonawca zadania 1 sprawdza je na danych Se
 
 | Karta | `hasData` | `interest = 1` przy |
 |---|---|---|
-| `peak-month` | co najmniej 6 miesięcy z odsłuchami w roku | najlepszy miesiąc ≥ 2× mediana miesięcy |
-| `true-night` | co najmniej 200 odsłuchów w roku | odsłuchy od 00:00 do 04:59 czasu lokalnego ≥ 8% |
+| `first-track` | eksport ma odsłuch w pierwszych 3 dniach roku | utwór zagrany w roku jeszcze co najmniej 5 razy albo jego wykonawca w top 20 roku |
+| `top-guest` | co najmniej 10 odsłuchów nagrań z gościem | gość z ≥ 20 odsłuchami jako gość (liczą się tylko nagrania, w których nie jest głównym wykonawcą) |
+| `year-long-track` | co najmniej 6 miesięcy z odsłuchami w roku | utwór (`songKey`, suma wersji) z odsłuchem w ≥ 8 miesiącach roku; remis rozstrzyga liczba odsłuchów |
+| `rise` | poprzedni rok w danych; wykonawca z ≥ 20 odsłuchami rok wcześniej (mniej = odkrycie, karta 11) | wzrost o ≥ 200 odsłuchów i co najmniej 2× |
+| `drop` | poprzedni rok w danych; wykonawca z ≥ 50 odsłuchami rok wcześniej | spadek o ≥ 70% i o ≥ 40 odsłuchów |
 | `long-forms` | co najmniej 3 zdarzenia `long` w roku | 10 zdarzeń `long` |
 | `searched` | co najmniej 5 potwierdzonych wyszukiwań w roku | 20 wyszukiwań zakończonych odsłuchem |
 | `loop-of-year` | co najmniej jedno zdarzenie z `loopCount ≥ 2` (utwór zagrany 3× z rzędu) | utwór z łącznie ≥ 5 dodatkowymi powtórzeniami (`loopCount`) w roku |
@@ -131,7 +139,17 @@ Poniższe wartości są wyjściowe. Wykonawca zadania 1 sprawdza je na danych Se
 | `eras` | `dated_tracks_count ≥ 5` | wykonawca zadania proponuje próg na udziale datowanych odsłuchów |
 | `obsessions`, `personality`, `discoveries` | to, czego karta potrzebuje, żeby nie mieć pustych bloków; wykonawca spisuje z kodu karty | wykonawca proponuje próg i uzasadnia go w raporcie |
 
-Ponad progiem `interest` rośnie liniowo z siłą zjawiska (np. 16% nocy daje 2,0). Liczy się to tylko przy dobieraniu do minimum 5 i w doborze tekstów.
+Ponad progiem `interest` rośnie liniowo z siłą zjawiska (np. wzrost 4× przy progu 2× daje 2,0). Liczy się to tylko przy dobieraniu do minimum 5 i w doborze tekstów.
+
+**Wyniki kontrolne na eksporcie Sebastiana z 4.12, rok 2026** (liczone skryptem 12.12; wykonawca zadania potwierdza je po wdrożeniu):
+
+| Karta | Wynik |
+|---|---|
+| `rise` | Malik Montana, 130 → 772 |
+| `drop` | D.REAL, 80 → 10 (PRO8L3M 254 → 176 nie przechodzi progu) |
+| `year-long-track` | „Wendy Darling”, Pezet, 11 z 12 miesięcy |
+| `first-track` | „What You Saying”, Lil Uzi Vert, 1.01 o 3:07 |
+| `top-guest` | Gibbs, 50 odsłuchów |
 
 Karta gatunkowa przy słabym pokryciu przegrywa z kartą liczbową. Ta zasada pochodzi z przeglądu Fable i daje ją próg pokrycia.
 
@@ -193,13 +211,17 @@ Każde scalenie, zastąpienie albo usunięcie karty albo jej części wymaga w s
 
 | Nowa karta | Co już pokazują obecne karty | Czym nowa karta ma się różnić |
 |---|---|---|
-| `peak-month` | **02: wykres słupkowy miesięcy i nazwany miesiąc szczytu**; 09: rekord dnia | **pokrywa się prawie w całości**, patrz rozdział 12, pkt 1 |
-| `true-night` | **04: wykres 24 godzin, liczba nocnych odsłuchów (23:00–04:59), godzina szczytu, nocni liderzy** | **pokrywa się w dużej części**, patrz rozdział 12, pkt 1 |
 | `loop-of-year` | 09: najdłuższa pętla jednego dnia (`longest_loop`), wykryte pętle (`detected_loops`) | utwór z największą sumą pętli w całym roku, a nie rekord jednego dnia. Gdy to ten sam utwór co `longest_loop`, karta mówi o liczbie dni z pętlą |
 | `long-forms` | 09: najdłuższe sesje (`longest_sessions`); 02: minuty z ograniczeniem długich form | konkretne sety i koncerty (tytuł, kanał, długość), a nie sesje słuchania |
 | `most-loyal` | 11: „Zero rozwodu” (wolumen w roku); 07 i 06: lata obecności wykonawców z top | cała historia, miesiące z odsłuchami (U5). Liczby lat z kart 06/07 nie są powtarzane jako główna treść |
 | `comebacks` | 11: starzy znajomi i najregularniejsi (`most_consistent`) | powroty po przerwie w tym roku (przerwa i data powrotu), a nie staż ani regularność |
 | `searched` | 11: odkrycia roku | wykonawcy i utwory, po które słuchacz sam sięgnął, a nie nowi w historii |
+
+| `first-track` | brak | — |
+| `top-guest` | brak (karty 06/07 liczą głównych wykonawców) | — |
+| `year-long-track` | 08: top 5 utworów; 05: utwór każdego sezonu | obecność w miesiącach, a nie liczba odsłuchów ani sezon. Gdy to jedynka z karty 08, karta i tak się pokazuje, a tekst do tego nawiązuje |
+| `rise` | 11: odkrycia (wykonawcy nowi w historii); 01 i 12: zmiana łącznych godzin rok do roku | wykonawca znany już rok wcześniej, wzrost jednego wykonawcy, a nie całości |
+| `drop` | brak | — |
 
 „Ta sama jedynka co karta 11” (U5) znaczy: jedynka `most-loyal` = pierwszy wykonawca z `veteran_artists`.
 
@@ -237,8 +259,8 @@ Claude nie pisze polskich tekstów.
 | # | Zadanie | Zrobione, gdy |
 |---|---|---|
 | 1 | Mechanizm: pula, `hasData`/`interest`/`reason` dla 10 obecnych kart, progi, kolejność, minimum 5, `card_pool` i `card_overrides`, wszystkie miejsca z listy w rozdziale 4, sekcja „Karty” w panelu, stare wyniki | testy mechanizmu przechodzą; raport, które karty przechodzą na danych Sebastiana i na fikcjach syntetycznych; zrzuty panelu zaakceptowane |
-| 2 | Karty `most-loyal`, `loop-of-year`, `comebacks` (i `true-night`, jeśli zostaje), z danymi, warunkami, tytułem PL/EN i tekstem zapasowym w obu tonach | wygląd zaakceptowany; Taco jedynką `most-loyal`; SEB-508 i SEB-511 zamknięte |
-| 3 | Karty `long-forms`, `searched` (i `peak-month`, jeśli zostaje) | wygląd zaakceptowany |
+| 2 | Karty `most-loyal`, `loop-of-year`, `comebacks`, `rise`, `drop`, z danymi, warunkami, tytułem PL/EN i tekstem zapasowym w obu tonach | wygląd zaakceptowany; Taco jedynką `most-loyal`; SEB-508 i SEB-511 zamknięte |
+| 3 | Karty `long-forms`, `searched`, `first-track`, `top-guest`, `year-long-track`, z tym samym zakresem co zadanie 2 | wygląd zaakceptowany |
 | 4 | Pula tekstów, wybór wariantów, usunięcie „12 kart” z: `src/config/brand.ts`, hasła i komunikatu „za mało muzyki na 12 kart” w `pl.ts`/`en.ts`, README (także linia o galerii) | pierwsza pula zaakceptowana i wdrożona |
 
 Każde zadanie idzie jednym wykonawcą i jednym świeżym recenzentem, z najwyżej jedną pętlą poprawek.
@@ -247,7 +269,6 @@ Każde zadanie idzie jednym wykonawcą i jednym świeżym recenzentem, z najwyż
 
 ## 12. Do decyzji Sebastiana przy akceptacji tej spec
 
-1. **`peak-month` i `true-night` dublują karty 2 i 4.** Karta 2 już nazywa miesiąc szczytu i ma wykres miesięcy, a karta 4 ma wykres 24 godzin i liczbę nocnych odsłuchów. *Rekomendacja:* obie wypadają z puli na start. Pula ma wtedy 5 nowych typów. Zgodnie z zasadą z rozdziału 9 niczego nie tracimy, bo te informacje już są na kartach 2 i 4. Alternatywa: zostają z węższą treścią (np. noc = tylko „najnocniejszy miesiąc” i utwór nocy), co ryzykuje powtórkę.
-2. **Karty rdzenia (rozdział 3).** Minuty, numer jeden, top piątka i utwory przechodzą zawsze, gdy mają dane. *Rekomendacja: tak.* Bez nich wynik nie jest podsumowaniem roku.
-3. **Pula angielska.** Aplikacja ma wersję EN. *Rekomendacja:* ta sama pula w EN, pisana przez ChatGPT od zera po angielsku, nie tłumaczona, oceniana tym samym trybem. Jeśli EN ma poczekać, karty EN dostają tylko teksty zapasowe.
-4. **Tony.** Są dwa tony, `classic` i `roast`. *Rekomendacja:* każdy wariant ma zaznaczony ton, a jeden tekst może pasować do obu. Pula nie podwaja się automatycznie.
+1. **Karty rdzenia (rozdział 3).** Minuty, numer jeden, top piątka i utwory przechodzą zawsze, gdy mają dane. *Rekomendacja: tak.* Bez nich wynik nie jest podsumowaniem roku.
+2. **Pula angielska.** Aplikacja ma wersję EN. *Rekomendacja:* ta sama pula w EN, pisana przez ChatGPT od zera po angielsku, nie tłumaczona, oceniana tym samym trybem. Jeśli EN ma poczekać, karty EN dostają tylko teksty zapasowe.
+3. **Tony.** Są dwa tony, `classic` i `roast`. *Rekomendacja:* każdy wariant ma zaznaczony ton, a jeden tekst może pasować do obu. Pula nie podwaja się automatycznie.
