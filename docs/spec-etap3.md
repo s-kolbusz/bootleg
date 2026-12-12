@@ -1,6 +1,6 @@
 # Specyfikacja: etap 3, pula kart dobierana do słuchacza, wersja 1
 
-Stan: **szkic do akceptacji Sebastiana**. Linear: SEB-507, z nim SEB-508, SEB-511 i SEB-519 cz. 2.
+Stan: **zaakceptowana przez Sebastiana 12.12.2026** (z rekomendacjami z rozdziału 12). Linear: SEB-507, z nim SEB-508, SEB-511 i SEB-519 cz. 2.
 
 Źródła ustaleń:
 - grillowanie 12.12.2026 (rozdział 2);
