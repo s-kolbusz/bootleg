@@ -4,6 +4,7 @@ import { PanelHeader } from "../components/shell/PanelHeader";
 import { Segmented } from "../components/shell/Segmented";
 import { SwitchRow } from "../components/shell/Switch";
 import type { Dict } from "../i18n";
+import type { PoolEntry } from "../lib/cards/pool";
 import type { Choices, EnrichState } from "../lib/takeoutClient";
 import { COLORWAY_OPTIONS } from "../theme/colorways";
 import type { ColorwayId, Lang, Tone } from "../types/wrapped";
@@ -45,6 +46,17 @@ interface Props {
   };
   /** null = hide (demo) */
   edits: EditsProp | null;
+  /** Customize → Cards: every middle card in story order. */
+  cards: CardsProp;
+}
+
+export interface CardsProp {
+  pool: PoolEntry[];
+  /** Cards the pool picks on its own (threshold plus top-up to the minimum). */
+  auto: Set<string>;
+  /** The cards being shown now, intro and summary included. */
+  shown: string[];
+  onToggle: (id: string, on: boolean) => void;
 }
 
 function Label({ children, htmlFor }: { children: string; htmlFor?: string }) {
@@ -170,6 +182,8 @@ export function CustomizePanel(p: Props) {
 
         {p.edits && <EditSections t={t} e={p.edits} />}
 
+        <CardsSection t={t} c={p.cards} />
+
         <div>
           <Label>{t.customize.language}</Label>
           <Segmented
@@ -254,5 +268,44 @@ function EditSections({ t, e }: { t: Dict; e: EditsProp }) {
         </div>
       )}
     </>
+  );
+}
+
+function CardsSection({ t, c }: { t: Dict; c: CardsProp }) {
+  const reasonOf = (key: string | null) => (key ? t.customize.cardReasons[key] ?? "" : "");
+  return (
+    <div>
+      <Label>{t.customize.cards}</Label>
+      <p className="text-[13px] leading-snug text-muted mb-2 text-pretty">{t.customize.cardsHelp}</p>
+      <div className="flex flex-col gap-1" role="group" aria-label={t.customize.cards}>
+        {c.pool.map((e) => {
+          const title = t.slideTitles[e.id] ?? e.id;
+          if (!e.hasData) {
+            // no data this year: greyed out, no switch (an include saved for other years stays)
+            return (
+              <div key={e.id} className="min-h-[44px] flex flex-col justify-center opacity-50">
+                <span className="block font-display font-bold text-[15px] text-ink">{title}</span>
+                <span className="block text-[13px] leading-snug text-muted mt-0.5">
+                  {t.customize.cardNoData}
+                  {reasonOf(e.reason) ? ` · ${reasonOf(e.reason)}` : ""}
+                </span>
+              </div>
+            );
+          }
+          const auto = c.auto.has(e.id);
+          // below the threshold: the reason; picked only to reach the minimum: say so
+          const help = !auto ? reasonOf(e.reason) : e.interest < 1 ? t.customize.cardTopUp : undefined;
+          return (
+            <SwitchRow
+              key={e.id}
+              checked={c.shown.includes(e.id)}
+              onChange={(on) => c.onToggle(e.id, on)}
+              label={title}
+              help={help || undefined}
+            />
+          );
+        })}
+      </div>
+    </div>
   );
 }

@@ -29,20 +29,21 @@ export const pl = {
     done: "Gotowe",
     copied: "Skopiowano",
   },
-  slideTitles: [
-    "Rok bez filtra",
-    "Minuty, które się uzbierały",
-    "Mikrogatunki i nagłe zwroty",
-    "Miasta i nocne odsłuchy",
-    "Wiek muzyczny i muzyczne epoki",
-    "Quiz i numer jeden",
-    "Twoja top piątka",
-    "Pięć utworów na pętli",
-    "Maratony i rekordy",
-    "Archetyp i czerwone flagi",
-    "Nowe odkrycia i starzy znajomi",
-    "Rok w jednej karcie",
-  ],
+  /** Card titles by card id (src/lib/cards/pool.ts STORY_ORDER). */
+  slideTitles: {
+    "intro": "Rok bez filtra",
+    "minutes": "Minuty, które się uzbierały",
+    "microgenres": "Mikrogatunki i nagłe zwroty",
+    "cities": "Miasta i nocne odsłuchy",
+    "eras": "Wiek muzyczny i muzyczne epoki",
+    "top-artist": "Quiz i numer jeden",
+    "top-artists": "Twoja top piątka",
+    "top-tracks": "Pięć utworów na pętli",
+    "obsessions": "Maratony i rekordy",
+    "personality": "Archetyp i czerwone flagi",
+    "discoveries": "Nowe odkrycia i starzy znajomi",
+    "summary": "Rok w jednej karcie",
+  } as Record<string, string>,
   landing: {
     titleA: "Spotify ma Wrapped.",
     titleB: "YouTube Music ma… no właśnie.",
@@ -230,6 +231,30 @@ export const pl = {
     reupload: "Aby zmienić rok lub kanały, wgraj plik ponownie.",
     reuploadButton: "Wgraj plik",
     changeFailed: "Nie udało się wprowadzić zmiany. Spróbuj ponownie.",
+    cards: "Cards", // PL-TODO
+    cardsHelp: "Cards without enough data this year are skipped. Switch any card on or off.", // PL-TODO
+    cardNoData: "No data this year", // PL-TODO
+    cardTopUp: "Added so you get at least 5 cards", // PL-TODO
+    /** Why a card is skipped or greyed out, by reason key from src/lib/cards/pool.ts. */
+    cardReasons: {
+      "minutes.none": "No listening time this year", // PL-TODO
+      "microgenres.none": "No genre data", // PL-TODO
+      "microgenres.low": "Not enough genre data", // PL-TODO
+      "cities.none": "No city data", // PL-TODO
+      "cities.low": "Not enough city data", // PL-TODO
+      "eras.none": "Music in fewer than two seasons", // PL-TODO
+      "eras.low": "Too few release years", // PL-TODO
+      "top-artist.none": "Not enough artists", // PL-TODO
+      "top-artists.none": "Not enough artists", // PL-TODO
+      "top-tracks.none": "Not enough tracks", // PL-TODO
+      "obsessions.none": "No listening sessions", // PL-TODO
+      "obsessions.low": "No long listening sessions", // PL-TODO
+      "personality.none": "No archetype data", // PL-TODO
+      "personality.low": "Too few plays for an archetype", // PL-TODO
+      "discoveries.none": "No new artists this year", // PL-TODO
+      "discoveries.low": "Few new artists this year", // PL-TODO
+      "discoveries.firstYear": "First year on record, so every artist is new", // PL-TODO
+    } as Record<string, string>,
     language: "Język",
     paletteNames: { "wrapped-mix": "Mix", "yt-crimson": "Karmin", "acid-lime": "Limonka", ultraviolet: "Ultrafiolet", "cobalt-night": "Kobalt", "solar-cream": "Krem" } as Record<string, string>,
   },
@@ -251,7 +276,7 @@ export const pl = {
     preparing: "Przygotowywanie obrazu…",
     preview: (i: number) => `Podgląd karty ${i}`,
     pickCards: "Wybierz karty",
-    selected: (c: number) => `Wybrane: ${n(c)} z 12`,
+    selected: (c: number, total: number) => `Wybrane: ${n(c)} z ${n(total)}`,
     shareSelected: (c: number) => `Udostępnij wybrane (${c})`,
     downloadSelected: (c: number) => `Pobierz wybrane (${c})`,
     downloadAll: "Pobierz wszystkie (ZIP)",

@@ -38,6 +38,8 @@ interface Props {
   lang: Lang;
   initialName?: string;
   initialBlendParam: string | null;
+  /** How many cards the listener's story has: the poster's counter reads "N / N", as the last card. */
+  cardCount: number;
   onStatusMessage: (msg: string) => void;
 }
 
@@ -49,7 +51,7 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() || "")
     .join("") || "?";
 
-export function CompareView({ open, onClose, data, theme, lang, initialName, initialBlendParam, onStatusMessage }: Props) {
+export function CompareView({ open, onClose, data, theme, lang, initialName, initialBlendParam, cardCount, onStatusMessage }: Props) {
   const t = dict(lang);
   const exportCardRef = useRef<HTMLDivElement | null>(null);
   const [myName, setMyName] = useState(initialName?.trim() || t.compare.defaultName);
@@ -340,7 +342,7 @@ export function CompareView({ open, onClose, data, theme, lang, initialName, ini
       >
         <div ref={exportCardRef} style={{ width: 1080, height: 1920 }}>
           {comparison && friendProfile && (
-            <BlendPoster theme={theme} lang={lang} me={myProfile} friend={friendProfile} cmp={comparison} />
+            <BlendPoster theme={theme} lang={lang} me={myProfile} friend={friendProfile} cmp={comparison} cardCount={cardCount} />
           )}
         </div>
       </div>
@@ -460,15 +462,17 @@ function BlendPoster({
   me: myProfile,
   friend: friendProfile,
   cmp: comparison,
+  cardCount,
 }: {
   theme: PosterPalette;
   lang: Lang;
   me: BlendProfile;
   friend: BlendProfile;
   cmp: BlendComparison;
+  cardCount: number;
 }) {
   return (
-    <StoryCanvas theme={theme} lang={lang} slideIndex={11} totalSlides={12} year={myProfile.year}>
+    <StoryCanvas theme={theme} lang={lang} slideIndex={cardCount - 1} totalSlides={cardCount} year={myProfile.year}>
       <div className="flex flex-col h-full gap-5">
         <div className="shrink-0">
           <span

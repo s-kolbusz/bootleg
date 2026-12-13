@@ -7,7 +7,7 @@ import { CardFrame } from "../components/shell/CardFrame";
 import { Wordmark } from "../components/shell/Wordmark";
 import { BRAND } from "../config/brand";
 import { dict } from "../i18n";
-import { SLIDE_TITLES } from "../lib/i18n";
+import { autoChosen, evaluatePool, selectCards, setCardOn, type CardOverrides } from "../lib/cards/pool";
 import type { ShellSettings } from "../lib/persist";
 import { fadeUp, slideIn } from "../lib/motion";
 import { resolveSlidePalette } from "../theme/colorways";
@@ -21,9 +21,7 @@ import { useCardRenderer } from "./useCardRenderer";
 const StatsView = lazy(() => import("../components/StatsView").then((m) => ({ default: m.StatsView })));
 const CompareView = lazy(() => import("../components/CompareView").then((m) => ({ default: m.CompareView })));
 
-const TOTAL = 12;
 const SLIDE_MS = 8500;
-const SLIDE_IDS = SLIDE_TITLES.map((s) => s.id);
 /** The card swap keeps its own timing: the card area is not part of the shell's motion system. */
 const CARD_SWAP = { duration: 0.24, ease: [0.23, 1, 0.32, 1] } as const;
 const panelUp = slideIn("y", 40);
@@ -32,6 +30,9 @@ const panelSide = slideIn("x", 24);
 export interface PlayerProps {
   dataset: WrappedDataset;
   isDemo: boolean;
+  /** Cards switched on or off by hand (Customize → Cards). */
+  cardOverrides: CardOverrides;
+  onCardOverrides: (o: CardOverrides) => void;
   settings: ShellSettings;
   onSettings: (patch: Partial<ShellSettings>) => void;
   regularYt: { plays: number; available: boolean; busy: boolean; onChange: (v: boolean) => void } | null;
@@ -68,6 +69,23 @@ export default function Player(props: PlayerProps) {
   const roomyNav = useMedia("(min-width: 1200px)");
 
   const [idx, setIdx] = useState(0);
+
+  // The cards for this listener: evaluated from the dataset, then the listener's own changes.
+  const pool = useMemo(() => evaluatePool(data), [data]);
+  const cardKey = selectCards(pool, props.cardOverrides).join(",");
+  const cards = useMemo(() => cardKey.split(","), [cardKey]);
+  const TOTAL = cards.length;
+  const totalRef = useRef(TOTAL);
+  totalRef.current = TOTAL;
+  // A rebuilt dataset (year, channels, enrichment) can change the list: stay on the same card if it is still there.
+  const [prevCards, setPrevCards] = useState(cards);
+  if (prevCards !== cards) {
+    setPrevCards(cards);
+    const at = cards.indexOf(prevCards[idx]);
+    setIdx(at >= 0 ? at : Math.min(idx, cards.length - 1));
+  }
+  const cardId = cards[Math.min(idx, cards.length - 1)];
+  const titleOf = (id: string) => t.slideTitles[id] ?? id;
   const [dir, setDir] = useState<1 | -1>(1);
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -101,7 +119,7 @@ export default function Player(props: PlayerProps) {
 
   const theme = resolveSlidePalette(colorwayId, idx);
   const filePrefix = `${BRAND.name.toLowerCase()}-${data.meta.year}`;
-  const renderer = useCardRenderer({ data, colorwayId, lang, tone, filePrefix, slideIds: SLIDE_IDS });
+  const renderer = useCardRenderer({ data, colorwayId, lang, tone, filePrefix, cardIds: cards });
 
   // Fit the 1080×1920 card into the stage box.
   useEffect(() => {
@@ -126,13 +144,13 @@ export default function Player(props: PlayerProps) {
   const idxRef = useRef(idx);
   idxRef.current = idx;
   const go = useCallback((target: number) => {
-    if (target < 0 || target >= TOTAL) return;
+    if (target < 0 || target >= totalRef.current) return;
     setDir(target >= idxRef.current ? 1 : -1);
     setProgress(0);
     setIdx(target);
   }, []);
   const next = useCallback(() => {
-    if (idxRef.current + 1 < TOTAL) go(idxRef.current + 1);
+    if (idxRef.current + 1 < totalRef.current) go(idxRef.current + 1);
   }, [go]);
   const prev = useCallback(() => {
     if (idxRef.current > 0) go(idxRef.current - 1);
@@ -148,7 +166,7 @@ export default function Player(props: PlayerProps) {
     modalOpen ||
     customizeOpen ||
     // the quiz only blocks auto-advance when it is actually shown (needs three artists)
-    (idx === 5 && quizPicked === null && data.quiz_top_artist.length === 3) ||
+    (cardId === "top-artist" && quizPicked === null && data.quiz_top_artist.length === 3) ||
     (idx === TOTAL - 1 && progress >= 1);
 
   useEffect(() => {
@@ -159,7 +177,7 @@ export default function Player(props: PlayerProps) {
   }, [stopped]);
 
   useEffect(() => {
-    if (progress >= 1 && idxRef.current < TOTAL - 1) next();
+    if (progress >= 1 && idxRef.current < totalRef.current - 1) next();
   }, [progress, next]);
 
   // Pre-render the current card for sharing, once the card has settled.
@@ -172,7 +190,7 @@ export default function Player(props: PlayerProps) {
       else go();
     }, 900);
     return () => window.clearTimeout(h);
-  }, [idx, settings.exportFormat, renderer.render, hidden]);
+  }, [idx, cardKey, settings.exportFormat, renderer.render, hidden]);
 
   // Keyboard
   useEffect(() => {
@@ -199,8 +217,8 @@ export default function Player(props: PlayerProps) {
   }, [next, prev, customizeOpen]);
 
   const slide = useMemo(
-    () => renderSlideContent(idx, data, theme, lang, { isExport: false, quizPicked, onPickQuiz: setQuizPicked, tone }),
-    [idx, data, theme, lang, quizPicked, tone]
+    () => renderSlideContent(cardId, idx, data, theme, lang, { isExport: false, quizPicked, onPickQuiz: setQuizPicked, tone }),
+    [cardId, idx, data, theme, lang, quizPicked, tone]
   );
 
   // Tap zones (30/70), hold to pause, swipe.
@@ -233,6 +251,16 @@ export default function Player(props: PlayerProps) {
     }
   };
 
+  /** Customize → Cards: after any change the story starts again from the first card. */
+  const toggleCard = (id: string, on: boolean) => {
+    const autoOn = autoChosen(pool).has(id);
+    setDir(-1);
+    setProgress(0);
+    setIdx(0);
+    setQuizPicked(null);
+    props.onCardOverrides(setCardOn(props.cardOverrides, id, on, autoOn));
+  };
+
   const closeCustomize = () => {
     setCustomizeOpen(false);
     requestAnimationFrame(() => customizeBtnRef.current?.focus());
@@ -244,13 +272,14 @@ export default function Player(props: PlayerProps) {
   const progressBar = (
     <div className="flex items-center gap-2" style={{ width: Math.max(cardW, 240) }}>
       <div
-        className="flex-1 grid grid-cols-12 gap-1"
+        className="flex-1 grid gap-1"
+        style={{ gridTemplateColumns: `repeat(${TOTAL}, minmax(0, 1fr))` }}
         role="progressbar"
         aria-label={t.player.progress}
         aria-valuemin={1}
         aria-valuemax={TOTAL}
         aria-valuenow={idx + 1}
-        aria-valuetext={t.player.cardOf(idx + 1, TOTAL, t.slideTitles[idx])}
+        aria-valuetext={t.player.cardOf(idx + 1, TOTAL, titleOf(cardId))}
       >
         {Array.from({ length: TOTAL }, (_, i) => (
           <div key={i} className="h-[3px] rounded-full bg-white/15 overflow-hidden">
@@ -290,7 +319,7 @@ export default function Player(props: PlayerProps) {
     >
       <CardFrame scale={scale} radius={wide ? 22 : 16} className="shadow-[0_20px_50px_rgba(0,0,0,0.45),0_0_0_1px_rgba(255,255,255,0.06)]">
         <ErrorBoundary
-          resetKey={`${idx}-${colorwayId}-${lang}-${tone}`}
+          resetKey={`${idx}-${cardId}-${colorwayId}-${lang}-${tone}`}
           fallback={(reset) => (
             <div className="w-[1080px] h-[1920px] bg-raised flex flex-col items-center justify-center gap-10 p-24 text-center">
               <p className="font-display font-bold text-[64px] leading-tight">{t.boundary.title}</p>
@@ -308,7 +337,7 @@ export default function Player(props: PlayerProps) {
         >
           <AnimatePresence mode="popLayout" initial={false} custom={dir}>
             <motion.div
-              key={`${idx}-${colorwayId}-${lang}`}
+              key={`${idx}-${cardId}-${colorwayId}-${lang}`}
               custom={dir}
               variants={{
                 enter: (d: number) => ({ opacity: 0, x: d * 40 }),
@@ -412,6 +441,7 @@ export default function Player(props: PlayerProps) {
       lang={lang}
       onLang={(v) => onSettings({ lang: v })}
       regularYt={isDemo || !props.regularYt ? null : { ...props.regularYt, on: settings.includeRegularYt }}
+      cards={{ pool, auto: autoChosen(pool), shown: cards, onToggle: toggleCard }}
       edits={isDemo || !props.edits ? null : { ...props.edits, regularYtOn: settings.includeRegularYt }}
     />
   );
@@ -467,17 +497,18 @@ export default function Player(props: PlayerProps) {
             <div ref={setStageEl} className="absolute inset-0" aria-hidden="true" />
             <div className="relative" aria-live="off">
               <p className="sr-only" aria-live="polite">
-                {t.player.cardOf(idx + 1, TOTAL, t.slideTitles[idx])}
+                {t.player.cardOf(idx + 1, TOTAL, titleOf(cardId))}
               </p>
               {card}
               {/* Desktop: number stack, sits just left of the card */}
               {wide && roomyNav && !customizeOpen && (
                 <nav aria-label={t.player.cards} className="absolute right-full top-1/2 -translate-y-1/2 mr-[104px] w-[220px] flex">
                   <ol className="flex flex-col gap-0.5">
-                    {t.slideTitles.map((title, i) => {
+                    {cards.map((id, i) => {
                       const on = i === idx;
+                      const title = titleOf(id);
                       return (
-                        <li key={i}>
+                        <li key={id}>
                           <button
                             type="button"
                             onClick={() => go(i)}
@@ -586,7 +617,7 @@ export default function Player(props: PlayerProps) {
         render={renderer.render}
         peek={renderer.peek}
         version={renderer.version}
-        slideIds={SLIDE_IDS}
+        cards={cards.map((id) => ({ id, title: titleOf(id) }))}
         filePrefix={filePrefix}
         lang={lang}
         onToast={onToast}
@@ -617,6 +648,7 @@ export default function Player(props: PlayerProps) {
             data={data}
             theme={theme}
             lang={lang}
+            cardCount={TOTAL}
             initialName={settings.userName}
             initialBlendParam={props.blendCode}
             onStatusMessage={onToast}
