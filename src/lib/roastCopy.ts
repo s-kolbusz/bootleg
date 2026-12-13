@@ -347,16 +347,16 @@ export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headl
 }
 
 /*
- * New cards, batch 2 (SEB-524): the fallback "roast" lines. The Polish lines
- * are English placeholders (PL-TODO) until ChatGPT writes them.
+ * New cards, batch 2 (SEB-524): the fallback "roast" lines. Polish lines by
+ * ChatGPT, rated by agy.
  */
 
 /** `replayed`: the track was played again later in the year. */
 export function getFirstTrackRoast(lang: Lang, title: string, replayed: boolean): { eyebrow: string; headline: string } {
   if (lang === "pl") {
     return {
-      eyebrow: "NEW YEAR, SAME YOU", // PL-TODO
-      headline: replayed ? `Resolution no. 1: ${title}` : `Played once, then ghosted: ${title}`, // PL-TODO
+      eyebrow: "NOWY ROK, STARE NAWYKI",
+      headline: replayed ? `Postanowienie nr 1: ${title}` : `Raz i koniec: ${title}`,
     };
   }
   return {
@@ -369,9 +369,9 @@ export function getFirstTrackRoast(lang: Lang, title: string, replayed: boolean)
 export function getLongFormsRoast(lang: Lang): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
-      eyebrow: "ATTENTION SPAN: SUSPICIOUSLY LONG", // PL-TODO
-      headline: "You sat through the whole set. Again.", // PL-TODO
-      kickers: ["Front row from the couch", "No skipping to the drop", "An hour? Sure, why not", "The long way round"], // PL-TODO
+      eyebrow: "SKUPIENIE PODEJRZANIE DŁUGIE",
+      headline: "Set do końca. I jeszcze raz.",
+      kickers: ["Kanapa, pierwszy rząd", "Bez skoku do refrenu", "Godzina? Czemu nie", "Dłuższą drogą"],
     };
   }
   return {
@@ -385,9 +385,9 @@ export function getLongFormsRoast(lang: Lang): { eyebrow: string; headline: stri
 export function getTopGuestRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
-      eyebrow: "PLUS ONE OF THE YEAR", // PL-TODO
-      headline: `Never hosts, always shows up: ${name}`, // PL-TODO
-      kickers: ["Also on the guest list", "Plus one, again"], // PL-TODO
+      eyebrow: "GOŚĆ ROKU NA DOCZEPKĘ",
+      headline: `${name}: zawsze wpadnie, nigdy nie gospodarzy`,
+      kickers: ["Też na liście gości", "Znów z osobą towarzyszącą"],
     };
   }
   return {
@@ -401,9 +401,9 @@ export function getTopGuestRoast(lang: Lang, name: string): { eyebrow: string; h
 export function getYearLongTrackRoast(lang: Lang, title: string, sameAsCard08: boolean): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
-      eyebrow: "LEASE RENEWED EVERY MONTH", // PL-TODO
-      headline: sameAsCard08 ? `Your #1, and it never went home: ${title}` : `Refused to leave: ${title}`, // PL-TODO
-      kickers: ["Also overstayed", "Wouldn't leave either"], // PL-TODO
+      eyebrow: "CO MIESIĄC PRZEDŁUŻAŁ UMOWĘ",
+      headline: sameAsCard08 ? `Twój numer jeden, a i tak nie wychodzi: ${title}` : `Nie chciał wyjść: ${title}`,
+      kickers: ["Też się zasiedział", "Też nie chciał wyjść"],
     };
   }
   return {
@@ -417,9 +417,9 @@ export function getYearLongTrackRoast(lang: Lang, title: string, sameAsCard08: b
 export function getSearchedRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
-      eyebrow: "NO ALGORITHM TO BLAME", // PL-TODO
-      headline: `Typed in on purpose: ${name}`, // PL-TODO
-      kickers: ["Typed out letter by letter", "Autocomplete knows you", "No one made you do it"], // PL-TODO
+      eyebrow: "ALGORYTM JEST TU NIEWINNY",
+      headline: `Wpisane z własnej woli: ${name}`,
+      kickers: ["Wpisane litera po literze", "Autouzupełnianie Cię zna", "Nikt Cię nie zmuszał"],
     };
   }
   return {

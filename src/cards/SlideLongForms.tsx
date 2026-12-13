@@ -1,5 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
-import { fmtDec, fmtNum } from "../lib/i18n";
+import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getLongFormsRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 import { CardHeader, InsetPanel, Kicker, fmtMonth, highlightBar, insetOnAccent, monthInitials, peakIndex } from "./newCardParts";
@@ -42,19 +42,19 @@ export function SlideLongForms({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `SETS & CONCERTS · ${year}`, // PL-TODO
-          headline: "When one song wasn't enough", // PL-TODO
-          sub: `${count} ${enPlural(l.count, "time", "times")} this year you pressed play on something over 20 minutes long.`, // PL-TODO
-          pill: `${count} ${enPlural(l.count, "long play", "long plays")}`, // PL-TODO
-          timeKicker: "TIME IN SETS AND CONCERTS", // PL-TODO
-          timeSub: "on top of your regular tracks", // PL-TODO
-          distinct: enPlural(l.distinct, "Different set or concert", "Different sets and concerts"), // PL-TODO
-          avg: "Minutes per sitting, on average", // PL-TODO
-          length: "LENGTH", // PL-TODO
-          listened: (n: number) => `${fmtNum(n, lang)} min listened`, // PL-TODO
-          chart: "MONTH BY MONTH", // PL-TODO
-          peak: `${fmtMonth(peak, lang)} · ${fmtNum(l.by_month[peak], lang)}×`, // PL-TODO
-          rowKickers: ROW_KICKERS_EN, // PL-TODO
+          eyebrow: `SETY I KONCERTY · ${year}`,
+          headline: "Jeden utwór to było za mało",
+          sub: `W tym roku odbyło się ${count} ${plPlural(l.count, "długie słuchanie", "długie słuchania", "długich słuchań")} — każde trwało ponad 20 minut.`,
+          pill: `${count} ${plPlural(l.count, "długi odsłuch", "długie odsłuchy", "długich odsłuchów")}`,
+          timeKicker: "CZAS NA SETY I KONCERTY",
+          timeSub: "w porównaniu z tym, co zwykle u Ciebie gra",
+          distinct: "Różnych setów i koncertów",
+          avg: "Średnio minut na odsłuch",
+          length: "DŁUGOŚĆ",
+          listened: (n: number) => `${fmtNum(n, lang)} min słuchania`,
+          chart: "MIESIĄC PO MIESIĄCU",
+          peak: `${fmtMonth(peak, lang)} · ${fmtNum(l.by_month[peak], lang)}×`,
+          rowKickers: ["Kanapa, pierwszy rząd", "Od deski do deski", "Długa droga", "Jeszcze jeden bis"],
         }
       : {
           eyebrow: `SETS & CONCERTS · ${year}`,

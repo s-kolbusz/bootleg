@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtNum } from "../lib/i18n";
+import { fmtNum, plPlural } from "../lib/i18n";
 import { getTopGuestRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 import { CardHeader, Kicker, KickerRow, StatTiles, insetOnAccent, type Tile } from "./newCardParts";
@@ -36,21 +36,21 @@ export function SlideTopGuest({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `TOP GUEST · ${year}`, // PL-TODO
-          headline: `Guest of the year: ${top.name}`, // PL-TODO
-          sub: lead ? `Not counting their own tracks: these are only the ones where ${top.name} is the guest.` : `Never the main artist in your ${year}, and still all over it.`, // PL-TODO
-          pill: `${plays} ${enPlural(top.plays, "play as a guest", "plays as a guest")}`, // PL-TODO
-          heroUnit: enPlural(top.plays, "play as a guest", "plays as a guest"), // PL-TODO
-          heroSub: `on ${fmtNum(top.tracks, lang)} ${enPlural(top.tracks, "track", "tracks")} by other artists`, // PL-TODO
-          spots: "BEST GUEST SPOTS", // PL-TODO
-          spotsBadge: `${fmtNum(top.tracks, lang)} ${enPlural(top.tracks, "track", "tracks")}`, // PL-TODO
-          withHost: (name: string) => `with ${name}`, // PL-TODO
-          ownTile: lead ? enPlural(top.own_plays, "Play as the main artist", "Plays as the main artist") : "Plays as the main artist", // PL-TODO
-          hostsTile: enPlural(top.host_count, "Artist who had them over", "Artists who had them over"), // PL-TODO
-          shareTile: "Of your plays had a guest", // PL-TODO
-          tracks: (n: number) => `${fmtNum(n, lang)} ${enPlural(n, "track", "tracks")}`, // PL-TODO
-          rowUnit: "as a guest", // PL-TODO
-          rowKickers: ROW_KICKERS_EN, // PL-TODO
+          eyebrow: `GOŚĆ ROKU · ${year}`,
+          headline: `Gość roku: ${top.name}`,
+          sub: lead ? `Bez własnych utworów: ${top.name} tylko w roli gościa.` : `Nie na pierwszym planie w ${year}, a i tak pojawia się wszędzie.`,
+          pill: `${plays} ${plPlural(top.plays, "raz gościnnie", "razy gościnnie", "razy gościnnie")}`,
+          heroUnit: plPlural(top.plays, "raz gościnnie", "razy gościnnie", "razy gościnnie"),
+          heroSub: `w ${fmtNum(top.tracks, lang)} ${plPlural(top.tracks, "utworze", "utworach", "utworach")} innych wykonawców`,
+          spots: "GOŚCINNE WYSTĘPY",
+          spotsBadge: `${fmtNum(top.tracks, lang)} ${plPlural(top.tracks, "utwór", "utwory", "utworów")}`,
+          withHost: (name: string) => `gościnnie: ${name}`,
+          ownTile: lead ? "Odtworzenia jako główny wykonawca" : "Odtworzenia jako główny wykonawca",
+          hostsTile: "Wykonawcy zapraszający gości",
+          shareTile: "Twoje odtworzenia z gościem",
+          tracks: (n: number) => `${fmtNum(n, lang)} ${plPlural(n, "utwór", "utwory", "utworów")}`,
+          rowUnit: "gościnnie",
+          rowKickers: ["Nr 2 na liście gości", "Wpada regularnie"],
         }
       : {
           eyebrow: `TOP GUEST · ${year}`,

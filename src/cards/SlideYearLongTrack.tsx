@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDateCompact, fmtDateShort, fmtNum } from "../lib/i18n";
+import { fmtDateCompact, fmtDateShort, fmtNum, plPlural } from "../lib/i18n";
 import { getYearLongTrackRoast } from "../lib/roastCopy";
 import { enPlural, yearLongMatchesCard08 } from "./cardData";
 import { CardHeader, Kicker, KickerRow, StatTiles, fmtMonth, insetOnAccent, peakIndex, type Tile } from "./newCardParts";
@@ -36,20 +36,20 @@ export function SlideYearLongTrack({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `ALL YEAR LONG · ${year}`, // PL-TODO
-          headline: same ? `Your #1 also stayed all year: ${y.title}` : `It stayed all year: ${y.title}`, // PL-TODO
+          eyebrow: `CAŁY ROK · ${year}`,
+          headline: same ? `Numer jeden też nie odpuszczał: ${y.title}` : `Nie odpuszczał przez cały rok: ${y.title}`,
           sub: same
-            ? `You know it as your most played track: here is how its ${plays} plays spread over the year.` // PL-TODO
-            : `Not your most played track, but no other came back in as many months.`, // PL-TODO
-          pill: `${y.months} OF ${y.months_in_year} MONTHS`, // PL-TODO
-          heroKicker: missed === 0 ? "NOT ONE MONTH MISSED" : `${missed} ${enPlural(missed, "MONTH", "MONTHS")} WITHOUT IT`, // PL-TODO
-          monthsUnit: enPlural(y.months, "month with a play", "months with a play"), // PL-TODO
-          streak: enPlural(y.longest_streak, "Month in a row", "Months in a row"), // PL-TODO
-          first: `First play · last on ${fmtDateShort(y.last_play, lang)}`, // PL-TODO
-          best: `Busiest month · ${fmtNum(y.by_month[peak], lang)} ${enPlural(y.by_month[peak], "play", "plays")}`, // PL-TODO
-          months: (n: number) => `${n} ${enPlural(n, "month", "months")}`, // PL-TODO
-          playsUnit: (n: number) => enPlural(n, "play", "plays"), // PL-TODO
-          rowKickers: ROW_KICKERS_EN, // PL-TODO
+            ? `To Twój najczęściej grany utwór. Łącznie ${plays} ${plPlural(y.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w roku.`
+            : `Nie numer jeden, ale żaden inny utwór nie wracał w tylu miesiącach.`,
+          pill: `${y.months} Z ${y.months_in_year} MIESIĘCY`,
+          heroKicker: missed === 0 ? "ANI JEDNEGO MIESIĄCA PRZERWY" : `${missed} ${plPlural(missed, "MIESIĄC", "MIESIĄCE", "MIESIĘCY")} BEZ NIEGO`,
+          monthsUnit: plPlural(y.months, "miesiąc z odtworzeniem", "miesiące z odtworzeniem", "miesięcy z odtworzeniem"),
+          streak: "Miesięcy z rzędu",
+          first: `Pierwsze odtworzenie · ostatnie ${fmtDateShort(y.last_play, lang)}`,
+          best: `Najwięcej w miesiącu · ${fmtNum(y.by_month[peak], lang)} ${plPlural(y.by_month[peak], "odtworzenie", "odtworzenia", "odtworzeń")}`,
+          months: (n: number) => `${n} mies.`,
+          playsUnit: (n: number) => plPlural(n, "odtworzenie", "odtworzenia", "odtworzeń"),
+          rowKickers: ["Też trzymał się listy", "Stały punkt programu", "Wracał co chwilę"],
         }
       : {
           eyebrow: `ALL YEAR LONG · ${year}`,

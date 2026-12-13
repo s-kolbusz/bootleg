@@ -32,18 +32,18 @@ export const pl = {
   /** Card titles by card id (src/lib/cards/pool.ts STORY_ORDER). */
   slideTitles: {
     "intro": "Rok bez filtra",
-    "first-track": "First Track of the Year", // PL-TODO
+    "first-track": "Pierwszy utwór roku",
     "minutes": "Minuty, które się uzbierały",
     "microgenres": "Mikrogatunki i nagłe zwroty",
     "cities": "Miasta i nocne odsłuchy",
     "eras": "Wiek muzyczny i muzyczne epoki",
-    "long-forms": "Sets & Concerts", // PL-TODO
+    "long-forms": "Sety i koncerty",
     "top-artist": "Quiz i numer jeden",
     "top-artists": "Twoja top piątka",
-    "top-guest": "Top Guest", // PL-TODO
+    "top-guest": "Gość roku",
     "top-tracks": "Pięć utworów na pętli",
-    "year-long-track": "The Track That Lasted All Year", // PL-TODO
-    "searched": "Searched by Hand", // PL-TODO
+    "year-long-track": "Utwór na cały rok",
+    "searched": "Szukane ręcznie",
     "obsessions": "Maratony i rekordy",
     "loop-of-year": "Pętla roku",
     "comebacks": "Powroty",
@@ -271,16 +271,16 @@ export const pl = {
       "discoveries.low": "Za mało nowych artystów w tym roku",
       "discoveries.firstYear": "Pierwszy zapisany rok i każdy artysta jest nowy",
       "new.needsFile": "Wgraj plik ponownie, aby wyświetlić tę kartę",
-      "first-track.none": "No plays in the first 3 days of the year", // PL-TODO
-      "first-track.low": "Your first track didn't come back much", // PL-TODO
-      "long-forms.none": "Fewer than 3 sets or concerts", // PL-TODO
-      "long-forms.low": "Few sets and concerts this year", // PL-TODO
-      "top-guest.none": "Too few plays of tracks with a guest", // PL-TODO
-      "top-guest.low": "No guest showed up often enough", // PL-TODO
-      "year-long-track.none": "Fewer than 6 months of listening this year", // PL-TODO
-      "year-long-track.low": "No track lasted 8 months", // PL-TODO
-      "searched.none": "Fewer than 5 searches that led to a play", // PL-TODO
-      "searched.low": "Few searches that led to a play", // PL-TODO
+      "first-track.none": "Brak odtworzeń w pierwszych 3 dniach roku",
+      "first-track.low": "Pierwszy utwór rzadko wracał",
+      "long-forms.none": "Mniej niż 3 sety lub koncerty",
+      "long-forms.low": "Mało setów i koncertów w tym roku",
+      "top-guest.none": "Za mało odtworzeń utworów z gościem",
+      "top-guest.low": "Żaden gość nie wpadał dość często",
+      "year-long-track.none": "Mniej niż 6 miesięcy słuchania w tym roku",
+      "year-long-track.low": "Żaden utwór nie wracał przez 8 miesięcy",
+      "searched.none": "Mniej niż 5 wyszukań zakończonych odtworzeniem",
+      "searched.low": "Mało wyszukań zakończonych odtworzeniem",
       "loop-of-year.none": "Żaden utwór nie był odtwarzany 3 razy z rzędu",
       "loop-of-year.low": "Niewiele powtórek w tym roku",
       "comebacks.none": "Żaden wykonawca nie wrócił po przerwie",

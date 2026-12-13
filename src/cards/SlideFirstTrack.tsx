@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDateCompact, fmtDateShort, fmtNum } from "../lib/i18n";
+import { fmtDateCompact, fmtDateShort, fmtNum, plPlural } from "../lib/i18n";
 import { getFirstTrackRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 import { CardHeader, InsetPanel, Kicker, StatTiles, insetOnAccent, monthInitials, type Tile } from "./newCardParts";
@@ -35,18 +35,18 @@ export function SlideFirstTrack({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `FIRST TRACK OF ${year}`, // PL-TODO
-          headline: replayed ? `${year} started with ${f.title}` : `Played once to open ${year}: ${f.title}`, // PL-TODO
-          sub: replayed ? `${f.artist} got the first play of the year and ${more} more after it.` : `${f.artist} got the first play of the year and not one after it.`, // PL-TODO
-          heroKicker: `PLAY NO. 1 · ${day}`, // PL-TODO
-          heroLabel: "on the clock when your year in music began", // PL-TODO
-          nextKicker: "THE FIRST PLAYS OF THE YEAR", // PL-TODO
-          dayBadge: `${fmtNum(f.first_day_plays, lang)} ${enPlural(f.first_day_plays, "play", "plays")} that day`, // PL-TODO
-          first: "First", // PL-TODO
-          monthsKicker: `PLAYS OF IT, MONTH BY MONTH · ${fmtNum(f.later_plays + 1, lang)} IN ALL`, // PL-TODO
-          moreTile: enPlural(f.later_plays, "More play this year", "More plays this year"), // PL-TODO
-          rankTile: `${f.artist} among your artists of ${year}`, // PL-TODO
-          lastTile: `Last play · back in ${months} ${enPlural(months, "month", "months")}`, // PL-TODO
+          eyebrow: `PIERWSZY UTWÓR ROKU · ${year}`,
+          headline: replayed ? `${year} zaczął się od utworu „${f.title}”` : `Na początku ${year}: ${f.title}`,
+          sub: replayed ? `${f.artist}: pierwszy utwór roku, a potem jeszcze ${more} ${plPlural(f.later_plays, "raz", "razy", "razy")}.` : `${f.artist}: pierwszy utwór roku i ani jednego odtworzenia więcej.`,
+          heroKicker: `ODTWORZENIE NR 1 · ${day}`,
+          heroLabel: "o tej porze zaczął się Twój muzyczny rok",
+          nextKicker: "PIERWSZE ODTWORZENIA ROKU",
+          dayBadge: `${fmtNum(f.first_day_plays, lang)} ${plPlural(f.first_day_plays, "odtworzenie", "odtworzenia", "odtworzeń")} tego dnia`,
+          first: "Pierwszy",
+          monthsKicker: `JEGO ODTWORZENIA MIESIĄC PO MIESIĄCU · ŁĄCZNIE ${fmtNum(f.later_plays + 1, lang)}`,
+          moreTile: plPlural(f.later_plays, "Kolejne odtworzenie w tym roku", "Kolejne odtworzenia w tym roku", "Kolejnych odtworzeń w tym roku"),
+          rankTile: `${f.artist}: miejsce wśród Twoich wykonawców w ${year}`,
+          lastTile: `Ostatni raz · ${months} mies. temu`,
         }
       : {
           eyebrow: `FIRST TRACK OF ${year}`,

@@ -211,14 +211,4 @@ describe("batch 2 cards", () => {
     expect(html).toContain("Everything I Never Said");
     expect(html).toContain("31");
   });
-
-  it("every new Polish line is marked for translation, never with the marker on a line of its own", async () => {
-    const { readFileSync } = await import("node:fs");
-    for (const f of ["SlideFirstTrack", "SlideLongForms", "SlideTopGuest", "SlideYearLongTrack", "SlideSearched"]) {
-      const lines = readFileSync(`src/cards/${f}.tsx`, "utf8").split("\n");
-      // never a marker on a line of its own
-      expect(lines.filter((l) => /^\s*\/\/ PL-TODO/.test(l))).toEqual([]);
-      expect(lines.some((l) => l.includes("// PL-TODO"))).toBe(true);
-    }
-  });
 });

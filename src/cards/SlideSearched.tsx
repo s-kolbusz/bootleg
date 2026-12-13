@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDateCompact, fmtNum } from "../lib/i18n";
+import { fmtDateCompact, fmtNum, plPlural } from "../lib/i18n";
 import { getSearchedRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 import { CardHeader, InsetPanel, Kicker, KickerRow, StatTiles, fmtMonth, highlightBar, monthInitials, peakIndex, type Tile } from "./newCardParts";
@@ -38,20 +38,20 @@ export function SlideSearched({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `SEARCHED BY HAND · ${year}`, // PL-TODO
-          headline: `You went looking for ${top.name}`, // PL-TODO
-          sub: "Nothing here was served to you: each search ended in a play within ten minutes.", // PL-TODO
-          pill: `${count} ${enPlural(s.count, "search", "searches")}`, // PL-TODO
-          times: `${fmtNum(top.searches, lang)}×`, // PL-TODO
-          then: "SEARCHED, THEN PLAYED", // PL-TODO
-          plays: `${fmtNum(top.plays, lang)} ${enPlural(top.plays, "play", "plays")} of ${top.name} in ${year}`, // PL-TODO
-          countTile: enPlural(s.count, "Search that ended in a play", "Searches that ended in a play"), // PL-TODO
-          artistsTile: enPlural(s.distinct_artists, "Artist looked up by name", "Artists looked up by name"), // PL-TODO
-          busyTile: busy ? `Busiest day · ${fmtNum(busy.count, lang)} searches` : "Last search", // PL-TODO
-          chart: "SEARCHES MONTH BY MONTH", // PL-TODO
-          peak: `${fmtMonth(peak, lang)} · ${fmtNum(s.by_month[peak], lang)}`, // PL-TODO
-          rowUnit: (n: number) => enPlural(n, "search", "searches"), // PL-TODO
-          rowKickers: ROW_KICKERS_EN, // PL-TODO
+          eyebrow: `SZUKANE RĘCZNIE · ${year}`,
+          headline: `Najczęściej w wyszukiwarce: ${top.name}`,
+          sub: "Tu nic nie wpadło samo: każde wyszukanie skończyło się odtworzeniem w ciągu 10 minut.",
+          pill: `${count} ${plPlural(s.count, "wyszukanie", "wyszukania", "wyszukań")}`,
+          times: `${fmtNum(top.searches, lang)}×`,
+          then: "SZUKANE, POTEM ODTWARZANE",
+          plays: `${top.name}: ${fmtNum(top.plays, lang)} ${plPlural(top.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w ${year}`,
+          countTile: "Wyszukań zakończonych odtworzeniem",
+          artistsTile: "Wykonawców szukanych po nazwie",
+          busyTile: busy ? `Rekordowy dzień · ${fmtNum(busy.count, lang)} ${plPlural(busy.count, "wyszukanie", "wyszukania", "wyszukań")}` : "Ostatnie wyszukanie",
+          chart: "WYSZUKIWANIA MIESIĄC PO MIESIĄCU",
+          peak: `${fmtMonth(peak, lang)} · ${fmtNum(s.by_month[peak], lang)}`,
+          rowUnit: (n: number) => plPlural(n, "wyszukanie", "wyszukania", "wyszukań"),
+          rowKickers: ["Wpisane z pamięci", "Kolejny pewniak z lupki", "Prosto z wyszukiwarki"],
         }
       : {
           eyebrow: `SEARCHED BY HAND · ${year}`,
