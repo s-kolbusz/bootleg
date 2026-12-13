@@ -45,7 +45,7 @@ export function SlideSearched({
           times: `${fmtNum(top.searches, lang)}×`,
           then: "SZUKANE, POTEM ODTWARZANE",
           plays: `${top.name}: ${fmtNum(top.plays, lang)} ${plPlural(top.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w ${year}`,
-          countTile: "Wyszukań zakończonych odtworzeniem",
+          countTile: `${plPlural(s.count, "Wyszukanie", "Wyszukania", "Wyszukań")} z odtworzeniem`,
           artistsTile: "Wykonawców szukanych po nazwie",
           busyTile: busy ? `Rekordowy dzień · ${fmtNum(busy.count, lang)} ${plPlural(busy.count, "wyszukanie", "wyszukania", "wyszukań")}` : "Ostatnie wyszukanie",
           chart: "WYSZUKIWANIA MIESIĄC PO MIESIĄCU",

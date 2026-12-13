@@ -52,7 +52,7 @@ export function SlideFirstTrack({
           first: "Pierwszy",
           monthsKicker: `JEGO ODTWORZENIA MIESIĄC PO MIESIĄCU · ŁĄCZNIE ${fmtNum(f.later_plays + 1, lang)}`,
           moreTile: plPlural(f.later_plays, "Kolejne odtworzenie w tym roku", "Kolejne odtworzenia w tym roku", "Kolejnych odtworzeń w tym roku"),
-          rankTile: `${f.artist}: miejsce wśród Twoich wykonawców w ${year}`,
+          rankTile: "Miejsce wśród artystów",
           lastTile: `Ostatnie odtworzenie · grał przez ${months} ${plPlural(months, "miesiąc", "miesiące", "miesięcy")}`,
           afterKicker: "CO BYŁO POTEM",
           artistPlaysTile: `${plPlural(f.artist_plays, "Odtworzenie", "Odtworzenia", "Odtworzeń")} z ${f.artist} w ${year}`,
