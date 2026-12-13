@@ -198,6 +198,11 @@ describe("new cards from the whole history (spec etap 3, batch 1)", () => {
     title: "Fog",
     kind: "play",
     loopCount: 0,
+    time: "12:00",
+    guests: [],
+    channel: "",
+    listenedSec: 200,
+    durationSec: null,
     ...o,
   });
 
@@ -208,6 +213,30 @@ describe("new cards from the whole history (spec etap 3, batch 1)", () => {
     expect(ds.comebacks).toBeUndefined();
     expect(ds.rise).toBeUndefined();
     expect(ds.drop).toBeUndefined();
+    expect(ds.first_track).toBeUndefined();
+    expect(ds.top_guest).toBeUndefined();
+    expect(ds.year_long_track).toBeUndefined();
+    expect(ds.long_forms).toBeUndefined();
+    expect(ds.searched).toBeUndefined();
+  });
+
+  it("fills the batch 2 fields, with photos and covers from enrichment", () => {
+    const history = [
+      hist("2026-01-02", "Kizo", { tsMs: Date.parse("2026-01-02T03:07:00Z"), time: "03:07", guests: ["Gibbs"] }),
+      hist("2026-02-02", "Kizo", { kind: "long", channel: "Boiler Room", durationSec: 3600, listenedSec: 3600, song: "Kizo|set", title: "Set" }),
+    ];
+    const artistInfo = new Map<string, ArtistInfo>([
+      ["Kizo", { image: "https://img/kizo.jpg", microgenres: [] } as unknown as ArtistInfo],
+      ["Gibbs", { image: "https://img/gibbs.jpg", microgenres: [] } as unknown as ArtistInfo],
+    ]);
+    const tracks = new Map<string, TrackInfo>([["Kizo\u0000Fog", { cover: "https://img/fog.jpg" } as unknown as TrackInfo]]);
+    const searches = [{ artist: "Kizo", tsMs: Date.parse("2026-01-02T03:05:00Z") }];
+    const ds = buildDataset(base, { includeRegularYt: true, year: 2026, history: { events: history, monthsWithData: { 2026: 2 }, searches }, artistInfo, tracks }).dataset;
+    expect(ds.first_track).toMatchObject({ title: "Fog", artist: "Kizo", date: "2026-01-02", time: "03:07", cover: "https://img/fog.jpg" });
+    expect(ds.top_guest).toMatchObject({ guest_plays: 1, guests: [{ name: "Gibbs", plays: 1, image: "https://img/gibbs.jpg" }] });
+    expect(ds.year_long_track).toMatchObject({ title: "Fog", months: 1, months_in_year: 2, cover: "https://img/fog.jpg" });
+    expect(ds.long_forms).toMatchObject({ count: 1, minutes: 60, items: [{ title: "Set", channel: "Boiler Room", length_min: 60 }] });
+    expect(ds.searched).toMatchObject({ count: 1, artists: [{ name: "Kizo", image: "https://img/kizo.jpg", track: "Fog" }] });
   });
 
   it("fills all five fields for the dataset's year, with photos and covers from enrichment", () => {

@@ -1,16 +1,34 @@
 /**
- * Data for the new cards of batch 1 (spec etap 3, ch. 5 and 6): most-loyal,
- * loop-of-year, comebacks, rise and drop. Pure: built from the extraction's
+ * Data for the new cards (spec etap 3, ch. 5 and 6). Batch 1: most-loyal,
+ * loop-of-year, comebacks, rise and drop. Batch 2: first-track, top-guest,
+ * year-long-track, long-forms and searched. Pure: built from the extraction's
  * music entries over the whole history, so a script can call
  * `historyCardsFromExtract` on a stored result to check the control numbers.
  *
  * A play is an entry of kind play, loop or long (never skip), counted once.
  * Days and months are local (device zone), as in the dataset.
  */
+import { artistKey } from "../extract/artist";
 import { deviceOffsetMin } from "../extract/time";
 import type { Kind } from "../extract/timing";
 import type { ExtractResult } from "../extract/types";
-import type { ComebackArtist, LoopOfYear, LoyalArtist, MostLoyal, YearShift, YearShifts } from "../../types/wrapped";
+import type {
+  ComebackArtist,
+  FirstTrack,
+  GuestArtist,
+  LongFormItem,
+  LongForms,
+  LoopOfYear,
+  LoyalArtist,
+  MostLoyal,
+  Searched,
+  SearchedArtist,
+  TopGuests,
+  YearLongSong,
+  YearLongTrack,
+  YearShift,
+  YearShifts,
+} from "../../types/wrapped";
 import { T } from "./thresholds";
 
 export interface HistoryEvent {
@@ -28,6 +46,21 @@ export interface HistoryEvent {
   title: string;
   kind: Kind;
   loopCount: number;
+  /** Local "HH:MM". */
+  time: string;
+  /** Guests named on the recording (`recordings.guests`). */
+  guests: string[];
+  /** Name of the channel the entry was played on ("" when unknown). */
+  channel: string;
+  listenedSec: number;
+  /** Known length of the recording; null when it is only estimated. */
+  durationSec: number | null;
+}
+
+/** A confirmed search (`ExtractResult.searches`) with the artist's name. */
+export interface HistorySearch {
+  artist: string;
+  tsMs: number;
 }
 
 export interface HistoryCards {
@@ -36,6 +69,11 @@ export interface HistoryCards {
   comebacks: ComebackArtist[];
   rise: YearShifts;
   drop: YearShifts;
+  first_track: FirstTrack | null;
+  top_guest: TopGuests;
+  year_long_track: YearLongTrack | null;
+  long_forms: LongForms;
+  searched: Searched;
 }
 
 /**
@@ -70,9 +108,19 @@ export function historyEventsOf(r: ExtractResult, opts: { includeRegularYt: bool
       title: rec.version ? `${rec.title} (${rec.version})` : rec.title,
       kind: ev.kind[k],
       loopCount: ev.loopCount[k],
+      time: iso.slice(11, 16),
+      guests: rec.guests,
+      channel: ch >= 0 ? r.channels[ch].name : "",
+      listenedSec: ev.listenedSec[k],
+      durationSec: rec.durationSec,
     });
   }
   return out;
+}
+
+/** The extraction's confirmed searches by artist name. */
+export function historySearchesOf(r: ExtractResult): HistorySearch[] {
+  return r.searches.filter((s) => r.artists[s.artist]).map((s) => ({ artist: r.artists[s.artist].name, tsMs: s.t }));
 }
 
 const isPlay = (e: HistoryEvent) => e.kind !== "skip";
@@ -254,23 +302,201 @@ function yearShifts(plays: HistoryEvent[], year: number, monthsWithData: Record<
   return { rise: { previous_year, artists: rise, months }, drop: { previous_year, artists: drop, months } };
 }
 
-/** The five cards' data for `year`. `monthsWithData`: year → months with any data in the export (`ExtractResult.monthsWithData`). */
-export function computeHistoryCards(events: HistoryEvent[], year: number, monthsWithData: Record<number, number>): HistoryCards {
+/*
+ * Batch 2 (spec etap 3, ch. 5).
+ */
+
+const inYear = (plays: HistoryEvent[], year: number) => plays.filter((e) => e.year === year);
+const monthOf = (e: HistoryEvent) => Number(e.month.slice(5, 7)) - 1;
+const byCount = <K extends string>(m: Map<K, number>) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+/** rank = 1 + artists with more plays */
+function artistRanks(plays: HistoryEvent[]): { plays: Map<string, number>; rank: (name: string) => number } {
+  const m = new Map<string, number>();
+  for (const e of plays) inc(m, e.artist);
+  const sorted = [...m.values()].sort((a, b) => b - a);
+  return { plays: m, rank: (name) => 1 + sorted.findIndex((k) => k <= (m.get(name) ?? 0)) };
+}
+
+/** `plays`: the year's plays, oldest first. */
+function firstTrack(plays: HistoryEvent[], year: number): FirstTrack | null {
+  const first = plays[0];
+  if (!first || first.day > `${year}-01-${String(T.firstTrack.days).padStart(2, "0")}`) return null;
+  const song = plays.filter((e) => e.song === first.song);
+  const by_month = Array(12).fill(0);
+  for (const e of song) by_month[monthOf(e)]++;
+  const day = plays.filter((e) => e.day === first.day);
+  const artists = artistRanks(plays);
+  return {
+    title: first.title,
+    artist: first.artist,
+    cover: null,
+    date: first.day,
+    time: first.time,
+    later_plays: song.length - 1,
+    last_play: song[song.length - 1].day,
+    by_month,
+    artist_plays: artists.plays.get(first.artist) ?? 0,
+    artist_rank: artists.rank(first.artist),
+    first_day: day.slice(0, 4).map((e) => ({ title: e.title, artist: e.artist, time: e.time })),
+    first_day_plays: day.length,
+  };
+}
+
+function topGuests(plays: HistoryEvent[]): TopGuests {
+  // a guest written two ways is one guest; an artist the listener also plays keeps that artist's spelling
+  const artistName = new Map<string, string>();
+  const own = new Map<string, number>();
+  for (const e of plays) {
+    const k = artistKey(e.artist);
+    artistName.set(k, e.artist);
+    inc(own, k);
+  }
+  const guests = new Map<string, { spellings: Map<string, number>; plays: number; songs: Map<string, { title: string; artist: string; plays: number }>; hosts: Map<string, number> }>();
+  let guest_plays = 0;
+  for (const e of plays) {
+    const main = artistKey(e.artist);
+    const keys = new Map<string, string>();
+    for (const g of e.guests) {
+      const k = artistKey(g);
+      // spec ch. 5: only recordings where the guest is not the main artist
+      if (k && k !== main && !keys.has(k)) keys.set(k, g);
+    }
+    if (keys.size > 0) guest_plays++;
+    for (const [k, spelled] of keys) {
+      const g = guests.get(k) ?? guests.set(k, { spellings: new Map(), plays: 0, songs: new Map(), hosts: new Map() }).get(k)!;
+      g.plays++;
+      inc(g.spellings, spelled);
+      inc(g.hosts, e.artist);
+      const s = g.songs.get(e.song) ?? g.songs.set(e.song, { title: e.title, artist: e.artist, plays: 0 }).get(e.song)!;
+      s.plays++;
+    }
+  }
+  const list: GuestArtist[] = [...guests]
+    .map(([k, g]) => ({
+      name: artistName.get(k) ?? byCount(g.spellings)[0][0],
+      image: null,
+      plays: g.plays,
+      tracks: g.songs.size,
+      hosts: byCount(g.hosts).slice(0, 3).map(([name, n]) => ({ name, plays: n })),
+      top_tracks: [...g.songs.values()].sort((a, b) => b.plays - a.plays || a.title.localeCompare(b.title)).slice(0, 3),
+      own_plays: own.get(k) ?? 0,
+    }))
+    .sort((a, b) => b.plays - a.plays || b.tracks - a.tracks || a.name.localeCompare(b.name))
+    .slice(0, 4);
+  return { guest_plays, guest_share_pct: plays.length ? Math.round((100 * guest_plays) / plays.length) : 0, guests: list };
+}
+
+function yearLongTrack(plays: HistoryEvent[]): YearLongTrack | null {
+  if (plays.length === 0) return null;
+  const songs = new Map<string, { by_month: number[]; plays: number; titles: Map<string, number>; first: string; last: string }>();
+  const yearMonths = new Set<number>();
+  for (const e of plays) {
+    yearMonths.add(monthOf(e));
+    const s = songs.get(e.song) ?? songs.set(e.song, { by_month: Array(12).fill(0), plays: 0, titles: new Map(), first: e.day, last: e.day }).get(e.song)!;
+    s.by_month[monthOf(e)]++;
+    s.plays++;
+    s.last = e.day;
+    inc(s.titles, `${e.artist}\u0000${e.title}`);
+  }
+  const monthsOf = (b: number[]) => b.filter((n) => n > 0).length;
+  // spec ch. 5: months first, plays break the tie
+  const ranked = [...songs].map(([key, s]) => ({ key, s, months: monthsOf(s.by_month) })).sort((a, b) => b.months - a.months || b.s.plays - a.s.plays || a.key.localeCompare(b.key));
+  const song = ({ s, months }: (typeof ranked)[number]): YearLongSong => {
+    // the version played most names the song
+    const [artist, title] = byCount(s.titles)[0][0].split("\u0000");
+    return { title, artist, cover: null, months, plays: s.plays, by_month: s.by_month };
+  };
+  const top = ranked[0];
+  let streak = 0;
+  let run = 0;
+  for (const n of top.s.by_month) {
+    run = n > 0 ? run + 1 : 0;
+    streak = Math.max(streak, run);
+  }
+  return { ...song(top), months_in_year: yearMonths.size, first_play: top.s.first, last_play: top.s.last, longest_streak: streak, runners: ranked.slice(1, 3).map(song) };
+}
+
+function longForms(plays: HistoryEvent[]): LongForms {
+  const long = plays.filter((e) => e.kind === "long");
+  const sets = new Map<string, LongFormItem & { sec: number }>();
+  const channels = new Map<string, number>();
+  const by_month = Array(12).fill(0);
+  let sec = 0;
+  for (const e of long) {
+    const s =
+      sets.get(e.song) ??
+      sets.set(e.song, { title: e.title, artist: e.artist, channel: e.channel, length_min: Math.round((e.durationSec ?? e.listenedSec) / 60), plays: 0, listened_min: 0, last_day: e.day, sec: 0 }).get(e.song)!;
+    s.plays++;
+    s.sec += e.listenedSec;
+    s.last_day = e.day;
+    sec += e.listenedSec;
+    by_month[monthOf(e)]++;
+    if (e.channel) inc(channels, e.channel);
+  }
+  const items = [...sets.values()]
+    .sort((a, b) => b.sec - a.sec || b.plays - a.plays || a.title.localeCompare(b.title))
+    .slice(0, 4)
+    .map(({ sec: listened, ...s }) => ({ ...s, listened_min: Math.round(listened / 60) }));
+  const top = byCount(channels)[0];
+  return { count: long.length, distinct: sets.size, minutes: Math.round(sec / 60), items, top_channel: top ? { name: top[0], plays: top[1] } : null, by_month };
+}
+
+/** `allPlays`: every play of the history, oldest first; a search counts in the year of the play it led to. */
+function searched(allPlays: HistoryEvent[], year: number, searches: HistorySearch[]): Searched {
+  const byArtist = new Map<string, HistoryEvent[]>();
+  for (const e of allPlays) (byArtist.get(e.artist) ?? byArtist.set(e.artist, []).get(e.artist)!).push(e);
+  const yearPlays = new Map<string, number>();
+  for (const e of allPlays) if (e.year === year) inc(yearPlays, e.artist);
+  const artists = new Map<string, { searches: number; tracks: Map<string, number>; last: string }>();
+  const times = new Set<number>();
+  const days = new Map<string, Set<number>>();
+  const by_month = Array(12).fill(0);
+  for (const s of [...searches].sort((a, b) => a.tsMs - b.tsMs)) {
+    // the play that confirmed it: the artist's first play within the window, among the plays the cards count
+    const hit = (byArtist.get(s.artist) ?? []).find((e) => e.tsMs > s.tsMs && e.tsMs - s.tsMs <= T.searched.confirmMs);
+    if (!hit || hit.year !== year) continue;
+    const a = artists.get(s.artist) ?? artists.set(s.artist, { searches: 0, tracks: new Map(), last: hit.day }).get(s.artist)!;
+    a.searches++;
+    a.last = hit.day;
+    inc(a.tracks, hit.title);
+    // one query that matched two artists is one search
+    if (!times.has(s.tsMs)) {
+      times.add(s.tsMs);
+      by_month[monthOf(hit)]++;
+      (days.get(hit.day) ?? days.set(hit.day, new Set()).get(hit.day)!).add(s.tsMs);
+    }
+  }
+  const list: SearchedArtist[] = [...artists]
+    .map(([name, a]) => ({ name, image: null, searches: a.searches, track: byCount(a.tracks)[0][0], plays: yearPlays.get(name) ?? 0, last_search: a.last }))
+    .sort((a, b) => b.searches - a.searches || b.plays - a.plays || a.name.localeCompare(b.name));
+  const busiest = [...days].map(([date, set]) => ({ date, count: set.size })).sort((a, b) => b.count - a.count || a.date.localeCompare(b.date))[0];
+  return { count: times.size, distinct_artists: list.length, artists: list.slice(0, 4), by_month, busiest_day: busiest ?? null };
+}
+
+/** The ten cards' data for `year`. `monthsWithData`: year → months with any data in the export (`ExtractResult.monthsWithData`). */
+export function computeHistoryCards(events: HistoryEvent[], year: number, monthsWithData: Record<number, number>, searches: HistorySearch[] = []): HistoryCards {
   const plays = events.filter(isPlay);
+  const ordered = [...plays].sort((a, b) => a.tsMs - b.tsMs);
+  const yearPlays = inYear(ordered, year);
   return {
     most_loyal: mostLoyal(plays, Object.values(monthsWithData).reduce((s, n) => s + n, 0)),
     loop_of_year: loopOfYear(plays, year),
     comebacks: comebacks(plays, year),
     ...yearShifts(plays, year, monthsWithData),
+    first_track: firstTrack(yearPlays, year),
+    top_guest: topGuests(yearPlays),
+    year_long_track: yearLongTrack(yearPlays),
+    long_forms: longForms(yearPlays),
+    searched: searched(ordered, year, searches),
   };
 }
 
 
 /**
- * The five cards straight from a stored extraction result, for scripts that
+ * The ten cards straight from a stored extraction result, for scripts that
  * check the control numbers (spec ch. 5 and 6) on a real export.
  * Default year: the result's summary year; default: regular YouTube counted.
  */
 export function historyCardsFromExtract(r: ExtractResult, opts: { year?: number; includeRegularYt?: boolean } = {}): HistoryCards {
-  return computeHistoryCards(historyEventsOf(r, { includeRegularYt: opts.includeRegularYt ?? true }), opts.year ?? r.summaryYear, r.monthsWithData);
+  return computeHistoryCards(historyEventsOf(r, { includeRegularYt: opts.includeRegularYt ?? true }), opts.year ?? r.summaryYear, r.monthsWithData, historySearchesOf(r));
 }

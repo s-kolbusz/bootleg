@@ -12,7 +12,7 @@ import type { PlayEvent } from "./classify";
 import { TakeoutError } from "./errors";
 import type { ArtistInfo, TrackInfo } from "../enrich/api";
 import { CITY_META, classifyScene, type Scene } from "./scenes";
-import { computeHistoryCards, type HistoryEvent } from "../cards/history";
+import { computeHistoryCards, type HistoryEvent, type HistorySearch } from "../cards/history";
 
 export const MIN_YEAR_PLAYS = 50;
 /** Fallback track length when we cannot infer one from repeat plays. */
@@ -136,7 +136,7 @@ export function buildDataset(
      * (cards/history.ts), for the new cards (spec etap 3, batch 1). Without it
      * those fields stay absent, as in a dataset saved before them.
      */
-    history?: { events: HistoryEvent[]; monthsWithData: Record<number, number> };
+    history?: { events: HistoryEvent[]; monthsWithData: Record<number, number>; searches?: HistorySearch[] };
   }
 ): BuildResult {
   const targetYear = opts.year ?? detectYear(events);
@@ -882,13 +882,20 @@ export function buildDataset(
   if (opts.tracks) applyReleaseYears(dataset);
 
   if (opts.history) {
-    const h = computeHistoryCards(opts.history.events, targetYear, opts.history.monthsWithData);
+    const h = computeHistoryCards(opts.history.events, targetYear, opts.history.monthsWithData, opts.history.searches);
     const withImage = <T extends { name: string; image: string | null }>(a: T): T => ({ ...a, image: imageOf(a.name) });
     dataset.most_loyal = { ...h.most_loyal, artists: h.most_loyal.artists.map(withImage) };
     dataset.loop_of_year = h.loop_of_year && { ...h.loop_of_year, cover: trackOf(h.loop_of_year.artist, h.loop_of_year.title)?.cover ?? null };
     dataset.comebacks = h.comebacks.map(withImage);
     dataset.rise = { ...h.rise, artists: h.rise.artists.map(withImage) };
     dataset.drop = { ...h.drop, artists: h.drop.artists.map(withImage) };
+    const coverOf = (artist: string, title: string) => trackOf(artist, title)?.cover ?? null;
+    dataset.first_track = h.first_track && { ...h.first_track, cover: coverOf(h.first_track.artist, h.first_track.title) };
+    dataset.top_guest = { ...h.top_guest, guests: h.top_guest.guests.map(withImage) };
+    const y = h.year_long_track;
+    dataset.year_long_track = y && { ...y, cover: coverOf(y.artist, y.title), runners: y.runners.map((s) => ({ ...s, cover: coverOf(s.artist, s.title) })) };
+    dataset.long_forms = h.long_forms;
+    dataset.searched = { ...h.searched, artists: h.searched.artists.map(withImage) };
   }
 
   return {
