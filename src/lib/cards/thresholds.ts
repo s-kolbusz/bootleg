@@ -57,4 +57,56 @@ export const T = {
     /** First year on record: every artist counts as new, so the card repeats the top artists. Fixed interest below the threshold. */
     firstYearInterest: 0.5,
   },
+
+  /*
+   * New cards, batch 1 (spec etap 3, ch. 5 and 6). They count plays of kind
+   * play, loop and long (no skips), as extracted, over the whole history.
+   */
+
+  mostLoyal: {
+    /** Spec ch. 5: the export needs at least 24 months with any data (`monthsWithData`), else "months with an artist" says little. */
+    minMonthsWithData: 24,
+    /** Spec ch. 6 (U7): a calendar month counts for an artist from this many plays in it. */
+    monthPlays: 3,
+    /** Spec ch. 5: interest 1 when the #1 has this many counted months. */
+    topMonths: 24,
+  },
+
+  loopOfYear: {
+    /**
+     * Spec ch. 5: "a track played 3x in a row". The extraction stores `loopCount`
+     * as the number of plays in the run (3..8, timing.ts loopK), so a run adds
+     * loopCount - 1 extra repeats: 2 extra = 3 in a row.
+     */
+    minExtraInRun: 2,
+    /** Spec ch. 5: interest 1 when one track has this many extra repeats (sum of loopCount - 1) in the year. */
+    extraRepeats: 5,
+  },
+
+  comebacks: {
+    /** Spec ch. 5: a return is a play day at least this many days after the artist's previous play day. */
+    gapDays: 7,
+    /** Spec ch. 5 and 7: only artists with intent above this (intent.ts) count, so a one-day fluke never "comes back". */
+    minIntent: 0,
+    /** Spec ch. 5: interest 1 when one artist has this many returns in the year. */
+    returns: 3,
+  },
+
+  rise: {
+    /** Spec ch. 5: plays the year before; fewer makes the artist a discovery (card 11), not a rise. */
+    minPrevPlays: 20,
+    /** Spec ch. 5: interest 1 at a gain of this many plays… */
+    minGain: 200,
+    /** …and at least this many times the year before. Interest is the smaller of the two ratios. */
+    minFactor: 2,
+  },
+
+  drop: {
+    /** Spec ch. 5: plays the year before. */
+    minPrevPlays: 50,
+    /** Spec ch. 5: interest 1 at a fall of this share of the year before (percent)… */
+    minFallPct: 70,
+    /** …and of at least this many plays. Interest is the smaller of the two ratios. */
+    minFall: 40,
+  },
 } as const;

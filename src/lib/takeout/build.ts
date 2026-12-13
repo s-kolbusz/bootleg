@@ -12,6 +12,7 @@ import type { PlayEvent } from "./classify";
 import { TakeoutError } from "./errors";
 import type { ArtistInfo, TrackInfo } from "../enrich/api";
 import { CITY_META, classifyScene, type Scene } from "./scenes";
+import { computeHistoryCards, type HistoryEvent } from "../cards/history";
 
 export const MIN_YEAR_PLAYS = 50;
 /** Fallback track length when we cannot infer one from repeat plays. */
@@ -130,6 +131,12 @@ export function buildDataset(
     artistInfo?: Map<string, ArtistInfo>;
     /** Shared-memory answers by `${artist}\u0000${title}`: cover and release year. */
     tracks?: Map<string, TrackInfo>;
+    /**
+     * Music entries of the whole history with their kinds, loops and intent
+     * (cards/history.ts), for the new cards (spec etap 3, batch 1). Without it
+     * those fields stay absent, as in a dataset saved before them.
+     */
+    history?: { events: HistoryEvent[]; monthsWithData: number };
   }
 ): BuildResult {
   const targetYear = opts.year ?? detectYear(events);
@@ -873,6 +880,16 @@ export function buildDataset(
   };
 
   if (opts.tracks) applyReleaseYears(dataset);
+
+  if (opts.history) {
+    const h = computeHistoryCards(opts.history.events, targetYear, opts.history.monthsWithData);
+    const withImage = <T extends { name: string; image: string | null }>(a: T): T => ({ ...a, image: imageOf(a.name) });
+    dataset.most_loyal = { ...h.most_loyal, artists: h.most_loyal.artists.map(withImage) };
+    dataset.loop_of_year = h.loop_of_year && { ...h.loop_of_year, cover: trackOf(h.loop_of_year.artist, h.loop_of_year.title)?.cover ?? null };
+    dataset.comebacks = h.comebacks.map(withImage);
+    dataset.rise = { ...h.rise, artists: h.rise.artists.map(withImage) };
+    dataset.drop = { ...h.drop, artists: h.drop.artists.map(withImage) };
+  }
 
   return {
     dataset,

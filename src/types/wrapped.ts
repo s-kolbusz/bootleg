@@ -150,6 +150,67 @@ export interface WhiplashReceipt {
   to_title: string;
 }
 
+/** An artist on the most-loyal card: whole history, months with at least 3 plays. */
+export interface LoyalArtist {
+  name: string;
+  image: string | null;
+  /** Calendar months (local time) with at least 3 plays. */
+  months: number;
+  /** Plays (play, loop, long) over the whole history. */
+  plays: number;
+  /** Plays per year, first to last year of the history. */
+  by_year: { year: number; plays: number }[];
+}
+
+export interface MostLoyal {
+  /** Months with any data in the export (the denominator). */
+  months_with_data: number;
+  /** Best first: months, then plays. At most 4. */
+  artists: LoyalArtist[];
+}
+
+/** The track with the most loop repeats over the whole year (not card 09's one-day record). */
+export interface LoopOfYear {
+  title: string;
+  artist: string;
+  cover: string | null;
+  /** Extra repeats summed over the year (sum of loopCount - 1). */
+  extra_plays: number;
+  /** Days with a loop of this track. */
+  loop_days: number;
+  /** The day with the most extra repeats, and how many. */
+  best_day: string;
+  best_day_extra: number;
+}
+
+/** An artist the listener returned to after a break (intent > 0). */
+export interface ComebackArtist {
+  name: string;
+  image: string | null;
+  /** Returns in the year after at least 7 days without a play. */
+  returns: number;
+  /** The longest break that ended in the year, in days, and the day it ended. */
+  longest_gap_days: number;
+  longest_gap_return: string;
+  /** Plays in the year. */
+  plays: number;
+}
+
+/** One artist's plays this year and the year before. */
+export interface YearShift {
+  name: string;
+  image: string | null;
+  prev_plays: number;
+  plays: number;
+}
+
+export interface YearShifts {
+  /** The history has plays in the year before. */
+  previous_year: boolean;
+  /** Candidates, most interesting first. At most 3. */
+  artists: YearShift[];
+}
+
 export interface WrappedDataset {
   meta: {
     source: string;
@@ -341,4 +402,16 @@ export interface WrappedDataset {
     top_genre_en: string;
   }[];
   slide_audio: Record<string, SlideAudio | null>;
+  /*
+   * New cards (spec etap 3, batch 1), from the whole history. Optional: a
+   * dataset saved before them (or the demo, or a gallery fixture) has none, and
+   * the cards then have no data.
+   */
+  most_loyal?: MostLoyal;
+  /** null = no loop in the year. */
+  loop_of_year?: LoopOfYear | null;
+  /** Best first: returns, then the longest break. At most 3. */
+  comebacks?: ComebackArtist[];
+  rise?: YearShifts;
+  drop?: YearShifts;
 }

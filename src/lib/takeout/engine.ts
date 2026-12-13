@@ -16,6 +16,7 @@ import type { OEmbedFetch } from "../extract/saved";
 import { loadExtract, saveExtract } from "../extract/store";
 import type { ExtractResult } from "../extract/types";
 import { buildDataset } from "./build";
+import { historyEventsOf, totalMonthsWithData } from "../cards/history";
 import { TakeoutError } from "./errors";
 import { ingestTakeout } from "./ingest";
 import type { NamedBlob } from "./zip";
@@ -87,6 +88,9 @@ interface ExtractStoreLike {
   saveExtract: (r: ExtractResult) => Promise<void>;
   loadExtract: () => Promise<ExtractResult | null>;
 }
+
+/** The whole history with kinds, loops and intent, for the new cards (spec etap 3, batch 1). */
+const historyOf = (r: ExtractResult, includeRegularYt: boolean) => ({ events: historyEventsOf(r, { includeRegularYt }), monthsWithData: totalMonthsWithData(r) });
 
 function infoOf(result: ExtractResult, built: ReturnType<typeof buildDataset>, historyEntriesFound: number): SessionInfo {
   return {
@@ -161,7 +165,7 @@ export class TakeoutEngine {
       throw new TakeoutError("too-few-plays", `Only a few plays in ${result.summaryYear}`);
     }
     const events = toPlayEvents(result, null, { includeRegularYt: true });
-    const built = buildDataset(events, { includeRegularYt: true, year: result.summaryYear });
+    const built = buildDataset(events, { includeRegularYt: true, year: result.summaryYear, history: historyOf(result, true) });
     if (signal?.aborted) throw new TakeoutError("aborted", "Aborted");
     // stored only once the cards exist, so a failed or cancelled upload never replaces the kept result
     report("save", 0);
@@ -183,7 +187,11 @@ export class TakeoutEngine {
   async load(): Promise<{ dataset: WrappedDataset; info: SessionInfo } | null> {
     const result = await this.store.loadExtract().catch(() => null);
     if (!result) return null;
-    const built = buildDataset(toPlayEvents(result, null, { includeRegularYt: true }), { includeRegularYt: true, year: result.summaryYear });
+    const built = buildDataset(toPlayEvents(result, null, { includeRegularYt: true }), {
+      includeRegularYt: true,
+      year: result.summaryYear,
+      history: historyOf(result, true),
+    });
     this.result = result;
     this.year = built.dataset.meta.year;
     this.enrichment = null;
@@ -224,7 +232,13 @@ export class TakeoutEngine {
     const tracks = e
       ? new Map<string, TrackInfo>(Object.values(e.tracks).map((t) => [`${nameOf.get(t.artistKey) ?? t.artistKey}\u0000${t.title}`, t]))
       : undefined;
-    const ds = buildDataset(toPlayEvents(result, null, { includeRegularYt }), { includeRegularYt, year: this.year ?? result.summaryYear, artistInfo, tracks }).dataset;
+    const ds = buildDataset(toPlayEvents(result, null, { includeRegularYt }), {
+      includeRegularYt,
+      year: this.year ?? result.summaryYear,
+      artistInfo,
+      tracks,
+      history: historyOf(result, includeRegularYt),
+    }).dataset;
     return this.enrichEnv && e ? inlineImages(ds, this.enrichEnv.fetchImage) : ds;
   }
 
