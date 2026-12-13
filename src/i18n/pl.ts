@@ -271,11 +271,11 @@ export const pl = {
       "comebacks.none": "Żaden wykonawca nie wrócił po przerwie",
       "comebacks.low": "Mało powrotów w tym roku",
       "rise.noPrevYear": "Brak danych z poprzedniego roku",
-      "rise.partial": "Last year or this year is only partly in your file", // PL-TODO
+      "rise.partial": "Brak pełnych danych za oba lata",
       "rise.none": "Żaden wykonawca nie zyskał od ubiegłego roku",
       "rise.low": "Żaden wykonawca nie zaliczył dużego awansu",
       "drop.noPrevYear": "Brak danych z poprzedniego roku",
-      "drop.partial": "Last year or this year is only partly in your file", // PL-TODO
+      "drop.partial": "Brak pełnych danych za oba lata",
       "drop.none": "Żaden wykonawca nie stracił od ubiegłego roku",
       "drop.low": "Żaden wykonawca nie zaliczył dużego spadku",
       "most-loyal.none": "Historia obejmuje mniej niż dwa lata",
