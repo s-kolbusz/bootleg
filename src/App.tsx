@@ -9,7 +9,7 @@ import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
 import { refreshDatasetCopy } from "./lib/takeout/copy";
 import { NO_OVERRIDES, type CardOverrides } from "./lib/cards/pool";
-import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveCardOverrides, saveRebuild, saveSettings, type ShellSettings } from "./lib/persist";
+import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveCardOverrides, saveRebuild, saveSettings, saveUpload, type ShellSettings } from "./lib/persist";
 import type { Choices, EnrichSession, EnrichState, TakeoutSession } from "./lib/takeoutClient";
 import { withViewTransition } from "./lib/viewTransition";
 import type { WrappedDataset } from "./types/wrapped";
@@ -404,7 +404,9 @@ export function App() {
           resumedRef.current = null;
           patchSettings({ includeRegularYt: true });
           setResult({ dataset, isDemo: false, regularYtPlays: session.info.regularYtPlays, session });
-          persist(dataset, session.info.regularYtPlays, true);
+          setOwnOverrides(NO_OVERRIDES); // a new file starts from the automatic choice
+          saveUpload({ dataset, regularYtPlays: session.info.regularYtPlays, includeRegularYt: true });
+          setHasSaved(true);
           go("player");
         }}
         onEnriched={async (session, dataset) => {

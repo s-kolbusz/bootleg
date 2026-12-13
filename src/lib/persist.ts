@@ -90,6 +90,8 @@ export function createResultStore(kv: KvStore) {
         if (prev?.card_overrides) next.card_overrides = prev.card_overrides;
         await kv.put(KEY, next);
       }),
+    /** A new file upload: the overrides belonged to the previous file, so they go. */
+    saveUpload: (r: Rebuilt) => serial(() => kv.put(KEY, { ...r, savedAt: Date.now() } satisfies SavedResult)),
     saveOverrides: (card_overrides: CardOverrides) =>
       serial(async () => {
         const prev = await read();
@@ -114,6 +116,14 @@ export async function saveRebuild(r: Rebuilt): Promise<void> {
     await results.saveRebuild(r);
   } catch {
     /* private mode or quota: the app still works, it just won't survive a reload */
+  }
+}
+
+export async function saveUpload(r: Rebuilt): Promise<void> {
+  try {
+    await results.saveUpload(r);
+  } catch {
+    /* as above */
   }
 }
 

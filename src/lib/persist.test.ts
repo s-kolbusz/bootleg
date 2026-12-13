@@ -43,6 +43,16 @@ describe("card overrides in the saved result", () => {
     expect((await store.load())?.card_overrides).toBeUndefined();
   });
 
+  it("are dropped by a new file upload, which may be someone else's or a newer export", async () => {
+    const store = createResultStore(createMemoryStore());
+    await store.saveRebuild({ dataset: syntheticDataset(2026), regularYtPlays: 0, includeRegularYt: true });
+    await store.saveOverrides({ include: ["eras"], exclude: ["minutes"] });
+    await store.saveUpload({ dataset: syntheticDataset(2026), regularYtPlays: 5, includeRegularYt: true });
+    const saved = await store.load();
+    expect(saved?.regularYtPlays).toBe(5);
+    expect(saved?.card_overrides).toBeUndefined();
+  });
+
   it("keep the order of concurrent writes (no lost update)", async () => {
     const store = createResultStore(createMemoryStore());
     const ds = syntheticDataset(2026);
