@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset, YearShift } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDec, fmtNum } from "../lib/i18n";
+import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getDropRoast, getRiseRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 
@@ -42,7 +42,8 @@ function SlideYearShift({
   const monthLetters = Array.from({ length: 12 }, (_, m) =>
     new Intl.DateTimeFormat(lang === "pl" ? "pl-PL" : "en-US", { month: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(year, m, 15)))
   );
-  const playsWord = (n: number) => enPlural(n, "play", "plays");
+  const playsWord = (n: number) =>
+    lang === "pl" ? plPlural(n, "odtworzenie", "odtworzenia", "odtworzeń") : enPlural(n, "play", "plays");
 
   const c =
     lang === "pl"
