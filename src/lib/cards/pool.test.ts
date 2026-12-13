@@ -271,6 +271,9 @@ describe("new cards, batch 2", () => {
     expect(entry(evaluatePool(data), "first-track")).toMatchObject({ interest: 1, reason: null });
     data.first_track = first({ artist_rank: T.firstTrack.artistTopRank + 1 });
     expect(entry(evaluatePool(data), "first-track")).toMatchObject({ interest: 0, reason: "first-track.low" });
+    // no rank (the artist is outside the dataset's ranking): only the plays count
+    data.first_track = first({ artist_rank: null, later_plays: 0 });
+    expect(entry(evaluatePool(data), "first-track")).toMatchObject({ hasData: true, interest: 0 });
     // a higher rank grows it linearly: #1 is 20 places above the threshold
     data.first_track = first({ artist_rank: 1 });
     expect(entry(evaluatePool(data), "first-track").interest).toBe(1.95);
@@ -294,6 +297,9 @@ describe("new cards, batch 2", () => {
     expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ hasData: false, reason: "year-long-track.none" });
     data.year_long_track = song(5, T.yearLongTrack.minMonthsInYear - 1);
     expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ hasData: false, reason: "year-long-track.none" });
+    // a full year, but the top song is in 5 months only: the top-up rule must not show "stayed all year"
+    data.year_long_track = song(T.yearLongTrack.minMonths - 1, 12);
+    expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ hasData: false, interest: 0, reason: "year-long-track.none" });
     data.year_long_track = song(6, T.yearLongTrack.minMonthsInYear);
     expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ hasData: true, interest: 0.75, reason: "year-long-track.low" });
     data.year_long_track = song(T.yearLongTrack.months, 12);

@@ -143,6 +143,8 @@ export const T = {
   yearLongTrack: {
     /** Spec ch. 5: months of the year with any play; a shorter year cannot show a track that lasted. */
     minMonthsInYear: 6,
+    /** Review, SEB-524: the song itself needs a play in this many months, or the top-up rule could show "stayed all year" for a song heard in two. */
+    minMonths: 6,
     /** Spec ch. 5: interest 1 when one song (versions summed) has a play in this many months of the year. */
     months: 8,
   },

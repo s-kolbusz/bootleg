@@ -30,6 +30,8 @@ export function SlideYearLongTrack({
   const roast = tone === "roast" ? getYearLongTrackRoast(lang, y.title, same) : null;
   const peak = peakIndex(y.by_month);
   const missed = y.months_in_year - y.months;
+  // a runner-up with as many months: the sub-line must not claim the song is the only one
+  const tied = y.runners.some((r) => r.months >= y.months);
   const plays = fmtNum(y.plays, lang);
   const inset = insetOnAccent(theme);
 
@@ -40,7 +42,9 @@ export function SlideYearLongTrack({
           headline: same ? `Numer jeden też nie odpuszczał: ${y.title}` : `Nie odpuszczał przez cały rok: ${y.title}`,
           sub: same
             ? `To Twój najczęściej grany utwór. Łącznie ${plays} ${plPlural(y.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w roku.`
-            : `Nie numer jeden, ale żaden inny utwór nie wracał w tylu miesiącach.`,
+            : tied
+              ? `Not your most played track, but it came back in ${y.months} of your ${y.months_in_year} months.` // PL-TODO
+              : `Nie numer jeden, ale żaden inny utwór nie wracał w tylu miesiącach.`,
           pill: `${y.months} Z ${y.months_in_year} MIESIĘCY`,
           heroKicker: missed === 0 ? "ANI JEDNEGO MIESIĄCA PRZERWY" : `${missed} ${plPlural(missed, "MIESIĄC", "MIESIĄCE", "MIESIĘCY")} BEZ NIEGO`,
           monthsUnit: plPlural(y.months, "miesiąc z odtworzeniem", "miesiące z odtworzeniem", "miesięcy z odtworzeniem"),
@@ -56,7 +60,9 @@ export function SlideYearLongTrack({
           headline: same ? `Your #1 also stayed all year: ${y.title}` : `It stayed all year: ${y.title}`,
           sub: same
             ? `You know it as your most played track: here is how its ${plays} plays spread over the year.`
-            : `Not your most played track, but no other came back in as many months.`,
+            : tied
+              ? `Not your most played track, but it came back in ${y.months} of your ${y.months_in_year} months.`
+              : `Not your most played track, but no other came back in as many months.`,
           pill: `${y.months} OF ${y.months_in_year} MONTHS`,
           heroKicker: missed === 0 ? "NOT ONE MONTH MISSED" : `${missed} ${enPlural(missed, "MONTH", "MONTHS")} WITHOUT IT`,
           monthsUnit: enPlural(y.months, "month with a play", "months with a play"),

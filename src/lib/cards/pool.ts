@@ -118,7 +118,7 @@ const RULES: Record<string, (d: WrappedDataset) => Judged> = {
     if (!f) return { hasData: false, interest: 0 };
     // spec ch. 5: either is enough. Above the threshold: plays / 5, or 1 + 1/20 for every place above #20.
     const top = T.firstTrack.artistTopRank;
-    const byRank = f.artist_rank >= 1 && f.artist_rank <= top ? 1 + (top - f.artist_rank) / top : 0;
+    const byRank = f.artist_rank !== null && f.artist_rank >= 1 && f.artist_rank <= top ? 1 + (top - f.artist_rank) / top : 0;
     return { hasData: true, interest: Math.max(ratio(f.later_plays, T.firstTrack.laterPlays), byRank) };
   },
   "long-forms": (d) => {
@@ -133,7 +133,8 @@ const RULES: Record<string, (d: WrappedDataset) => Judged> = {
   "year-long-track": (d) => {
     if (d.year_long_track === undefined) return NO_FIELD;
     const y = d.year_long_track;
-    return { hasData: Boolean(y) && y!.months_in_year >= T.yearLongTrack.minMonthsInYear, interest: y ? ratio(y.months, T.yearLongTrack.months) : 0 };
+    if (!y || y.months_in_year < T.yearLongTrack.minMonthsInYear || y.months < T.yearLongTrack.minMonths) return { hasData: false, interest: 0 };
+    return { hasData: true, interest: ratio(y.months, T.yearLongTrack.months) };
   },
   searched: (d) => {
     if (d.searched === undefined) return NO_FIELD;
