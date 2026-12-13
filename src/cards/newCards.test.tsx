@@ -10,7 +10,13 @@ const LONG = "The Extraordinarily Long-Named Midnight Orchestra of Somewhere Far
 
 function withNewCards(): WrappedDataset {
   const d = syntheticDataset();
-  const a = (name: string, prev_plays: number, plays: number) => ({ name, image: null, prev_plays, plays });
+  const a = (name: string, prev_plays: number, plays: number) => ({
+    name,
+    image: null,
+    prev_plays,
+    plays,
+    by_month: { prev: Array.from({ length: 12 }, (_, i) => Math.round(prev_plays / 12) + (i % 3)), now: Array.from({ length: 12 }, (_, i) => Math.round((plays * (i + 1)) / 78)) },
+  });
   d.most_loyal = {
     months_with_data: 62,
     artists: [
@@ -19,10 +25,10 @@ function withNewCards(): WrappedDataset {
       { name: "Kizo", image: null, months: 30, plays: 500, by_year: [] },
     ],
   };
-  d.loop_of_year = { title: "Glass Hours (Extended Version)", artist: "Nova Fjord", cover: null, extra_plays: 41, loop_days: 9, best_day: "2026-03-14", best_day_extra: 12 };
+  d.loop_of_year = { title: "Glass Hours (Extended Version)", artist: "Nova Fjord", cover: null, extra_plays: 41, loop_days: 9, best_day: "2026-03-14", best_day_extra: 12, loop_dates: ["2026-02-01", "2026-03-14"] };
   d.comebacks = [
-    { name: "Velvet Kettle", image: null, returns: 6, longest_gap_days: 63, longest_gap_return: "2026-05-03", plays: 140 },
-    { name: "Kizo", image: null, returns: 4, longest_gap_days: 20, longest_gap_return: "2026-02-01", plays: 90 },
+    { name: "Velvet Kettle", image: null, returns: 6, longest_gap_days: 63, longest_gap_return: "2026-05-03", plays: 140, return_dates: ["2026-02-01", "2026-05-03"] },
+    { name: "Kizo", image: null, returns: 4, longest_gap_days: 20, longest_gap_return: "2026-02-01", plays: 90, return_dates: ["2026-02-01", "2026-05-03"] },
   ];
   d.rise = { previous_year: true, artists: [a("Juniper Static", 130, 772), a("Kizo", 40, 300)] };
   d.drop = { previous_year: true, artists: [a("Glass Harbor", 80, 10), a("Moss Choir", 254, 0)] };

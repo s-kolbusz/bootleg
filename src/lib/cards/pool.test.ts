@@ -116,7 +116,7 @@ describe("new cards, batch 1", () => {
     months_with_data: monthsWithData,
     artists: [{ name: "A", image: null, months, plays: 500, by_year: [] }],
   });
-  const shift = (prev_plays: number, plays: number) => ({ previous_year: true, artists: [{ name: "A", image: null, prev_plays, plays }] });
+  const shift = (prev_plays: number, plays: number) => ({ previous_year: true, artists: [{ name: "A", image: null, prev_plays, plays, by_month: { prev: Array(12).fill(0), now: Array(12).fill(0) } }] });
 
   it("a dataset saved before them (no fields) has no data and asks for the file again", () => {
     const pool = evaluatePool(data);
@@ -138,7 +138,7 @@ describe("new cards, batch 1", () => {
   });
 
   it("loop-of-year: any run of 3; interest = extra repeats / 5", () => {
-    const loop = (extra_plays: number) => ({ title: "S", artist: "A", cover: null, extra_plays, loop_days: 2, best_day: "2026-02-01", best_day_extra: 2 });
+    const loop = (extra_plays: number) => ({ title: "S", artist: "A", cover: null, extra_plays, loop_days: 2, best_day: "2026-02-01", best_day_extra: 2, loop_dates: ["2026-02-01", "2026-03-14"] });
     data.loop_of_year = loop(T.loopOfYear.extraRepeats);
     expect(entry(evaluatePool(data), "loop-of-year")).toMatchObject({ hasData: true, interest: 1, reason: null });
     data.loop_of_year = loop(T.loopOfYear.extraRepeats - 1);
@@ -150,7 +150,7 @@ describe("new cards, batch 1", () => {
   });
 
   it("comebacks: one return is data; interest = returns of the top artist / 3", () => {
-    const cb = (returns: number) => [{ name: "A", image: null, returns, longest_gap_days: 30, longest_gap_return: "2026-04-01", plays: 40 }];
+    const cb = (returns: number) => [{ name: "A", image: null, returns, longest_gap_days: 30, longest_gap_return: "2026-04-01", plays: 40, return_dates: ["2026-02-01", "2026-05-03"] }];
     data.comebacks = cb(T.comebacks.returns);
     expect(entry(evaluatePool(data), "comebacks")).toMatchObject({ hasData: true, interest: 1, reason: null });
     data.comebacks = cb(T.comebacks.returns - 1);

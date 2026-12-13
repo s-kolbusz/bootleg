@@ -181,6 +181,8 @@ export interface LoopOfYear {
   /** The day with the most extra repeats, and how many. */
   best_day: string;
   best_day_extra: number;
+  /** Every day with a loop of this track, oldest first. */
+  loop_dates: string[];
 }
 
 /** An artist the listener returned to after a break (intent > 0). */
@@ -194,6 +196,8 @@ export interface ComebackArtist {
   longest_gap_return: string;
   /** Plays in the year. */
   plays: number;
+  /** Every return in the year, oldest first. */
+  return_dates: string[];
 }
 
 /** One artist's plays this year and the year before. */
@@ -202,6 +206,8 @@ export interface YearShift {
   image: string | null;
   prev_plays: number;
   plays: number;
+  /** Plays per calendar month (0 = January), the year before and this year. */
+  by_month: { prev: number[]; now: number[] };
 }
 
 export interface YearShifts {

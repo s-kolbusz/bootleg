@@ -3,6 +3,7 @@ import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDateShort, fmtNum } from "../lib/i18n";
 import { getComebacksRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
+import { YearTimeline } from "./YearTimeline";
 
 /**
  * Comebacks (spec etap 3, ch. 9): artists the listener returned to after a
@@ -70,7 +71,7 @@ export function SlideComebacks({
 
       {/* Zone B */}
       <div className="flex-1 min-h-0 flex flex-col gap-4">
-        <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-[1.4] min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-4">
+        <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-[1.6] min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-5">
           <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-80">{c.kicker}</div>
           <div className="flex items-center gap-5 min-w-0">
             <MediaAvatar src={top.image} name={top.name} size={144} theme={theme} rounded="full" />
@@ -83,6 +84,7 @@ export function SlideComebacks({
             <div className="font-display font-black text-[160px] leading-[0.84] tracking-[-0.05em] tabular-nums">{top.returns}×</div>
             <div className="font-display font-black text-[38px] leading-[1.1] pb-2">{c.returns}</div>
           </div>
+          <YearTimeline year={year} dates={top.return_dates} lang={lang} highlight={top.longest_gap_return} trackColor="rgba(0,0,0,0.12)" />
         </div>
 
         {others.length > 0 && (

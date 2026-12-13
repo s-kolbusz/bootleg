@@ -35,9 +35,13 @@ function SlideYearShift({
   const muted = theme.isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)";
   const factor = top.prev_plays > 0 ? top.plays / top.prev_plays : 0;
   const fallPct = top.prev_plays > 0 ? Math.round((100 * (top.prev_plays - top.plays)) / top.prev_plays) : 0;
-  const badge = rise ? `×${fmtDec(factor, lang)}` : `−${fallPct}%`;
+  const badge = rise ? `${fmtDec(factor, lang)}×` : `−${fallPct}%`;
   const max = Math.max(1, top.plays, top.prev_plays);
   const delta = Math.abs(top.plays - top.prev_plays);
+  const monthMax = Math.max(1, ...top.by_month.now, ...top.by_month.prev);
+  const monthLetters = Array.from({ length: 12 }, (_, m) =>
+    new Intl.DateTimeFormat(lang === "pl" ? "pl-PL" : "en-US", { month: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(year, m, 15)))
+  );
   const playsWord = (n: number) => enPlural(n, "play", "plays");
 
   const c =
@@ -47,6 +51,7 @@ function SlideYearShift({
           headline: rise ? `${top.name} went from side act to headliner` : `You drifted away from ${top.name}`, // PL-TODO
           kicker: rise ? `+${fmtNum(delta, lang)} ${playsWord(delta)} VS LAST YEAR` : `−${fmtNum(delta, lang)} ${playsWord(delta)} VS LAST YEAR`, // PL-TODO
           othersKicker: rise ? "ALSO ON THE WAY UP" : "ALSO FADING OUT", // PL-TODO
+          heroSub: rise ? `as many plays as in ${prevYear}` : `fewer plays than in ${prevYear}`, // PL-TODO
           footer: rise
             ? `Not a new crush: you already knew ${top.name} in ${prevYear}.` // PL-TODO
             : top.plays === 0
@@ -58,6 +63,7 @@ function SlideYearShift({
           headline: rise ? `${top.name} went from side act to headliner` : `You drifted away from ${top.name}`,
           kicker: rise ? `+${fmtNum(delta, lang)} ${playsWord(delta)} VS LAST YEAR` : `−${fmtNum(delta, lang)} ${playsWord(delta)} VS LAST YEAR`,
           othersKicker: rise ? "ALSO ON THE WAY UP" : "ALSO FADING OUT",
+          heroSub: rise ? `as many plays as in ${prevYear}` : `fewer plays than in ${prevYear}`,
           footer: rise
             ? `Not a new crush: you already knew ${top.name} in ${prevYear}.`
             : top.plays === 0
@@ -85,34 +91,53 @@ function SlideYearShift({
       {/* Zone B */}
       <div className="flex-1 min-h-0 flex flex-col gap-4">
         <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-[1.6] min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-5">
-          <div className="flex items-center justify-between gap-4 min-w-0">
-            <div className="flex items-center gap-5 min-w-0">
-              <MediaAvatar src={top.image} name={top.name} size={144} theme={theme} rounded="full" />
-              <div className="min-w-0">
-                <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-80 truncate">{c.kicker}</div>
-                <div className="font-display font-black text-[52px] leading-[1.05] tracking-[-0.02em] truncate">{top.name}</div>
-              </div>
+          <div className="flex items-center gap-5 min-w-0">
+            <MediaAvatar src={top.image} name={top.name} size={144} theme={theme} rounded="full" />
+            <div className="min-w-0">
+              <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-80 truncate">{c.kicker}</div>
+              <div className="font-display font-black text-[52px] leading-[1.05] tracking-[-0.02em] truncate">{top.name}</div>
             </div>
-            <div
-              style={{ backgroundColor: theme.accentText, color: theme.accent }}
-              className="px-5 py-2 rounded-full font-display text-[44px] font-black shrink-0 tabular-nums"
-            >
-              {badge}
+          </div>
+
+          <div>
+            <div className="font-display font-black text-[160px] leading-[0.84] tracking-[-0.05em] tabular-nums">{badge}</div>
+            <div className="font-display font-black text-[38px] leading-[1.1] mt-4">{c.heroSub}</div>
+          </div>
+
+          {/* month by month: last year faint, this year strong */}
+          <div className="flex-1 min-h-[120px] flex flex-col">
+            <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 items-end">
+              {top.by_month.now.map((n, i) => {
+                const p = top.by_month.prev[i];
+                return (
+                  <div key={i} className="h-full flex items-end justify-center gap-[3px]">
+                    <div style={{ height: `${Math.max(2, (100 * p) / monthMax)}%`, backgroundColor: theme.accentText, opacity: 0.35 }} className="w-1/2 rounded-t-[8px]" />
+                    <div style={{ height: `${Math.max(2, (100 * n) / monthMax)}%`, backgroundColor: theme.accentText, opacity: 0.9 }} className="w-1/2 rounded-t-[8px]" />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-12 gap-2 mt-2">
+              {monthLetters.map((m, i) => (
+                <div key={i} className="font-display text-[19px] font-extrabold text-center opacity-70 uppercase">
+                  {m}
+                </div>
+              ))}
             </div>
           </div>
 
           {/* last year vs this year */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {bars.map((b) => (
               <div key={b.y} className="flex items-center gap-5">
                 <div className="w-[96px] shrink-0 font-display text-[28px] font-extrabold tabular-nums opacity-85">{b.y}</div>
-                <div className="flex-1 min-w-0 h-[72px] rounded-[18px] overflow-hidden" style={{ backgroundColor: "rgba(0,0,0,0.10)" }}>
+                <div className="flex-1 min-w-0 h-[56px] rounded-[16px] overflow-hidden" style={{ backgroundColor: "rgba(0,0,0,0.10)" }}>
                   <div
                     style={{ width: `${Math.max(2, (100 * b.n) / max)}%`, backgroundColor: theme.accentText, opacity: b.strong ? 0.9 : 0.4 }}
-                    className="h-full rounded-[18px]"
+                    className="h-full rounded-[16px]"
                   />
                 </div>
-                <div className="w-[190px] shrink-0 text-right font-display font-black text-[64px] leading-none tracking-[-0.03em] tabular-nums">
+                <div className="w-[190px] shrink-0 text-right font-display font-black text-[56px] leading-none tracking-[-0.03em] tabular-nums">
                   {fmtNum(b.n, lang)}
                 </div>
               </div>

@@ -7,7 +7,7 @@ describe("new cards vs the existing ones (spec etap 3, ch. 9)", () => {
     const d = syntheticDataset();
     d.obsessions.detected_loops = [];
     d.obsessions.longest_loop = { title: "Fog", artist: "Kizo", consecutive_plays: 5, date: "2026-02-01", cover: null };
-    d.loop_of_year = { title: "fog", artist: "Kizo", cover: null, extra_plays: 9, loop_days: 4, best_day: "2026-02-01", best_day_extra: 4 };
+    d.loop_of_year = { title: "fog", artist: "Kizo", cover: null, extra_plays: 9, loop_days: 4, best_day: "2026-02-01", best_day_extra: 4, loop_dates: ["2026-02-01", "2026-03-14"] };
     expect(loopMatchesCard09(d)).toBe(true);
     d.loop_of_year = { ...d.loop_of_year, title: "Other" };
     expect(loopMatchesCard09(d)).toBe(false);

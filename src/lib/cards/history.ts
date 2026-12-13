@@ -137,7 +137,7 @@ function loopOfYear(plays: HistoryEvent[], year: number): LoopOfYear | null {
   // the version looped most names the song
   const [artist, title] = [...top.titles].sort((a, b) => b[1] - a[1])[0][0].split("\u0000");
   const [best_day, best_day_extra] = [...top.days].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-  return { title, artist, cover: null, extra_plays: top.extra, loop_days: top.days.size, best_day, best_day_extra };
+  return { title, artist, cover: null, extra_plays: top.extra, loop_days: top.days.size, best_day, best_day_extra, loop_dates: [...top.days.keys()].sort() };
 }
 
 function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
@@ -151,20 +151,30 @@ function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
   const out: ComebackArtist[] = [];
   for (const [name, set] of days) {
     const sorted = [...set].sort();
-    let returns = 0;
+    const returnDates: string[] = [];
     let longest = 0;
     let longestDay = "";
     for (let i = 1; i < sorted.length; i++) {
       if (Number(sorted[i].slice(0, 4)) !== year) continue;
       const gap = dayNumber(sorted[i]) - dayNumber(sorted[i - 1]);
       if (gap < T.comebacks.gapDays) continue;
-      returns++;
+      returnDates.push(sorted[i]);
       if (gap > longest) {
         longest = gap;
         longestDay = sorted[i];
       }
     }
-    if (returns > 0) out.push({ name, image: null, returns, longest_gap_days: longest, longest_gap_return: longestDay, plays: yearPlays.get(name) ?? 0 });
+    if (returnDates.length > 0) {
+      out.push({
+        name,
+        image: null,
+        returns: returnDates.length,
+        longest_gap_days: longest,
+        longest_gap_return: longestDay,
+        plays: yearPlays.get(name) ?? 0,
+        return_dates: returnDates,
+      });
+    }
   }
   return out.sort((a, b) => b.returns - a.returns || b.longest_gap_days - a.longest_gap_days || a.name.localeCompare(b.name)).slice(0, 3);
 }
@@ -172,12 +182,15 @@ function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
 function yearShifts(plays: HistoryEvent[], year: number): { rise: YearShifts; drop: YearShifts } {
   const now = new Map<string, number>();
   const before = new Map<string, number>();
+  const months = new Map<string, { prev: number[]; now: number[] }>();
   for (const e of plays) {
-    if (e.year === year) inc(now, e.artist);
-    else if (e.year === year - 1) inc(before, e.artist);
+    if (e.year !== year && e.year !== year - 1) continue;
+    inc(e.year === year ? now : before, e.artist);
+    const m = months.get(e.artist) ?? months.set(e.artist, { prev: Array(12).fill(0), now: Array(12).fill(0) }).get(e.artist)!;
+    (e.year === year ? m.now : m.prev)[Number(e.month.slice(5, 7)) - 1]++;
   }
   const previous_year = before.size > 0;
-  const shifts: YearShift[] = [...before].map(([name, prev_plays]) => ({ name, image: null, prev_plays, plays: now.get(name) ?? 0 }));
+  const shifts: YearShift[] = [...before].map(([name, prev_plays]) => ({ name, image: null, prev_plays, plays: now.get(name) ?? 0, by_month: months.get(name)! }));
   const rank = (score: (a: YearShift) => number) => (a: YearShift, b: YearShift) =>
     score(b) - score(a) || Math.abs(b.plays - b.prev_plays) - Math.abs(a.plays - a.prev_plays) || a.name.localeCompare(b.name);
   const rise = shifts.filter((a) => a.prev_plays >= T.rise.minPrevPlays && a.plays > a.prev_plays).sort(rank(riseInterest)).slice(0, 3);

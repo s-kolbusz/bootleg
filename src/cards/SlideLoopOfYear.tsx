@@ -3,6 +3,7 @@ import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDateShort, fmtNum } from "../lib/i18n";
 import { getLoopOfYearRoast } from "../lib/roastCopy";
 import { enPlural, loopMatchesCard09 } from "./cardData";
+import { YearTimeline } from "./YearTimeline";
 
 /**
  * Loop of the year (spec etap 3, ch. 9): the track with the most repeats over
@@ -36,6 +37,7 @@ export function SlideLoopOfYear({
           heroDays: enPlural(loop.loop_days, "day on loop", "days on loop"), // PL-TODO
           heroExtra: "extra plays, back to back, all year", // PL-TODO
           extraTile: "EXTRA PLAYS ALL YEAR", // PL-TODO
+          whenKicker: "DAYS WITH A LOOP", // PL-TODO
           daysTile: "DAYS ON LOOP", // PL-TODO
           bestTile: `BEST DAY · ${fmtDateShort(loop.best_day, lang)}`, // PL-TODO
           bestValue: `+${fmtNum(loop.best_day_extra, lang)}`,
@@ -49,6 +51,7 @@ export function SlideLoopOfYear({
           heroDays: enPlural(loop.loop_days, "day on loop", "days on loop"),
           heroExtra: "extra plays, back to back, all year",
           extraTile: "EXTRA PLAYS ALL YEAR",
+          whenKicker: "DAYS WITH A LOOP",
           daysTile: "DAYS ON LOOP",
           bestTile: `BEST DAY · ${fmtDateShort(loop.best_day, lang)}`,
           bestValue: `+${fmtNum(loop.best_day_extra, lang)}`,
@@ -79,31 +82,35 @@ export function SlideLoopOfYear({
 
       {/* Zone B */}
       <div className="flex-1 min-h-0 flex flex-col gap-4">
-        <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-[1.6] min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-4">
+        <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-1 min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-6">
           <div className="flex items-center gap-6 min-w-0">
-            <MediaAvatar src={loop.cover} name={loop.title} size={200} theme={theme} rounded="3xl" />
+            <MediaAvatar src={loop.cover} name={loop.title} size={260} theme={theme} rounded="3xl" />
             <div className="min-w-0">
-              <div className="font-display font-black text-[52px] leading-[1.02] tracking-[-0.02em] line-clamp-2 break-words">{loop.title}</div>
+              <div className="font-display font-black text-[56px] leading-[1.02] tracking-[-0.02em] line-clamp-2 break-words">{loop.title}</div>
               <div className="font-sans text-[28px] font-semibold opacity-85 truncate mt-2">{loop.artist}</div>
             </div>
           </div>
           <div>
-            <div className="font-display font-black text-[180px] leading-[0.84] tracking-[-0.05em] tabular-nums">{hero}</div>
+            <div className="font-display font-black text-[220px] leading-[0.84] tracking-[-0.05em] tabular-nums">{hero}</div>
             <div className="font-display font-black text-[38px] leading-[1.1] mt-4">{heroSub}</div>
+          </div>
+          <div>
+            <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-80 mb-3">{c.whenKicker}</div>
+            <YearTimeline year={year} dates={loop.loop_dates} lang={lang} highlight={daysMode ? undefined : loop.best_day} trackColor="rgba(0,0,0,0.12)" />
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 grid gap-4" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
-          {stats.map((s) => (
-            <div key={s.k} style={{ backgroundColor: theme.surface }} className="min-h-0 rounded-[32px] p-7 flex flex-col justify-between">
-              <div style={{ color: theme.secondary }} className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase">
-                {s.k}
+        <div style={{ backgroundColor: theme.surface }} className="shrink-0 rounded-[32px] p-7 grid gap-4">
+          <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+            {stats.map((s) => (
+              <div key={s.k} style={{ backgroundColor: muted }} className="rounded-[24px] px-6 py-5 min-w-0">
+                <div style={{ color: theme.secondary }} className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase truncate">
+                  {s.k}
+                </div>
+                <div className="font-display font-black text-[80px] leading-none tracking-[-0.03em] tabular-nums mt-3">{s.v}</div>
               </div>
-              <div style={{ backgroundColor: muted }} className="rounded-[24px] px-6 py-4 font-display font-black text-[88px] leading-none tracking-[-0.03em] tabular-nums">
-                {s.v}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         <div style={{ backgroundColor: theme.surfaceStrong, color: "#FFFFFF" }} className="shrink-0 rounded-[24px] px-7 py-4">
