@@ -890,8 +890,18 @@ export function buildDataset(
     dataset.rise = { ...h.rise, artists: h.rise.artists.map(withImage) };
     dataset.drop = { ...h.drop, artists: h.drop.artists.map(withImage) };
     const coverOf = (artist: string, title: string) => trackOf(artist, title)?.cover ?? null;
-    dataset.first_track = h.first_track && { ...h.first_track, cover: coverOf(h.first_track.artist, h.first_track.title) };
-    dataset.top_guest = { ...h.top_guest, guests: h.top_guest.guests.map((g) => ({ ...withImage(g), hosts: g.hosts.map(withImage) })) };
+    // rank and plays as cards 06/07 show them; an artist outside that ranking gets no rank (the two counts can differ)
+    const ranked = h.first_track ? dataset.top_artists.findIndex((a) => a.name === h.first_track!.artist) : -1;
+    dataset.first_track = h.first_track && {
+      ...h.first_track,
+      cover: coverOf(h.first_track.artist, h.first_track.title),
+      artist_rank: ranked >= 0 ? ranked + 1 : null,
+      artist_plays: ranked >= 0 ? dataset.top_artists[ranked].plays : h.first_track.artist_plays,
+    };
+    dataset.top_guest = {
+      ...h.top_guest,
+      guests: h.top_guest.guests.map((g) => ({ ...withImage(g), hosts: g.hosts.map(withImage), top_tracks: g.top_tracks.map((t) => ({ ...t, image: imageOf(t.artist) })) })),
+    };
     const y = h.year_long_track;
     dataset.year_long_track = y && { ...y, cover: coverOf(y.artist, y.title), runners: y.runners.map((s) => ({ ...s, cover: coverOf(s.artist, s.title) })) };
     dataset.long_forms = h.long_forms;

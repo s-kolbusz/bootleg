@@ -248,7 +248,14 @@ export interface FirstTrack {
   by_month: number[];
   /** The artist's plays in the year and rank among all artists (1 = most played). */
   artist_plays: number;
-  artist_rank: number;
+  /** null = the artist is outside the dataset's own ranking (`top_artists`), so no rank is shown. */
+  artist_rank: number | null;
+  /** The artist's plays per calendar month of the year (0 = January). */
+  artist_by_month?: number[];
+  /** The next play of anything after the first one; null = there was none. */
+  next_play?: { title: string; artist: string; date: string; time: string } | null;
+  /** The artist's next play after the first one (any track); null = there was none. */
+  artist_next?: { title: string; date: string; time: string } | null;
   /** What followed on that first day: the first plays in order, this one first. At most 4. */
   first_day: { title: string; artist: string; time: string }[];
   /** Plays on that first day. */
@@ -268,7 +275,7 @@ export interface GuestArtist {
   /** All the main artists they guested with. */
   host_count: number;
   /** Their most played guest spots. At most 3. */
-  top_tracks: { title: string; artist: string; plays: number }[];
+  top_tracks: { title: string; artist: string; plays: number; image?: string | null }[];
   /** Their own plays as the main artist in the year. */
   own_plays: number;
 }

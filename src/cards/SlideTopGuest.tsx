@@ -113,7 +113,7 @@ export function SlideTopGuest({
           </div>
           {top.top_tracks.map((t, i) => (
             <div key={`${t.artist}-${t.title}`} className={`flex items-center gap-4 min-w-0 py-2.5 ${i > 0 ? "border-t" : "mt-1"}`} style={{ borderColor: "rgba(128,128,128,0.35)" }}>
-              <MediaAvatar src={hostImage.get(t.artist) ?? null} name={t.artist} size={68} theme={theme} rounded="full" />
+              <MediaAvatar src={t.image ?? hostImage.get(t.artist) ?? null} name={t.artist} size={68} theme={theme} rounded="full" />
               <div className="min-w-0 flex-1">
                 <div className="font-display font-black text-[32px] leading-[1.1] tracking-[-0.02em] truncate">{t.title}</div>
                 <div className="font-sans text-[22px] font-semibold opacity-85 truncate">{c.withHost(t.artist)}</div>

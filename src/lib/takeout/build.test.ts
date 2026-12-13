@@ -220,6 +220,17 @@ describe("new cards from the whole history (spec etap 3, batch 1)", () => {
     expect(ds.searched).toBeUndefined();
   });
 
+  it("first-track takes the artist's rank and plays from the dataset's own ranking", () => {
+    const ranked = buildDataset(base, { includeRegularYt: true, year: 2026 }).dataset.top_artists;
+    const third = ranked[2];
+    const history = [hist("2026-01-02", third.name), hist("2026-01-03", "Someone Else"), hist("2026-01-03", "Someone Else")];
+    const ds = buildDataset(base, { includeRegularYt: true, year: 2026, history: { events: history, monthsWithData: { 2026: 2 } } }).dataset;
+    expect(ds.first_track).toMatchObject({ artist: third.name, artist_rank: 3, artist_plays: third.plays });
+    const unranked = [hist("2026-01-02", "Nobody In The Ranking"), ...history];
+    const out = buildDataset(base, { includeRegularYt: true, year: 2026, history: { events: unranked, monthsWithData: { 2026: 2 } } }).dataset;
+    expect(out.first_track).toMatchObject({ artist: "Nobody In The Ranking", artist_rank: null });
+  });
+
   it("fills the batch 2 fields, with photos and covers from enrichment", () => {
     const history = [
       hist("2026-01-02", "Kizo", { tsMs: Date.parse("2026-01-02T03:07:00Z"), time: "03:07", guests: ["Gibbs"] }),
@@ -234,6 +245,11 @@ describe("new cards from the whole history (spec etap 3, batch 1)", () => {
     const ds = buildDataset(base, { includeRegularYt: true, year: 2026, history: { events: history, monthsWithData: { 2026: 2 }, searches }, artistInfo, tracks }).dataset;
     expect(ds.first_track).toMatchObject({ title: "Fog", artist: "Kizo", date: "2026-01-02", time: "03:07", cover: "https://img/fog.jpg" });
     expect(ds.top_guest).toMatchObject({ guest_plays: 1, guests: [{ name: "Gibbs", plays: 1, image: "https://img/gibbs.jpg", hosts: [{ name: "Kizo", image: "https://img/kizo.jpg", plays: 1 }] }] });
+    // every guest spot carries its host's photo, also for a host outside the top three
+    expect(ds.top_guest?.guests[0].top_tracks[0]).toMatchObject({ artist: "Kizo", image: "https://img/kizo.jpg" });
+    // rank and plays as cards 06/07 have them; an artist outside that ranking has no rank
+    const top = ds.top_artists.findIndex((a) => a.name === "Kizo");
+    expect(ds.first_track).toMatchObject({ artist_rank: top + 1, artist_plays: ds.top_artists[top].plays });
     expect(ds.year_long_track).toMatchObject({ title: "Fog", months: 1, months_in_year: 2, cover: "https://img/fog.jpg" });
     expect(ds.long_forms).toMatchObject({ count: 1, minutes: 60, items: [{ title: "Set", channel: "Boiler Room", length_min: 60 }] });
     expect(ds.searched).toMatchObject({ count: 1, artists: [{ name: "Kizo", image: "https://img/kizo.jpg", track: "Fog" }] });

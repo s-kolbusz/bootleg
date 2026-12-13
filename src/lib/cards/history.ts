@@ -326,6 +326,10 @@ function firstTrack(plays: HistoryEvent[], year: number): FirstTrack | null {
   for (const e of song) by_month[monthOf(e)]++;
   const day = plays.filter((e) => e.day === first.day);
   const artists = artistRanks(plays);
+  const artist_by_month = Array(12).fill(0);
+  for (const e of plays) if (e.artist === first.artist) artist_by_month[monthOf(e)]++;
+  const next = plays[1];
+  const artistNext = plays.slice(1).find((e) => e.artist === first.artist);
   return {
     title: first.title,
     artist: first.artist,
@@ -339,6 +343,9 @@ function firstTrack(plays: HistoryEvent[], year: number): FirstTrack | null {
     artist_rank: artists.rank(first.artist),
     first_day: day.slice(0, 4).map((e) => ({ title: e.title, artist: e.artist, time: e.time })),
     first_day_plays: day.length,
+    artist_by_month,
+    next_play: next ? { title: next.title, artist: next.artist, date: next.day, time: next.time } : null,
+    artist_next: artistNext ? { title: artistNext.title, date: artistNext.day, time: artistNext.time } : null,
   };
 }
 

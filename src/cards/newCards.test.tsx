@@ -212,3 +212,52 @@ describe("batch 2 cards", () => {
     expect(html).toContain("31");
   });
 });
+
+describe("batch 2 review fixes", () => {
+  it("year-long-track: no claim of being the only one when a runner-up has as many months", () => {
+    const d = withNewCards();
+    expect(render("year-long-track", d, "classic", "en")).toContain("no other came back in as many months");
+    d.year_long_track = { ...d.year_long_track!, runners: [{ ...d.year_long_track!.runners[0], months: 11 }] };
+    const tied = render("year-long-track", d, "classic", "en");
+    expect(tied).not.toContain("no other");
+    expect(tied).toContain("11 of your 12 months");
+  });
+
+  it("first-track, never replayed and alone that day: no +0 tile, what came next instead", () => {
+    const d = withNewCards();
+    d.first_track = {
+      ...d.first_track!,
+      later_plays: 0,
+      first_day: d.first_track!.first_day.slice(0, 1),
+      first_day_plays: 1,
+      by_month: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      next_play: { title: "Fog", artist: "Kizo", date: "2026-01-05", time: "18:02" },
+      artist_next: { title: "Second Wind", date: "2026-02-10", time: "21:30" },
+      artist_by_month: [1, 4, 0, 2, 0, 0, 9, 0, 0, 0, 3, 0],
+    };
+    const html = render("first-track", d, "classic", "en");
+    expect(html).not.toContain("+0");
+    expect(html).toContain("Second Wind");
+    expect(html).toContain("Fog");
+    expect(html).toContain(">4<"); // 4 days until the next play
+    expect(html).toContain("210"); // the artist's plays in the year
+    expect(html).not.toContain("undefined");
+  });
+
+  it("first-track: the months tile says months with a play, and the rank tile goes when there is no rank", () => {
+    const d = withNewCards();
+    const html = render("first-track", d, "classic", "en");
+    expect(html).toContain("a play in 11 months");
+    expect(html).not.toContain("back in");
+    expect(html).toContain("#4");
+    d.first_track = { ...d.first_track!, artist_rank: null };
+    expect(html).toContain("among your artists");
+    expect(render("first-track", d, "classic", "en")).not.toContain("among your artists");
+  });
+
+  it("top-guest: a guest spot shows its own host photo", () => {
+    const d = withNewCards();
+    d.top_guest!.guests[0].top_tracks = [{ title: "Deep Cut", artist: "Fourth Host", plays: 3, image: "https://img/fourth.jpg" }];
+    expect(render("top-guest", d, "classic", "en")).toContain("https://img/fourth.jpg");
+  });
+});

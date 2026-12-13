@@ -373,6 +373,24 @@ describe("first-track (batch 2)", () => {
     ]);
   });
 
+  it("what came after it: the next play of anything, the artist's next play and the artist's months", () => {
+    const events = [
+      at("2026-01-01", "00:10", "Solo", { song: "solo|a", title: "Opener" }),
+      at("2026-01-01", "00:11", "Skip", { kind: "skip" }),
+      at("2026-01-04", "10:00", "Other", { song: "other|x", title: "X" }),
+      at("2026-02-10", "21:30", "Solo", { song: "solo|b", title: "Second" }),
+      at("2026-02-11", "21:30", "Solo", { song: "solo|b", title: "Second" }),
+    ];
+    const f = computeHistoryCards(events, 2026, { 2026: 12 }).first_track!;
+    expect(f).toMatchObject({ later_plays: 0, first_day_plays: 1 });
+    expect(f.next_play).toEqual({ title: "X", artist: "Other", date: "2026-01-04", time: "10:00" });
+    expect(f.artist_next).toEqual({ title: "Second", date: "2026-02-10", time: "21:30" });
+    expect(f.artist_by_month).toEqual([1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const alone = computeHistoryCards(events.slice(0, 2), 2026, { 2026: 12 }).first_track!;
+    expect(alone.next_play).toBeNull();
+    expect(alone.artist_next).toBeNull();
+  });
+
   it("is null when the year's first play comes after 3 January", () => {
     expect(computeHistoryCards([at("2026-01-04", "00:10", "A")], 2026, { 2026: 12 }).first_track).toBeNull();
     expect(computeHistoryCards([at("2026-01-03", "23:50", "A")], 2026, { 2026: 12 }).first_track).not.toBeNull();

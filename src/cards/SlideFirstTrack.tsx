@@ -31,6 +31,13 @@ export function SlideFirstTrack({
   const more = fmtNum(f.later_plays, lang);
   const letters = monthInitials(lang);
   const inset = insetOnAccent(theme);
+  // nothing else was played that day: the panel then tells what came next instead of the day's first plays
+  const lonely = f.first_day.length <= 1;
+  const dayNo = (d: string) => Math.round(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86400000);
+  const gapDays = f.next_play ? dayNo(f.next_play.date) - dayNo(f.date) : null;
+  // never replayed: the grid shows the artist's year instead of the track's, when the artist has one
+  const artistMonths = !replayed && f.artist_by_month && f.artist_by_month.filter((n) => n > 0).length >= 2 ? f.artist_by_month : null;
+  const grid = replayed ? f.by_month : artistMonths;
 
   const c =
     lang === "pl"
@@ -46,7 +53,11 @@ export function SlideFirstTrack({
           monthsKicker: `JEGO ODTWORZENIA MIESIĄC PO MIESIĄCU · ŁĄCZNIE ${fmtNum(f.later_plays + 1, lang)}`,
           moreTile: plPlural(f.later_plays, "Kolejne odtworzenie w tym roku", "Kolejne odtworzenia w tym roku", "Kolejnych odtworzeń w tym roku"),
           rankTile: `${f.artist}: miejsce wśród Twoich wykonawców w ${year}`,
-          lastTile: `Ostatni raz · ${months} mies. temu`,
+          lastTile: `Last play · a play in ${months} ${enPlural(months, "month", "months")}`, // PL-TODO
+          afterKicker: "WHAT CAME NEXT", // PL-TODO
+          artistPlaysTile: `${enPlural(f.artist_plays, "Play", "Plays")} of ${f.artist} in ${year}`, // PL-TODO
+          gapTile: `${enPlural(gapDays ?? 0, "Day", "Days")} until the next play of anything`, // PL-TODO
+          artistMonthsKicker: `${f.artist}, MONTH BY MONTH · ${fmtNum(f.artist_plays, lang)} ${enPlural(f.artist_plays, "PLAY", "PLAYS")}`, // PL-TODO
         }
       : {
           eyebrow: `FIRST TRACK OF ${year}`,
@@ -60,14 +71,30 @@ export function SlideFirstTrack({
           monthsKicker: `PLAYS OF IT, MONTH BY MONTH · ${fmtNum(f.later_plays + 1, lang)} IN ALL`,
           moreTile: enPlural(f.later_plays, "More play this year", "More plays this year"),
           rankTile: `${f.artist} among your artists of ${year}`,
-          lastTile: `Last play · back in ${months} ${enPlural(months, "month", "months")}`,
+          lastTile: `Last play · a play in ${months} ${enPlural(months, "month", "months")}`,
+          afterKicker: "WHAT CAME NEXT",
+          artistPlaysTile: `${enPlural(f.artist_plays, "Play", "Plays")} of ${f.artist} in ${year}`,
+          gapTile: `${enPlural(gapDays ?? 0, "Day", "Days")} until the next play of anything`,
+          artistMonthsKicker: `${f.artist}, MONTH BY MONTH · ${fmtNum(f.artist_plays, lang)} ${enPlural(f.artist_plays, "PLAY", "PLAYS")}`,
         };
 
-  const tiles: Tile[] = [
-    { value: `+${more}`, label: c.moreTile, strong: true },
-    { value: `#${fmtNum(f.artist_rank, lang)}`, label: c.rankTile },
-    ...(replayed ? [{ value: fmtDateCompact(f.last_play, lang), label: c.lastTile }] : []),
-  ];
+  const rankTile: Tile[] = f.artist_rank ? [{ value: `#${fmtNum(f.artist_rank, lang)}`, label: c.rankTile }] : [];
+  // never replayed: no "+0" tile; the artist's year and the wait for the next play instead
+  const tiles: Tile[] = replayed
+    ? [{ value: `+${more}`, label: c.moreTile, strong: true }, ...rankTile, { value: fmtDateCompact(f.last_play, lang), label: c.lastTile }]
+    : [
+        { value: fmtNum(f.artist_plays, lang), label: c.artistPlaysTile, strong: true },
+        ...rankTile,
+        ...(gapDays !== null && gapDays > 0 ? [{ value: fmtNum(gapDays, lang), label: c.gapTile }] : []),
+      ];
+  const sameAsNext = f.next_play && f.artist_next && f.next_play.artist === f.artist && f.next_play.date === f.artist_next.date && f.next_play.time === f.artist_next.time;
+  const rows: { when: string; title: string; artist: string }[] = lonely
+    ? [
+        { when: f.time, title: f.title, artist: f.artist },
+        ...(f.next_play ? [{ when: fmtDateCompact(f.next_play.date, lang), title: f.next_play.title, artist: `${f.next_play.artist} · ${f.next_play.time}` }] : []),
+        ...(f.artist_next && !sameAsNext ? [{ when: fmtDateCompact(f.artist_next.date, lang), title: f.artist_next.title, artist: `${f.artist} · ${f.artist_next.time}` }] : []),
+      ]
+    : f.first_day.map((p) => ({ when: p.time, title: p.title, artist: p.artist }));
 
   return (
     // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the clock shrinks and the fourth play of the day gives way
@@ -90,11 +117,11 @@ export function SlideFirstTrack({
             <div className="font-sans text-[25px] font-semibold opacity-80 truncate mt-1">{f.artist}</div>
           </div>
         </div>
-        {replayed && (
+        {grid && (
           <div className="min-w-0">
-            <Kicker className="opacity-80">{c.monthsKicker}</Kicker>
+            <Kicker className="opacity-80">{replayed ? c.monthsKicker : c.artistMonthsKicker}</Kicker>
             <div className="grid grid-cols-12 gap-2 mt-2">
-              {f.by_month.map((n, m) => (
+              {grid.map((n, m) => (
                 <div
                   key={m}
                   style={n > 0 ? (m === 0 ? { backgroundColor: "#FFFFFF", color: "#111216" } : inset) : { borderColor: "currentColor" }}
@@ -111,17 +138,17 @@ export function SlideFirstTrack({
 
       <StatTiles tiles={tiles} theme={theme} />
 
-      {/* the first plays of that day, in order; the first one in the highlight colour */}
-      {f.first_day.length > 1 && (
-        <InsetPanel theme={theme} kicker={c.nextKicker} badge={c.dayBadge} className="flex-1 min-h-0">
+      {/* the first plays of that day, in order (or, when it was the only one, what came next); the first one in the highlight colour */}
+      {rows.length > 1 && (
+        <InsetPanel theme={theme} kicker={lonely ? c.afterKicker : c.nextKicker} badge={lonely ? undefined : c.dayBadge} className="flex-1 min-h-0">
           <div className="mt-2 flex-1 min-h-0 flex flex-col">
-            {f.first_day.map((p, i) => (
+            {rows.map((p, i) => (
               <div key={i} className={`flex-1 min-h-0 flex items-stretch gap-5 min-w-0 ${i === 3 ? "[@container(max-height:1360px)]:hidden" : ""}`}>
-                <div style={{ color: i === 0 ? theme.secondary : "rgba(255,255,255,0.7)" }} className="w-[104px] shrink-0 self-center font-display font-black text-[34px] leading-[1.2] tabular-nums">
-                  {p.time}
+                <div style={{ color: i === 0 ? theme.secondary : "rgba(255,255,255,0.7)" }} className="w-[124px] shrink-0 self-center font-display font-black text-[34px] leading-[1.2] tabular-nums whitespace-nowrap">
+                  {p.when}
                 </div>
                 <div className="relative w-[24px] shrink-0">
-                  <div className={`absolute left-1/2 -translate-x-1/2 w-[4px] ${i === 0 ? "top-1/2" : "top-0"} ${i === f.first_day.length - 1 ? "bottom-1/2" : "bottom-0"} ${i === 2 ? "[@container(max-height:1360px)]:bottom-1/2" : ""}`} style={{ backgroundColor: "rgba(255,255,255,0.18)" }} />
+                  <div className={`absolute left-1/2 -translate-x-1/2 w-[4px] ${i === 0 ? "top-1/2" : "top-0"} ${i === rows.length - 1 ? "bottom-1/2" : "bottom-0"} ${i === 2 ? "[@container(max-height:1360px)]:bottom-1/2" : ""}`} style={{ backgroundColor: "rgba(255,255,255,0.18)" }} />
                   <div
                     style={{ backgroundColor: i === 0 ? theme.secondary : "#FFFFFF", width: i === 0 ? 24 : 14, height: i === 0 ? 24 : 14 }}
                     className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
