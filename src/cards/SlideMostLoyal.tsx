@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtNum } from "../lib/i18n";
+import { fmtNum, plPlural } from "../lib/i18n";
 import { getMostLoyalRoast } from "../lib/roastCopy";
 import { enPlural, loyalMatchesCard11 } from "./cardData";
 
@@ -35,15 +35,15 @@ export function SlideMostLoyal({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `MOST LOYAL · ${range}`, // PL-TODO
-          headline: same ? `${top.name}: still here, month after month` : `${top.name} never really left`, // PL-TODO
-          kicker: "MONTHS WITH 3+ PLAYS", // PL-TODO
-          of: `of ${fmtNum(loyal.months_with_data, lang)} months on record`, // PL-TODO
-          allTime: `${fmtNum(top.plays, lang)} plays in total`, // PL-TODO
-          runnersKicker: "ALSO ALWAYS AROUND", // PL-TODO
-          months: (n: number) => `${n} ${enPlural(n, "month", "months")}`, // PL-TODO
-          plays: (n: number) => `${fmtNum(n, lang)} plays`, // PL-TODO
-          footer: `${top.name} was there in ${share}% of your months.`, // PL-TODO
+          eyebrow: `NAJWIERNIEJSZY WYBÓR · ${range}`,
+          headline: same ? `${top.name}: miesiąc w miesiąc` : `${top.name} nigdzie się nie wybiera`,
+          kicker: "MIESIĄCE Z CO NAJMNIEJ 3 ODSŁUCHANIAMI",
+          of: `z ${fmtNum(loyal.months_with_data, lang)} ${plPlural(loyal.months_with_data, "miesiąca", "miesięcy", "miesięcy")} w historii`,
+          allTime: `${fmtNum(top.plays, lang)} ${plPlural(top.plays, "odtworzenie", "odtworzenia", "odtworzeń")} łącznie`,
+          runnersKicker: "TEŻ STALE NA PLAYLIŚCIE",
+          months: (n: number) => `${n} ${plPlural(n, "miesiąc", "miesiące", "miesięcy")}`,
+          plays: (n: number) => `${fmtNum(n, lang)} ${plPlural(n, "odtworzenie", "odtworzenia", "odtworzeń")}`,
+          footer: `${top.name} pojawia się w ${share}% miesięcy.`,
         }
       : {
           eyebrow: `MOST LOYAL · ${range}`,

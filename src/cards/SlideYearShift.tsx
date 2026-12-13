@@ -47,16 +47,16 @@ function SlideYearShift({
   const c =
     lang === "pl"
       ? {
-          eyebrow: rise ? `RISE OF THE YEAR · ${prevYear} → ${year}` : `BREAKUP OF THE YEAR · ${prevYear} → ${year}`, // PL-TODO
-          headline: rise ? `${top.name} went from side act to headliner` : `You drifted away from ${top.name}`, // PL-TODO
-          kicker: rise ? `+${fmtNum(delta, lang)} ${playsWord(delta)} VS LAST YEAR` : `−${fmtNum(delta, lang)} ${playsWord(delta)} VS LAST YEAR`, // PL-TODO
-          othersKicker: rise ? "ALSO ON THE WAY UP" : "ALSO FADING OUT", // PL-TODO
-          heroSub: rise ? `as many plays as in ${prevYear}` : `fewer plays than in ${prevYear}`, // PL-TODO
+          eyebrow: rise ? `AWANS ROKU · ${prevYear} → ${year}` : `ROZSTANIE ROKU · ${prevYear} → ${year}`,
+          headline: rise ? `${top.name}: z supportu na główną scenę` : `${top.name}: coraz rzadziej na Twoich słuchawkach`,
+          kicker: rise ? `+${fmtNum(delta, lang)} ${playsWord(delta)} W PORÓWNANIU Z ${prevYear}` : `−${fmtNum(delta, lang)} ${playsWord(delta)} W PORÓWNANIU Z ${prevYear}`,
+          othersKicker: rise ? "TEŻ PNIĄ SIĘ W GÓRĘ" : "TEŻ ODCHODZĄ W NIEPAMIĘĆ",
+          heroSub: rise ? `więcej odtworzeń niż w ${prevYear}` : `mniej odtworzeń niż w ${prevYear}`,
           footer: rise
-            ? `Not a new crush: you already knew ${top.name} in ${prevYear}.` // PL-TODO
+            ? `To nie nowe zauroczenie — ${top.name} ma u Ciebie staż jeszcze z ${prevYear}.`
             : top.plays === 0
-              ? `Not a single play of ${top.name} in ${year}.` // PL-TODO
-              : `${fmtNum(top.plays, lang)} ${playsWord(top.plays)} in ${year}, down from ${fmtNum(top.prev_plays, lang)}.`, // PL-TODO
+              ? `W ${year} — absolutna cisza. Zero odtworzeń.`
+              : `${fmtNum(top.plays, lang)} ${playsWord(top.plays)} w ${year} — rok wcześniej było ich ${fmtNum(top.prev_plays, lang)}.`,
         }
       : {
           eyebrow: rise ? `RISE OF THE YEAR · ${prevYear} → ${year}` : `BREAKUP OF THE YEAR · ${prevYear} → ${year}`,

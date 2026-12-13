@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDateShort, fmtNum } from "../lib/i18n";
+import { fmtDateShort, fmtNum, plPlural } from "../lib/i18n";
 import { getComebacksRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
 import { YearTimeline } from "./YearTimeline";
@@ -33,16 +33,16 @@ export function SlideComebacks({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `COMEBACKS · ${year}`, // PL-TODO
-          headline: `You kept coming back to ${top.name}`, // PL-TODO
-          kicker: "BACK AFTER A WEEK OR MORE AWAY", // PL-TODO
-          returns: enPlural(top.returns, "comeback this year", "comebacks this year"), // PL-TODO
-          plays: `${fmtNum(top.plays, lang)} ${enPlural(top.plays, "play", "plays")} in ${year}`, // PL-TODO
-          othersKicker: "ALSO CAME BACK", // PL-TODO
-          other: (n: number, gap: number) => `${n}× back · longest break ${gap} d`, // PL-TODO
-          gapKicker: "LONGEST BREAK", // PL-TODO
-          gapLine: `back on ${back}`, // PL-TODO
-          days: enPlural(top.longest_gap_days, "day", "days"), // PL-TODO
+          eyebrow: `POWROTY · ${year}`,
+          headline: `${top.name} wciąż do Ciebie wraca`,
+          kicker: "POWRÓT PO CO NAJMNIEJ TYGODNIOWEJ PRZERWIE",
+          returns: plPlural(top.returns, "powrót w tym roku", "powroty w tym roku", "powrotów w tym roku"),
+          plays: `${fmtNum(top.plays, lang)} ${plPlural(top.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w ${year}`,
+          othersKicker: "TEŻ WRÓCILI",
+          other: (n: number, gap: number) => `${n} ${plPlural(n, "powrót", "powroty", "powrotów")} · najdłuższa przerwa: ${gap} ${plPlural(gap, "dzień", "dni", "dni")}`,
+          gapKicker: "NAJDŁUŻSZA PRZERWA",
+          gapLine: `powrót: ${back}`,
+          days: plPlural(top.longest_gap_days, "dzień", "dni", "dni"),
         }
       : {
           eyebrow: `COMEBACKS · ${year}`,

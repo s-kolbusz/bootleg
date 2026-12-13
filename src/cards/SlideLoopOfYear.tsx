@@ -1,6 +1,6 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDateShort, fmtNum } from "../lib/i18n";
+import { fmtDateShort, fmtNum, plPlural } from "../lib/i18n";
 import { getLoopOfYearRoast } from "../lib/roastCopy";
 import { enPlural, loopMatchesCard09 } from "./cardData";
 import { YearTimeline } from "./YearTimeline";
@@ -32,18 +32,18 @@ export function SlideLoopOfYear({
   const c =
     lang === "pl"
       ? {
-          eyebrow: `LOOP OF THE YEAR · ${year}`, // PL-TODO
-          headline: daysMode ? "Not just one day on repeat" : "The one you couldn't skip", // PL-TODO
-          heroDays: enPlural(loop.loop_days, "day on loop", "days on loop"), // PL-TODO
-          heroExtra: "extra plays, back to back, all year", // PL-TODO
-          extraTile: "EXTRA PLAYS ALL YEAR", // PL-TODO
-          whenKicker: "DAYS WITH A LOOP", // PL-TODO
-          daysTile: "DAYS ON LOOP", // PL-TODO
-          bestTile: `BEST DAY · ${fmtDateShort(loop.best_day, lang)}`, // PL-TODO
+          eyebrow: `PĘTLA ROKU · ${year}`,
+          headline: daysMode ? "Jeden dzień to za mało" : "Tego nie dało się wyłączyć",
+          heroDays: plPlural(loop.loop_days, "dzień w pętli", "dni w pętli", "dni w pętli"),
+          heroExtra: "dodatkowych odtworzeń, jedno za drugim, przez cały rok",
+          extraTile: "POWTÓRKI W PĘTLI",
+          whenKicker: "DNI Z PĘTLĄ",
+          daysTile: "DNI W PĘTLI",
+          bestTile: `REKORDOWY DZIEŃ · ${fmtDateShort(loop.best_day, lang)}`,
           bestValue: `+${fmtNum(loop.best_day_extra, lang)}`,
           footer: daysMode
-            ? "Your one-day loop record, and it kept coming back." // PL-TODO
-            : `Played 3+ times in a row, again and again.`, // PL-TODO
+            ? "Jednego dnia padł rekord — i jeszcze było mało."
+            : `Co najmniej 3 odtworzenia z rzędu. I tak w kółko.`,
         }
       : {
           eyebrow: `LOOP OF THE YEAR · ${year}`,

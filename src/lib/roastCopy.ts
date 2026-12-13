@@ -276,16 +276,15 @@ export function getDiscoveriesRoast(lang: Lang, year?: number, hasVeterans = tru
 
 /*
  * New cards, batch 1 (spec etap 3, ch. 10 step 5): the fallback "roast" lines,
- * used until the text pool replaces them. Polish lines are English
- * placeholders until ChatGPT writes them (PL-TODO).
+ * used until the text pool replaces them. Polish lines by ChatGPT, rated by agy.
  */
 
 /** `sameAsCard11`: the #1 is also the first veteran on card 11 (spec U5), so the line can nod to it. */
 export function getMostLoyalRoast(lang: Lang, name: string, sameAsCard11: boolean): { eyebrow: string; headline: string } {
   if (lang === "pl") {
     return {
-      eyebrow: "LONG-TERM RELATIONSHIP", // PL-TODO
-      headline: sameAsCard11 ? `${name} again. Yes, we noticed.` : `${name} has a key to your place`, // PL-TODO
+      eyebrow: "STAŁY ZWIĄZEK",
+      headline: sameAsCard11 ? `${name}: znowu tutaj? Widzimy to.` : `${name} ma już klucze do Twojego mieszkania`,
     };
   }
   return {
@@ -298,8 +297,8 @@ export function getMostLoyalRoast(lang: Lang, name: string, sameAsCard11: boolea
 export function getLoopOfYearRoast(lang: Lang, daysMode: boolean): { eyebrow: string; headline: string } {
   if (lang === "pl") {
     return {
-      eyebrow: "THE REPEAT BUTTON FILED A COMPLAINT", // PL-TODO
-      headline: daysMode ? "Not a one-off. A lifestyle." : "One song, zero self-control", // PL-TODO
+      eyebrow: "PRZYCISK POWTÓRKI ZŁOŻYŁ SKARGĘ",
+      headline: daysMode ? "To nie był wybryk. To styl życia." : "Jeden utwór, zero hamulców",
     };
   }
   return {
@@ -311,8 +310,8 @@ export function getLoopOfYearRoast(lang: Lang, daysMode: boolean): { eyebrow: st
 export function getComebacksRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
   if (lang === "pl") {
     return {
-      eyebrow: "SAID IT WAS OVER", // PL-TODO
-      headline: `${name}: the ex you keep texting`, // PL-TODO
+      eyebrow: "MÓWISZ, ŻE TO KONIEC",
+      headline: `${name}: niby koniec, a wciąż wraca na playlistę`,
     };
   }
   return { eyebrow: "SAID IT WAS OVER", headline: `${name}: the ex you keep texting` };
@@ -321,8 +320,8 @@ export function getComebacksRoast(lang: Lang, name: string): { eyebrow: string; 
 export function getRiseRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
   if (lang === "pl") {
     return {
-      eyebrow: "FROM GUEST TO ROOMMATE", // PL-TODO
-      headline: `${name} moved in and never left`, // PL-TODO
+      eyebrow: "OD GOŚCIA DO WSPÓŁLOKATORA",
+      headline: `${name}: miało być na chwilę, a zostaje na dobre`,
     };
   }
   return { eyebrow: "FROM GUEST TO ROOMMATE", headline: `${name} moved in and never left` };
@@ -331,8 +330,8 @@ export function getRiseRoast(lang: Lang, name: string): { eyebrow: string; headl
 export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
   if (lang === "pl") {
     return {
-      eyebrow: "IT'S NOT THEM, IT'S YOU", // PL-TODO
-      headline: `${name} got left on read`, // PL-TODO
+      eyebrow: "TO NIE ONI, TO TY",
+      headline: `${name}: cisza po Twojej stronie`,
     };
   }
   return { eyebrow: "IT'S NOT THEM, IT'S YOU", headline: `${name} got left on read` };

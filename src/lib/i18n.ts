@@ -89,12 +89,12 @@ export const SLIDE_TITLES: { id: string; pl: string; en: string }[] = [
   { id: "top-artists", pl: "Ekipa od nadgodzin", en: "The Inner Circle" },
   { id: "top-tracks", pl: "Głośnik po przejściach", en: "Top 5 Anthems" },
   { id: "obsessions", pl: "Diagnoza: brak pauzy", en: "Marathons & Peak Day" },
-  { id: "loop-of-year", pl: "Loop of the Year", en: "Loop of the Year" }, // PL-TODO
-  { id: "comebacks", pl: "Comebacks", en: "Comebacks" }, // PL-TODO
+  { id: "loop-of-year", pl: "Pętla roku", en: "Loop of the Year" },
+  { id: "comebacks", pl: "Powroty", en: "Comebacks" },
   { id: "personality", pl: "Twój archetyp", en: "Red Flag & Habits" },
-  { id: "rise", pl: "Rise of the Year", en: "Rise of the Year" }, // PL-TODO
-  { id: "drop", pl: "Breakup of the Year", en: "Breakup of the Year" }, // PL-TODO
+  { id: "rise", pl: "Awans roku", en: "Rise of the Year" },
+  { id: "drop", pl: "Rozstanie roku", en: "Breakup of the Year" },
   { id: "discoveries", pl: "Miłość od pierwszego kliku", en: "Rent-Free vs 5-Yr OGs" },
-  { id: "most-loyal", pl: "Most Loyal Artist", en: "Most Loyal Artist" }, // PL-TODO
+  { id: "most-loyal", pl: "Najwierniejszy wykonawca", en: "Most Loyal Artist" },
   { id: "summary", pl: "Karta słuchacza", en: "Player Card (IG)" },
 ];
