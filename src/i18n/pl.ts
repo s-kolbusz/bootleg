@@ -231,29 +231,29 @@ export const pl = {
     reupload: "Aby zmienić rok lub kanały, wgraj plik ponownie.",
     reuploadButton: "Wgraj plik",
     changeFailed: "Nie udało się wprowadzić zmiany. Spróbuj ponownie.",
-    cards: "Cards", // PL-TODO
-    cardsHelp: "Cards without enough data this year are skipped. Switch any card on or off.", // PL-TODO
-    cardNoData: "No data this year", // PL-TODO
-    cardTopUp: "Added so you get at least 5 cards", // PL-TODO
+    cards: "Karty",
+    cardsHelp: "Pomijamy karty bez wystarczających danych lub mało ciekawe. Każdą możesz włączyć albo wyłączyć.",
+    cardNoData: "Brak danych w tym roku",
+    cardTopUp: "Dodana, by mieć co najmniej 5 kart",
     /** Why a card is skipped or greyed out, by reason key from src/lib/cards/pool.ts. */
     cardReasons: {
-      "minutes.none": "No listening time this year", // PL-TODO
-      "microgenres.none": "No genre data", // PL-TODO
-      "microgenres.low": "Not enough genre data", // PL-TODO
-      "cities.none": "No city data", // PL-TODO
-      "cities.low": "Not enough city data", // PL-TODO
-      "eras.none": "Music in fewer than two seasons", // PL-TODO
-      "eras.low": "Too few release years", // PL-TODO
-      "top-artist.none": "Not enough artists", // PL-TODO
-      "top-artists.none": "Not enough artists", // PL-TODO
-      "top-tracks.none": "Not enough tracks", // PL-TODO
-      "obsessions.none": "No listening sessions", // PL-TODO
-      "obsessions.low": "No long listening sessions", // PL-TODO
-      "personality.none": "No archetype data", // PL-TODO
-      "personality.low": "Too few plays for an archetype", // PL-TODO
-      "discoveries.none": "No new artists this year", // PL-TODO
-      "discoveries.low": "Few new artists this year", // PL-TODO
-      "discoveries.firstYear": "First year on record, so every artist is new", // PL-TODO
+      "minutes.none": "Zero minut słuchania w tym roku",
+      "microgenres.none": "Brak danych o gatunkach",
+      "microgenres.low": "Za mało danych o gatunkach",
+      "cities.none": "Brak danych o miastach",
+      "cities.low": "Za mało danych o miastach",
+      "eras.none": "Odsłuchy z mniej niż dwóch pór roku",
+      "eras.low": "Za mało utworów ze znanym rokiem wydania",
+      "top-artist.none": "Za mało artystów",
+      "top-artists.none": "Za mało artystów",
+      "top-tracks.none": "Za mało utworów",
+      "obsessions.none": "Brak sesji słuchania",
+      "obsessions.low": "Brak długich sesji słuchania",
+      "personality.none": "Brak danych do określenia archetypu",
+      "personality.low": "Za mało odtworzeń, by określić archetyp",
+      "discoveries.none": "Brak nowych artystów w tym roku",
+      "discoveries.low": "Za mało nowych artystów w tym roku",
+      "discoveries.firstYear": "Pierwszy zapisany rok i każdy artysta jest nowy",
     } as Record<string, string>,
     language: "Język",
     paletteNames: { "wrapped-mix": "Mix", "yt-crimson": "Karmin", "acid-lime": "Limonka", ultraviolet: "Ultrafiolet", "cobalt-night": "Kobalt", "solar-cream": "Krem" } as Record<string, string>,
