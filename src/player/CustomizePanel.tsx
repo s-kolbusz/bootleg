@@ -57,6 +57,8 @@ export interface CardsProp {
   /** The cards being shown now, intro and summary included. */
   shown: string[];
   onToggle: (id: string, on: boolean) => void;
+  /** Back to the automatic choice. */
+  onReset: () => void;
 }
 
 function Label({ children, htmlFor }: { children: string; htmlFor?: string }) {
@@ -273,39 +275,77 @@ function EditSections({ t, e }: { t: Dict; e: EditsProp }) {
 
 function CardsSection({ t, c }: { t: Dict; c: CardsProp }) {
   const reasonOf = (key: string | null) => (key ? t.customize.cardReasons[key] ?? "" : "");
+  const shownMiddle = c.pool.filter((e) => c.shown.includes(e.id)).length;
+  // switched by hand this year: shown differs from the automatic choice
+  const isManual = (id: string) => c.auto.has(id) !== c.shown.includes(id);
+  const anyManual = c.pool.some((e) => e.hasData && isManual(e.id));
   return (
     <div>
-      <Label>{t.customize.cards}</Label>
-      <p className="text-[13px] leading-snug text-muted mb-2 text-pretty">{t.customize.cardsHelp}</p>
-      <div className="flex flex-col gap-1" role="group" aria-label={t.customize.cards}>
+      <div className="flex items-baseline justify-between gap-3 mb-2">
+        <Label>{t.customize.cards}</Label>
+        <span className="text-[13px] text-muted tabular-nums">{t.customize.cardsCount(shownMiddle, c.pool.length)}</span>
+      </div>
+      <p className="text-[13px] leading-snug text-muted mb-3 text-pretty">{t.customize.cardsHelp}</p>
+      <ul className="flex flex-col divide-y divide-white/10 border-y border-white/10" role="group" aria-label={t.customize.cards}>
         {c.pool.map((e) => {
           const title = t.slideTitles[e.id] ?? e.id;
-          if (!e.hasData) {
-            // no data this year: greyed out, no switch (an include saved for other years stays)
-            return (
-              <div key={e.id} className="min-h-[44px] flex flex-col justify-center opacity-50">
-                <span className="block font-display font-bold text-[15px] text-ink">{title}</span>
-                <span className="block text-[13px] leading-snug text-muted mt-0.5">
-                  {t.customize.cardNoData}
-                  {reasonOf(e.reason) ? ` · ${reasonOf(e.reason)}` : ""}
-                </span>
-              </div>
-            );
-          }
-          const auto = c.auto.has(e.id);
-          // below the threshold: the reason; picked only to reach the minimum: say so
-          const help = !auto ? reasonOf(e.reason) : e.interest < 1 ? t.customize.cardTopUp : undefined;
+          const at = c.shown.indexOf(e.id);
+          const on = at >= 0;
+          const manual = isManual(e.id);
+          const help = !e.hasData
+            ? reasonOf(e.reason) || t.customize.cardNoData
+            : manual
+              ? on
+                ? t.customize.cardOnByYou
+                : t.customize.cardOffByYou
+              : on
+                ? e.interest < 1
+                  ? t.customize.cardTopUp
+                  : ""
+                : reasonOf(e.reason);
+          const body = (
+            <>
+              <span
+                aria-hidden="true"
+                className={`w-7 shrink-0 text-[13px] font-semibold tabular-nums ${on ? "text-ink" : "text-muted/60"}`}
+              >
+                {on ? String(at + 1).padStart(2, "0") : "–"}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block font-display font-bold text-[15px] ${on ? "text-ink" : "text-muted"}`}>{title}</span>
+                {help && <span className="block text-[13px] leading-snug text-muted mt-0.5">{help}</span>}
+              </span>
+            </>
+          );
           return (
-            <SwitchRow
-              key={e.id}
-              checked={c.shown.includes(e.id)}
-              onChange={(on) => c.onToggle(e.id, on)}
-              label={title}
-              help={help || undefined}
-            />
+            <li key={e.id}>
+              {e.hasData ? (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  onClick={() => c.onToggle(e.id, !on)}
+                  className="w-full min-h-[52px] py-2 flex items-center gap-3 text-left cursor-pointer"
+                >
+                  {body}
+                  <span className="switch-track" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="w-full min-h-[52px] py-2 flex items-center gap-3 opacity-60">{body}</div>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ul>
+      {anyManual && (
+        <button
+          type="button"
+          onClick={c.onReset}
+          className="mt-3 min-h-[44px] text-[14px] font-semibold text-ink underline underline-offset-4 cursor-pointer"
+        >
+          {t.customize.cardsReset}
+        </button>
+      )}
     </div>
   );
 }

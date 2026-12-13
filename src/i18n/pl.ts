@@ -234,6 +234,10 @@ export const pl = {
     cards: "Karty",
     cardsHelp: "Pomijamy karty bez wystarczających danych lub mało ciekawe. Każdą możesz włączyć albo wyłączyć.",
     cardNoData: "Brak danych w tym roku",
+    cardsCount: (shown: number, total: number) => `${shown} z ${total}`,
+    cardOnByYou: "Włączona ręcznie",
+    cardOffByYou: "Wyłączona ręcznie",
+    cardsReset: "Przywróć domyślne",
     cardTopUp: "Dodana, by mieć co najmniej 5 kart",
     /** Why a card is skipped or greyed out, by reason key from src/lib/cards/pool.ts. */
     cardReasons: {

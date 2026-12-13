@@ -228,6 +228,10 @@ export const en: Dict = {
     cards: "Cards",
     cardsHelp: "Cards with too little data, or too little to say, are skipped. Switch any card on or off.",
     cardNoData: "No data this year",
+    cardsCount: (shown: number, total: number) => `${shown} of ${total}`,
+    cardOnByYou: "Switched on manually",
+    cardOffByYou: "Switched off manually",
+    cardsReset: "Reset to default",
     cardTopUp: "Added so you get at least 5 cards",
     /** Why a card is skipped or greyed out, by reason key from src/lib/cards/pool.ts. */
     cardReasons: {

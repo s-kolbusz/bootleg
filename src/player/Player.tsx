@@ -7,7 +7,7 @@ import { CardFrame } from "../components/shell/CardFrame";
 import { Wordmark } from "../components/shell/Wordmark";
 import { BRAND } from "../config/brand";
 import { dict } from "../i18n";
-import { autoChosen, evaluatePool, selectCards, setCardOn, type CardOverrides } from "../lib/cards/pool";
+import { NO_OVERRIDES, autoChosen, evaluatePool, selectCards, setCardOn, type CardOverrides } from "../lib/cards/pool";
 import type { ShellSettings } from "../lib/persist";
 import { fadeUp, slideIn } from "../lib/motion";
 import { resolveSlidePalette } from "../theme/colorways";
@@ -263,6 +263,15 @@ export default function Player(props: PlayerProps) {
     props.onCardOverrides(setCardOn(props.cardOverrides, id, on, autoOn));
   };
 
+  /** Customize → Cards → back to the automatic choice; the story starts again like after a toggle. */
+  const resetCards = () => {
+    setDir(-1);
+    setProgress(0);
+    setIdx(0);
+    setQuizPicked(null);
+    props.onCardOverrides(NO_OVERRIDES);
+  };
+
   const closeCustomize = () => {
     setCustomizeOpen(false);
     requestAnimationFrame(() => customizeBtnRef.current?.focus());
@@ -443,7 +452,13 @@ export default function Player(props: PlayerProps) {
       lang={lang}
       onLang={(v) => onSettings({ lang: v })}
       regularYt={isDemo || !props.regularYt ? null : { ...props.regularYt, on: settings.includeRegularYt }}
-      cards={{ pool, auto: autoChosen(pool), shown: cards, onToggle: toggleCard }}
+      cards={{
+        pool,
+        auto: autoChosen(pool),
+        shown: cards,
+        onToggle: toggleCard,
+        onReset: resetCards,
+      }}
       edits={isDemo || !props.edits ? null : { ...props.edits, regularYtOn: settings.includeRegularYt }}
     />
   );
