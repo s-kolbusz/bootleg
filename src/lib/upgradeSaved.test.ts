@@ -1,0 +1,86 @@
+import { describe, expect, it, vi } from "vitest";
+import { asFile, makeHtml, makeZip, multiYearHistory } from "./__fixtures__/synthetic";
+import { createExtractStore, createMemoryStore } from "./extract/store";
+import { TakeoutEngine } from "./takeout/engine";
+import { evaluatePool, NEW_CARDS } from "./cards/pool";
+import type { SavedResult } from "./persist";
+import type { WrappedDataset } from "../types/wrapped";
+import { upgradeSavedResult } from "./upgradeSaved";
+
+const multiZip = () => asFile(makeZip({ "Takeout/YouTube/history/watch-history.html": makeHtml(multiYearHistory()) }), "t.zip");
+
+/** The dataset as an app version before the new cards saved it. */
+function oldDataset(d: WrappedDataset): WrappedDataset {
+  const out = { ...d };
+  delete out.most_loyal;
+  delete out.loop_of_year;
+  delete out.comebacks;
+  delete out.rise;
+  delete out.drop;
+  return out;
+}
+const saved = (dataset: WrappedDataset, includeRegularYt = true): SavedResult => ({ dataset, regularYtPlays: 0, includeRegularYt, savedAt: 1 });
+
+describe("old saved results (spec etap 3, ch. 8, U13)", () => {
+  it("with a stored extraction: rebuilt for the saved year, the new cards get their data", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const { dataset } = await new TakeoutEngine(store).parse([multiZip()]);
+    const old = oldDataset(dataset);
+    expect(evaluatePool(old).filter((e) => (NEW_CARDS as readonly string[]).includes(e.id)).every((e) => !e.hasData)).toBe(true);
+
+    const engine = new TakeoutEngine(store); // after a reload: nothing in memory
+    const setYear = vi.spyOn(engine, "setYear");
+    const dispose = vi.spyOn(engine, "dispose");
+    const up = await upgradeSavedResult(saved(old, false), () => engine);
+    expect(setYear).toHaveBeenCalledWith(2026, { includeRegularYt: false });
+    expect(up?.includeRegularYt).toBe(false);
+    expect(up?.dataset.meta.year).toBe(2026);
+    expect(up?.dataset.drop?.artists.length).toBeGreaterThan(0);
+    expect(evaluatePool(up!.dataset).find((e) => e.id === "drop")?.hasData).toBe(true);
+    expect(dispose).toHaveBeenCalled();
+  });
+
+  it("keeps the saved year, not the stored summary year", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const { dataset } = await new TakeoutEngine(store).parse([multiZip()]);
+    const y2025 = (await new TakeoutEngine(store).setYear(2025, { includeRegularYt: true })).dataset;
+    expect(y2025.meta.year).toBe(2025);
+    const up = await upgradeSavedResult(saved(oldDataset(dataset)), () => new TakeoutEngine(store));
+    expect(up?.dataset.meta.year).toBe(2026);
+  });
+
+  it("without a stored extraction: nothing to rebuild, the new cards stay without data", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const { dataset } = await new TakeoutEngine(createExtractStore(createMemoryStore())).parse([multiZip()]);
+    const engine = new TakeoutEngine(store);
+    const setYear = vi.spyOn(engine, "setYear");
+    expect(await upgradeSavedResult(saved(oldDataset(dataset)), () => engine)).toBeNull();
+    expect(setYear).not.toHaveBeenCalled();
+  });
+
+  it("no worker here: null", async () => {
+    const { dataset } = await new TakeoutEngine(createExtractStore(createMemoryStore())).parse([multiZip()]);
+    expect(await upgradeSavedResult(saved(oldDataset(dataset)), () => null)).toBeNull();
+  });
+
+  it("a dataset that already has the new fields is left alone", async () => {
+    const { dataset } = await new TakeoutEngine(createExtractStore(createMemoryStore())).parse([multiZip()]);
+    const open = vi.fn();
+    expect(await upgradeSavedResult(saved(dataset), open)).toBeNull();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("a failing rebuild gives null and closes the session", async () => {
+    const { dataset } = await new TakeoutEngine(createExtractStore(createMemoryStore())).parse([multiZip()]);
+    const dispose = vi.fn();
+    const session = {
+      choices: async () => ({ year: 2026, years: [{ year: 2026, plays: 200 }], channels: [] }),
+      setYear: async () => {
+        throw new Error("worker gone");
+      },
+      dispose,
+    };
+    expect(await upgradeSavedResult(saved(oldDataset(dataset)), () => session as never)).toBeNull();
+    expect(dispose).toHaveBeenCalled();
+  });
+});
