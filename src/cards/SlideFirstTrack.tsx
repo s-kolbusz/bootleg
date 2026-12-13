@@ -53,11 +53,11 @@ export function SlideFirstTrack({
           monthsKicker: `JEGO ODTWORZENIA MIESIĄC PO MIESIĄCU · ŁĄCZNIE ${fmtNum(f.later_plays + 1, lang)}`,
           moreTile: plPlural(f.later_plays, "Kolejne odtworzenie w tym roku", "Kolejne odtworzenia w tym roku", "Kolejnych odtworzeń w tym roku"),
           rankTile: `${f.artist}: miejsce wśród Twoich wykonawców w ${year}`,
-          lastTile: `Last play · a play in ${months} ${enPlural(months, "month", "months")}`, // PL-TODO
-          afterKicker: "WHAT CAME NEXT", // PL-TODO
-          artistPlaysTile: `${enPlural(f.artist_plays, "Play", "Plays")} of ${f.artist} in ${year}`, // PL-TODO
-          gapTile: `${enPlural(gapDays ?? 0, "Day", "Days")} until the next play of anything`, // PL-TODO
-          artistMonthsKicker: `${f.artist}, MONTH BY MONTH · ${fmtNum(f.artist_plays, lang)} ${enPlural(f.artist_plays, "PLAY", "PLAYS")}`, // PL-TODO
+          lastTile: `Ostatnie odtworzenie · grał przez ${months} ${plPlural(months, "miesiąc", "miesiące", "miesięcy")}`,
+          afterKicker: "CO BYŁO POTEM",
+          artistPlaysTile: `${plPlural(f.artist_plays, "Odtworzenie", "Odtworzenia", "Odtworzeń")} z ${f.artist} w ${year}`,
+          gapTile: `${plPlural(gapDays ?? 0, "Dzień", "Dni", "Dni")} do następnego odtworzenia`,
+          artistMonthsKicker: `${f.artist} · MIESIĄC PO MIESIĄCU · ${fmtNum(f.artist_plays, lang)} ${plPlural(f.artist_plays, "ODTWORZENIE", "ODTWORZENIA", "ODTWORZEŃ")}`,
         }
       : {
           eyebrow: `FIRST TRACK OF ${year}`,

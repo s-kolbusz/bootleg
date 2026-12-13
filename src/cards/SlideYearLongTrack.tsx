@@ -43,7 +43,7 @@ export function SlideYearLongTrack({
           sub: same
             ? `To Twój najczęściej grany utwór. Łącznie ${plays} ${plPlural(y.plays, "odtworzenie", "odtworzenia", "odtworzeń")} w roku.`
             : tied
-              ? `Not your most played track, but it came back in ${y.months} of your ${y.months_in_year} months.` // PL-TODO
+              ? `To nie Twój najczęściej grany utwór, ale wracał przez ${y.months} z ${y.months_in_year} ${plPlural(y.months_in_year, "miesiąca", "miesięcy", "miesięcy")}.`
               : `Nie numer jeden, ale żaden inny utwór nie wracał w tylu miesiącach.`,
           pill: `${y.months} Z ${y.months_in_year} MIESIĘCY`,
           heroKicker: missed === 0 ? "ANI JEDNEGO MIESIĄCA PRZERWY" : `${missed} ${plPlural(missed, "MIESIĄC", "MIESIĄCE", "MIESIĘCY")} BEZ NIEGO`,
