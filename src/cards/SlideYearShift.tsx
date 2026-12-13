@@ -77,7 +77,8 @@ function SlideYearShift({
   ];
 
   return (
-    <div className="flex flex-col h-full gap-5">
+    // a size container: in 4:5 (laid out 1,318 px tall here, 9:16 is 1,410) the month chart and the third artist give way
+    <div className="flex flex-col h-full gap-5" style={{ containerType: "size" }}>
       {/* Zone A */}
       <div className="shrink-0">
         <div style={{ color: theme.accent }} className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase">
@@ -90,7 +91,7 @@ function SlideYearShift({
 
       {/* Zone B */}
       <div className="flex-1 min-h-0 flex flex-col gap-4">
-        <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-[1.6] min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-5">
+        <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="grow-[1.6] shrink-0 basis-auto rounded-[32px] p-8 flex flex-col justify-between gap-5 [@container(max-height:1360px)]:gap-4">
           <div className="flex items-center gap-5 min-w-0">
             <MediaAvatar src={top.image} name={top.name} size={144} theme={theme} rounded="full" />
             <div className="min-w-0">
@@ -100,12 +101,12 @@ function SlideYearShift({
           </div>
 
           <div>
-            <div className="font-display font-black text-[160px] leading-[0.84] tracking-[-0.05em] tabular-nums">{badge}</div>
+            <div className="font-display font-black text-[160px] leading-[0.84] tracking-[-0.05em] tabular-nums [@container(max-height:1360px)]:text-[120px]">{badge}</div>
             <div className="font-display font-black text-[38px] leading-[1.1] mt-4">{c.heroSub}</div>
           </div>
 
           {/* month by month: last year faint, this year strong */}
-          <div className="flex-1 min-h-[120px] flex flex-col">
+          <div className="flex-1 min-h-[120px] flex flex-col [@container(max-height:1360px)]:hidden">
             <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 items-end">
               {top.by_month.now.map((n, i) => {
                 const p = top.by_month.prev[i];
@@ -146,15 +147,19 @@ function SlideYearShift({
         </div>
 
         {others.length > 0 && (
-          <div style={{ backgroundColor: theme.surface }} className="flex-1 min-h-0 rounded-[32px] p-7 flex flex-col">
+          <div style={{ backgroundColor: theme.surface }} className="flex-1 min-h-0 overflow-hidden rounded-[32px] p-7 flex flex-col">
             <div style={{ color: theme.secondary }} className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase shrink-0">
               {c.othersKicker}
             </div>
-            <div className="flex-1 min-h-0 grid gap-3 mt-4" style={{ gridTemplateRows: `repeat(${others.length}, minmax(0, 1fr))` }}>
-              {others.map((a: YearShift) => (
-                <div key={a.name} style={{ backgroundColor: muted }} className="rounded-[24px] px-5 flex items-center justify-between gap-4 min-h-0 min-w-0 overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col gap-3 mt-4">
+              {others.map((a: YearShift, i) => (
+                <div
+                  key={a.name}
+                  style={{ backgroundColor: muted }}
+                  className={`flex-1 min-h-[96px] rounded-[24px] px-5 py-3 flex items-center justify-between gap-4 min-w-0 overflow-hidden ${i > 0 ? "[@container(max-height:1360px)]:hidden" : ""}`}
+                >
                   <div className="flex items-center gap-4 min-w-0">
-                    <MediaAvatar src={a.image} name={a.name} size={96} theme={theme} rounded="full" />
+                    <MediaAvatar src={a.image} name={a.name} size={80} theme={theme} rounded="full" />
                     <div className="font-display font-black text-[38px] leading-[1.08] tracking-[-0.02em] truncate">{a.name}</div>
                   </div>
                   <div className="font-display font-black text-[40px] leading-none shrink-0 tabular-nums">
