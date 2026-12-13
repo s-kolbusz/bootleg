@@ -90,6 +90,8 @@ export const T = {
     minIntent: 0,
     /** Spec ch. 5: interest 1 when one artist has this many returns in the year. */
     returns: 3,
+    /** Owner's decision 13.12.2026: an artist needs this many plays in the year, so one play after years away is not a comeback. */
+    minYearPlays: 10,
   },
 
   yearShift: {

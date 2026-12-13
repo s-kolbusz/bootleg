@@ -113,23 +113,37 @@ describe("comebacks", () => {
       ev("2026-03-01", "Back"), // 47 days without: return, the longest
       ev("2026-03-09", "Back"), // exactly 7 days without (8 apart): return
       ev("2026-03-16", "Back"), // 6 days without (7 apart): not a return
+      ...Array.from({ length: 4 }, () => ev("2026-01-06", "Back")), // up to 10 plays in the year
       // the return day has only recordings with intent 0: not a return, but it still ends the break
       ev("2026-01-01", "Fluke"),
       ev("2026-02-01", "Fluke", { recordingIntent: 0 }),
       ev("2026-02-10", "Fluke"), // 8 days after the zero-intent day: return
+      ...Array.from({ length: 7 }, () => ev("2026-02-10", "Fluke")),
       // the first play ever is not a return
       ev("2026-05-01", "New"),
       // a skip does not end a break
       ev("2026-01-01", "Skippy"),
       ev("2026-01-05", "Skippy", { kind: "skip" }),
       ev("2026-01-09", "Skippy"),
+      ...Array.from({ length: 8 }, () => ev("2026-01-09", "Skippy")),
     ];
     const r = computeHistoryCards(events, 2026, { 2026: 12 });
     expect(r.comebacks).toEqual([
-      { name: "Back", image: null, returns: 3, longest_gap_days: 47, longest_gap_return: "2026-03-01", plays: 6, return_dates: ["2026-01-05", "2026-03-01", "2026-03-09"] },
-      { name: "Fluke", image: null, returns: 1, longest_gap_days: 8, longest_gap_return: "2026-02-10", plays: 3, return_dates: ["2026-02-10"] },
-      { name: "Skippy", image: null, returns: 1, longest_gap_days: 7, longest_gap_return: "2026-01-09", plays: 2, return_dates: ["2026-01-09"] },
+      { name: "Back", image: null, returns: 3, longest_gap_days: 47, longest_gap_return: "2026-03-01", plays: 10, return_dates: ["2026-01-05", "2026-03-01", "2026-03-09"] },
+      { name: "Fluke", image: null, returns: 1, longest_gap_days: 8, longest_gap_return: "2026-02-10", plays: 10, return_dates: ["2026-02-10"] },
+      { name: "Skippy", image: null, returns: 1, longest_gap_days: 7, longest_gap_return: "2026-01-09", plays: 10, return_dates: ["2026-01-09"] },
     ]);
+  });
+
+  it("needs at least 10 plays of the artist in the year (one play after a long break is not a comeback)", () => {
+    const pad = (day: string, artist: string, n: number) => Array.from({ length: n }, () => ev(day, artist));
+    const events = [
+      ev("2021-01-01", "OnePlay"),
+      ev("2026-11-17", "OnePlay"), // 5 years away, one play: not a comeback
+      ev("2026-01-01", "Real"),
+      ...pad("2026-06-01", "Real", 9), // 10 plays in the year
+    ];
+    expect(computeHistoryCards(events, 2026, { 2026: 12 }).comebacks.map((a) => a.name)).toEqual(["Real"]);
   });
 
   it("ranks by the longest break first, then by returns (regularity is card 11's)", () => {
@@ -143,6 +157,10 @@ describe("comebacks", () => {
       ev("2026-01-01", "Twice"),
       ev("2026-06-01", "Twice"),
       ev("2026-06-20", "Twice"),
+      // 10 plays each in the year
+      ...Array.from({ length: 5 }, () => ev("2026-01-01", "Regular")),
+      ...Array.from({ length: 8 }, () => ev("2026-01-01", "Ghost")),
+      ...Array.from({ length: 7 }, () => ev("2026-01-01", "Twice")),
     ];
     expect(computeHistoryCards(events, 2026, { 2026: 12 }).comebacks.map((a) => a.name)).toEqual(["Twice", "Ghost", "Regular"]);
   });

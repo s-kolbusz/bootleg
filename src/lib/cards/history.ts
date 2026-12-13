@@ -166,7 +166,7 @@ function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
         longestDay = sorted[i];
       }
     }
-    if (returnDates.length > 0) {
+    if (returnDates.length > 0 && (yearPlays.get(name) ?? 0) >= T.comebacks.minYearPlays) {
       out.push({
         name,
         image: null,
