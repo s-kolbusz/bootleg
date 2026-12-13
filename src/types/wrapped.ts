@@ -160,6 +160,10 @@ export interface LoyalArtist {
   plays: number;
   /** Plays per year, first to last year of the history. */
   by_year: { year: number; plays: number }[];
+  /** The most qualifying months in a row (optional: saved before the design rework). */
+  longest_streak?: number;
+  /** "YYYY-MM" of the first play in the history. */
+  first_month?: string;
 }
 
 export interface MostLoyal {
@@ -183,6 +187,9 @@ export interface LoopOfYear {
   best_day_extra: number;
   /** Every day with a loop of this track, oldest first. */
   loop_dates: string[];
+  /** The longest single run (plays in a row, loopCount) and its day. Optional: saved before the design rework. */
+  longest_run?: number;
+  longest_run_day?: string;
 }
 
 /** An artist the listener returned to after a break (intent > 0). */
@@ -198,6 +205,9 @@ export interface ComebackArtist {
   plays: number;
   /** Every return in the year, oldest first. */
   return_dates: string[];
+  /** Plays on the day of the longest return, and the track played most that day. Optional: saved before the design rework. */
+  return_day_plays?: number;
+  return_track?: string;
 }
 
 /** One artist's plays this year and the year before. */
@@ -208,6 +218,9 @@ export interface YearShift {
   plays: number;
   /** Plays per calendar month (0 = January), the year before and this year. */
   by_month: { prev: number[]; now: number[] };
+  /** Rank among all artists by plays, the year before and this year (1 = most played; null = no plays). Optional: saved before the design rework. */
+  prev_rank?: number | null;
+  rank?: number | null;
 }
 
 export interface YearShifts {

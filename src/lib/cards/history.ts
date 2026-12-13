@@ -92,6 +92,20 @@ export function dropInterest(a: Pick<YearShift, "prev_plays" | "plays">): number
   return Math.max(0, Math.min((100 * fall) / a.prev_plays / T.drop.minFallPct, fall / T.drop.minFall));
 }
 
+const monthIndex = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+
+/** The most "YYYY-MM" months in a row in the list. */
+function longestMonthRun(months: string[]): number {
+  const idx = months.map(monthIndex).sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  idx.forEach((m, i) => {
+    run = i > 0 && m === idx[i - 1] + 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  return best;
+}
+
 function mostLoyal(plays: HistoryEvent[], monthsWithData: number): MostLoyal {
   const monthPlays = new Map<string, Map<string, number>>();
   const total = new Map<string, number>();
@@ -115,20 +129,33 @@ function mostLoyal(plays: HistoryEvent[], monthsWithData: number): MostLoyal {
     const y = perYear.get(a.name)!;
     const by_year: LoyalArtist["by_year"] = [];
     for (let year = firstYear; year <= lastYear; year++) by_year.push({ year, plays: y.get(year) ?? 0 });
-    return { name: a.name, image: null, months: a.months, plays: a.plays, by_year };
+    const counted = [...monthPlays.get(a.name)!];
+    return {
+      name: a.name,
+      image: null,
+      months: a.months,
+      plays: a.plays,
+      by_year,
+      longest_streak: longestMonthRun(counted.filter(([, n]) => n >= T.mostLoyal.monthPlays).map(([m]) => m)),
+      first_month: counted.map(([m]) => m).sort()[0],
+    };
   });
   return { months_with_data: monthsWithData, artists };
 }
 
 function loopOfYear(plays: HistoryEvent[], year: number): LoopOfYear | null {
-  const songs = new Map<string, { extra: number; days: Map<string, number>; titles: Map<string, number>; artist: string; title: string }>();
+  const songs = new Map<string, { extra: number; days: Map<string, number>; titles: Map<string, number>; artist: string; title: string; run: number; runDay: string }>();
   let anyRun = false;
   for (const e of plays) {
     if (e.year !== year || e.loopCount < 2) continue;
     const extra = e.loopCount - 1;
     if (extra >= T.loopOfYear.minExtraInRun) anyRun = true;
-    const s = songs.get(e.song) ?? songs.set(e.song, { extra: 0, days: new Map(), titles: new Map(), artist: e.artist, title: e.title }).get(e.song)!;
+    const s = songs.get(e.song) ?? songs.set(e.song, { extra: 0, days: new Map(), titles: new Map(), artist: e.artist, title: e.title, run: 0, runDay: "" }).get(e.song)!;
     s.extra += extra;
+    if (e.loopCount > s.run) {
+      s.run = e.loopCount;
+      s.runDay = e.day;
+    }
     inc(s.days, e.day, extra);
     inc(s.titles, `${e.artist}\u0000${e.title}`, extra);
   }
@@ -137,14 +164,18 @@ function loopOfYear(plays: HistoryEvent[], year: number): LoopOfYear | null {
   // the version looped most names the song
   const [artist, title] = [...top.titles].sort((a, b) => b[1] - a[1])[0][0].split("\u0000");
   const [best_day, best_day_extra] = [...top.days].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-  return { title, artist, cover: null, extra_plays: top.extra, loop_days: top.days.size, best_day, best_day_extra, loop_dates: [...top.days.keys()].sort() };
+  return { title, artist, cover: null, extra_plays: top.extra, loop_days: top.days.size, best_day, best_day_extra, loop_dates: [...top.days.keys()].sort(), longest_run: top.run, longest_run_day: top.runDay };
 }
 
 function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
   /** artist → day → some recording played that day has intent above the minimum */
   const days = new Map<string, Map<string, boolean>>();
   const yearPlays = new Map<string, number>();
+  /** artist → day → title → plays, for the return day */
+  const dayTitles = new Map<string, Map<string, Map<string, number>>>();
   for (const e of plays) {
+    const dt = dayTitles.get(e.artist) ?? dayTitles.set(e.artist, new Map()).get(e.artist)!;
+    inc(dt.get(e.day) ?? dt.set(e.day, new Map()).get(e.day)!, e.title);
     const d = days.get(e.artist) ?? days.set(e.artist, new Map()).get(e.artist)!;
     d.set(e.day, (d.get(e.day) ?? false) || e.recordingIntent > T.comebacks.minIntent);
     if (e.year === year) inc(yearPlays, e.artist);
@@ -167,6 +198,7 @@ function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
       }
     }
     if (returnDates.length > 0 && (yearPlays.get(name) ?? 0) >= T.comebacks.minYearPlays) {
+      const titles = [...dayTitles.get(name)!.get(longestDay)!].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       out.push({
         name,
         image: null,
@@ -175,6 +207,8 @@ function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
         longest_gap_return: longestDay,
         plays: yearPlays.get(name) ?? 0,
         return_dates: returnDates,
+        return_day_plays: titles.reduce((n, [, k]) => n + k, 0),
+        return_track: titles[0][0],
       });
     }
   }
@@ -193,7 +227,25 @@ function yearShifts(plays: HistoryEvent[], year: number, monthsWithData: Record<
     (e.year === year ? m.now : m.prev)[Number(e.month.slice(5, 7)) - 1]++;
   }
   const previous_year = before.size > 0;
-  const shifts: YearShift[] = [...before].map(([name, prev_plays]) => ({ name, image: null, prev_plays, plays: now.get(name) ?? 0, by_month: byMonth.get(name)! }));
+  // rank = 1 + artists with more plays that year
+  const rankIn = (m: Map<string, number>) => {
+    const sorted = [...m.values()].sort((a, b) => b - a);
+    return (name: string) => {
+      const n = m.get(name) ?? 0;
+      return n > 0 ? 1 + sorted.findIndex((k) => k <= n) : null;
+    };
+  };
+  const rankNow = rankIn(now);
+  const rankBefore = rankIn(before);
+  const shifts: YearShift[] = [...before].map(([name, prev_plays]) => ({
+    name,
+    image: null,
+    prev_plays,
+    plays: now.get(name) ?? 0,
+    by_month: byMonth.get(name)!,
+    prev_rank: rankBefore(name),
+    rank: rankNow(name),
+  }));
   const rank = (score: (a: YearShift) => number) => (a: YearShift, b: YearShift) =>
     score(b) - score(a) || Math.abs(b.plays - b.prev_plays) - Math.abs(a.plays - a.prev_plays) || a.name.localeCompare(b.name);
   const rise = shifts.filter((a) => a.prev_plays >= T.rise.minPrevPlays && a.plays > a.prev_plays).sort(rank(riseInterest)).slice(0, 3);
