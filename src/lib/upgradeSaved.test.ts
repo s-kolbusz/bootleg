@@ -36,7 +36,10 @@ describe("old saved results (spec etap 3, ch. 8, U13)", () => {
     expect(up?.includeRegularYt).toBe(false);
     expect(up?.dataset.meta.year).toBe(2026);
     expect(up?.dataset.drop?.artists.length).toBeGreaterThan(0);
-    expect(evaluatePool(up!.dataset).find((e) => e.id === "drop")?.hasData).toBe(true);
+    // judged on the rebuilt data now (this short history is partial for drop), not "upload again"
+    const fresh = evaluatePool(up!.dataset).filter((e) => (NEW_CARDS as readonly string[]).includes(e.id));
+    expect(fresh.every((e) => e.reason !== "new.needsFile")).toBe(true);
+    expect(fresh.find((e) => e.id === "drop")?.reason).toBe("drop.partial");
     expect(dispose).toHaveBeenCalled();
   });
 

@@ -54,6 +54,10 @@ interface Judged {
   none?: string;
 }
 
+/** Rise and drop: both years have data in enough months (a partial year is not a breakup). */
+const fullYears = (s: { months?: { prev: number; now: number } }) =>
+  (s.months?.prev ?? 0) >= T.yearShift.minMonths && (s.months?.now ?? 0) >= T.yearShift.minMonths;
+
 /** A new card on a dataset without its field. */
 const NO_FIELD: Judged = { hasData: false, interest: 0, none: NEEDS_FILE };
 
@@ -103,19 +107,22 @@ const RULES: Record<string, (d: WrappedDataset) => Judged> = {
   },
   comebacks: (d) => {
     if (d.comebacks === undefined) return NO_FIELD;
-    const top = d.comebacks[0];
-    return { hasData: Boolean(top), interest: top ? ratio(top.returns, T.comebacks.returns) : 0 };
+    // the card leads with the longest break; interest is the most returns of one artist on it (spec ch. 5)
+    const most = Math.max(0, ...d.comebacks.map((a) => a.returns));
+    return { hasData: d.comebacks.length > 0, interest: ratio(most, T.comebacks.returns) };
   },
   rise: (d) => {
     if (d.rise === undefined) return NO_FIELD;
     const top = d.rise.artists[0];
     if (!d.rise.previous_year) return { hasData: false, interest: 0, none: "rise.noPrevYear" };
+    if (!fullYears(d.rise)) return { hasData: false, interest: 0, none: "rise.partial" };
     return { hasData: Boolean(top), interest: top ? riseInterest(top) : 0 };
   },
   drop: (d) => {
     if (d.drop === undefined) return NO_FIELD;
     const top = d.drop.artists[0];
     if (!d.drop.previous_year) return { hasData: false, interest: 0, none: "drop.noPrevYear" };
+    if (!fullYears(d.drop)) return { hasData: false, interest: 0, none: "drop.partial" };
     return { hasData: Boolean(top), interest: top ? dropInterest(top) : 0 };
   },
   "most-loyal": (d) => {

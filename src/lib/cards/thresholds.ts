@@ -84,12 +84,20 @@ export const T = {
   },
 
   comebacks: {
-    /** Spec ch. 5: a return is a play day at least this many days after the artist's previous play day. */
+    /** Spec ch. 5: a return ends at least this many days without a play (play days 8+ apart). */
     gapDays: 7,
-    /** Spec ch. 5 and 7: only artists with intent above this (intent.ts) count, so a one-day fluke never "comes back". */
+    /** Spec ch. 5 and 7: a return day needs a played recording with intent above this (intent.ts), so a one-day fluke never "comes back". */
     minIntent: 0,
     /** Spec ch. 5: interest 1 when one artist has this many returns in the year. */
     returns: 3,
+  },
+
+  yearShift: {
+    /**
+     * Rise and drop compare two whole years: both need data in at least this
+     * many calendar months, or a short export reads as a breakup (review, SEB-523).
+     */
+    minMonths: 10,
   },
 
   rise: {

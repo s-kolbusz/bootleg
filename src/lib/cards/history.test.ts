@@ -15,7 +15,7 @@ function ev(day: string, artist: string, o: Partial<HistoryEvent> = {}): History
     month: `${y}-${p2(m)}`,
     day,
     artist,
-    artistIntent: 0.5,
+    recordingIntent: 0.5,
     song: `${artist}|song`,
     title: "Song",
     kind: "play",
@@ -51,7 +51,7 @@ describe("most-loyal", () => {
       // two plays a month never count a month
       ...monthly("Artist E", months62, 124),
     ];
-    const r = computeHistoryCards(events, 2026, 62);
+    const r = computeHistoryCards(events, 2026, { 2026: 62 });
     expect(r.most_loyal.months_with_data).toBe(62);
     expect(r.most_loyal.artists.map((a) => [a.name, a.months, a.plays])).toEqual([
       ["Artist A", 48, 853],
@@ -71,13 +71,13 @@ describe("most-loyal", () => {
       ...monthly("High", ms, 12),
       ...times(30, (i) => ev(`2025-01-${p2(1 + (i % 28))}`, "Skipper", { kind: "skip" })),
     ];
-    const r = computeHistoryCards(events, 2025, 3);
+    const r = computeHistoryCards(events, 2025, { 2025: 3 });
     expect(r.most_loyal.artists.map((a) => a.name)).toEqual(["High", "Low"]);
   });
 
   it("counts loop and long plays, one each", () => {
     const events = [ev("2025-01-02", "X", { kind: "loop", loopCount: 4 }), ev("2025-01-03", "X", { kind: "long" }), ev("2025-01-04", "X")];
-    const r = computeHistoryCards(events, 2025, 1);
+    const r = computeHistoryCards(events, 2025, { 2025: 1 });
     expect(r.most_loyal.artists[0]).toMatchObject({ name: "X", months: 1, plays: 3 });
   });
 });
@@ -93,28 +93,30 @@ describe("loop-of-year", () => {
       // last year does not count
       ev("2025-12-31", "Moss", { kind: "loop", loopCount: 8, song: "moss|b", title: "Fog" }),
     ];
-    const r = computeHistoryCards(events, 2026, 12);
+    const r = computeHistoryCards(events, 2026, { 2026: 12 });
     expect(r.loop_of_year).toMatchObject({ title: "Anthem", artist: "Kizo", extra_plays: 2 + 3 + 2, loop_days: 2, best_day: "2026-02-01", best_day_extra: 5 });
     expect(r.loop_of_year?.loop_dates).toEqual(["2026-02-01", "2026-03-05"]);
   });
 
   it("is null without a run of 3 in a row in the year", () => {
-    expect(computeHistoryCards([ev("2026-01-01", "A")], 2026, 1).loop_of_year).toBeNull();
+    expect(computeHistoryCards([ev("2026-01-01", "A")], 2026, { 2026: 1 }).loop_of_year).toBeNull();
   });
 });
 
 describe("comebacks", () => {
-  it("counts returns after a break of at least 7 days, for artists with intent above 0", () => {
+  it("a return ends at least 7 days without a play (day difference 8+), on a day with an intended recording", () => {
     const events = [
       ev("2025-12-20", "Back"),
-      ev("2026-01-05", "Back"), // 16 days: return
+      ev("2026-01-05", "Back"), // 15 days without a play: return
       ev("2026-01-06", "Back"),
-      ev("2026-01-12", "Back"), // 6 days: not a return
-      ev("2026-03-01", "Back"), // 48 days: return, the longest
-      ev("2026-03-08", "Back"), // exactly 7: return
-      // no intent: never a comeback
-      ev("2026-01-01", "Fluke", { artistIntent: 0 }),
-      ev("2026-02-01", "Fluke", { artistIntent: 0 }),
+      ev("2026-01-12", "Back"), // 5 days without: not a return
+      ev("2026-03-01", "Back"), // 47 days without: return, the longest
+      ev("2026-03-09", "Back"), // exactly 7 days without (8 apart): return
+      ev("2026-03-16", "Back"), // 6 days without (7 apart): not a return
+      // the return day has only recordings with intent 0: not a return, but it still ends the break
+      ev("2026-01-01", "Fluke"),
+      ev("2026-02-01", "Fluke", { recordingIntent: 0 }),
+      ev("2026-02-10", "Fluke"), // 8 days after the zero-intent day: return
       // the first play ever is not a return
       ev("2026-05-01", "New"),
       // a skip does not end a break
@@ -122,11 +124,27 @@ describe("comebacks", () => {
       ev("2026-01-05", "Skippy", { kind: "skip" }),
       ev("2026-01-09", "Skippy"),
     ];
-    const r = computeHistoryCards(events, 2026, 12);
+    const r = computeHistoryCards(events, 2026, { 2026: 12 });
     expect(r.comebacks).toEqual([
-      { name: "Back", image: null, returns: 3, longest_gap_days: 48, longest_gap_return: "2026-03-01", plays: 5, return_dates: ["2026-01-05", "2026-03-01", "2026-03-08"] },
-      { name: "Skippy", image: null, returns: 1, longest_gap_days: 8, longest_gap_return: "2026-01-09", plays: 2, return_dates: ["2026-01-09"] },
+      { name: "Back", image: null, returns: 3, longest_gap_days: 47, longest_gap_return: "2026-03-01", plays: 6, return_dates: ["2026-01-05", "2026-03-01", "2026-03-09"] },
+      { name: "Fluke", image: null, returns: 1, longest_gap_days: 8, longest_gap_return: "2026-02-10", plays: 3, return_dates: ["2026-02-10"] },
+      { name: "Skippy", image: null, returns: 1, longest_gap_days: 7, longest_gap_return: "2026-01-09", plays: 2, return_dates: ["2026-01-09"] },
     ]);
+  });
+
+  it("ranks by the longest break first, then by returns (regularity is card 11's)", () => {
+    const events = [
+      // many short returns
+      ...["2026-01-01", "2026-01-10", "2026-01-19", "2026-01-28", "2026-02-06"].map((d) => ev(d, "Regular")),
+      // one long break
+      ev("2026-01-01", "Ghost"),
+      ev("2026-06-01", "Ghost"),
+      // same break as Ghost, more returns: before Ghost
+      ev("2026-01-01", "Twice"),
+      ev("2026-06-01", "Twice"),
+      ev("2026-06-20", "Twice"),
+    ];
+    expect(computeHistoryCards(events, 2026, { 2026: 12 }).comebacks.map((a) => a.name)).toEqual(["Twice", "Ghost", "Regular"]);
   });
 });
 
@@ -135,7 +153,7 @@ describe("rise and drop", () => {
 
   it("rise: known last year (20+ plays), ranked by the smaller of gain / 200 and factor / 2", () => {
     const events = [...year(2025, "Riser", 130), ...year(2026, "Riser", 772), ...year(2025, "Small", 19), ...year(2026, "Small", 600), ...year(2025, "Mild", 100), ...year(2026, "Mild", 150)];
-    const r = computeHistoryCards(events, 2026, 24);
+    const r = computeHistoryCards(events, 2026, { 2026: 24 });
     expect(r.rise.previous_year).toBe(true);
     expect(r.rise.artists.map((a) => [a.name, a.prev_plays, a.plays])).toEqual([
       ["Riser", 130, 772],
@@ -145,7 +163,7 @@ describe("rise and drop", () => {
 
   it("drop: 50+ plays last year, ranked by the smaller of fall % / 70 and fall / 40", () => {
     const events = [...year(2025, "Gone", 80), ...year(2026, "Gone", 10), ...year(2025, "Slow", 254), ...year(2026, "Slow", 176), ...year(2025, "Tiny", 49)];
-    const r = computeHistoryCards(events, 2026, 24);
+    const r = computeHistoryCards(events, 2026, { 2026: 24 });
     expect(r.drop.artists.map((a) => [a.name, a.prev_plays, a.plays])).toEqual([
       ["Gone", 80, 10],
       ["Slow", 254, 176],
@@ -154,16 +172,22 @@ describe("rise and drop", () => {
 
   it("each candidate has its plays per month, last year and this year", () => {
     const events = [ev("2025-03-10", "M"), ...times(25, () => ev("2025-11-02", "M")), ...times(300, () => ev("2026-07-01", "M")), ev("2026-12-31", "M")];
-    const m = computeHistoryCards(events, 2026, 24).rise.artists[0];
+    const m = computeHistoryCards(events, 2026, { 2026: 24 }).rise.artists[0];
     expect(m.by_month.prev).toEqual([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 25, 0]);
     expect(m.by_month.now).toEqual([0, 0, 0, 0, 0, 0, 300, 0, 0, 0, 0, 1]);
   });
 
-  it("no previous year: flagged, no candidates", () => {
-    const r = computeHistoryCards(year(2026, "Only", 100), 2026, 12);
-    expect(r.rise).toEqual({ previous_year: false, artists: [] });
+  it("reports the months with data in both years, for the partial-year check", () => {
+    const r = computeHistoryCards(year(2026, "Only", 100), 2026, { 2025: 4, 2026: 11 });
+    expect(r.rise.months).toEqual({ prev: 4, now: 11 });
+    expect(r.drop.months).toEqual({ prev: 4, now: 11 });
+  });
 
-    expect(r.drop).toEqual({ previous_year: false, artists: [] });
+  it("no previous year: flagged, no candidates", () => {
+    const r = computeHistoryCards(year(2026, "Only", 100), 2026, { 2026: 12 });
+    expect(r.rise).toMatchObject({ previous_year: false, artists: [] });
+
+    expect(r.drop).toMatchObject({ previous_year: false, artists: [] });
   });
 });
 
@@ -202,10 +226,10 @@ describe("historyEventsOf / historyCardsFromExtract", () => {
     expect(paula).toMatchObject({ year: 2026, month: "2026-01", day: "2026-01-01" });
     expect(historyEventsOf(r, { includeRegularYt: false }).some((e) => e.artist === "Paula Hartmann")).toBe(false);
     const zalia = all.filter((e) => e.artist === "Zalia");
-    expect(zalia[0].artistIntent).toBeGreaterThan(T.comebacks.minIntent);
+    expect(zalia[0].recordingIntent).toBeGreaterThan(T.comebacks.minIntent);
 
     const cards = historyCardsFromExtract(r, { year: 2026, includeRegularYt: true });
-    expect(cards.comebacks[0]).toMatchObject({ name: "Zalia", returns: 1, longest_gap_days: 55, longest_gap_return: "2026-03-01" });
+    expect(cards.comebacks[0]).toMatchObject({ name: "Zalia", returns: 1, longest_gap_days: 54, longest_gap_return: "2026-03-01" });
     expect(cards.most_loyal.months_with_data).toBe(Object.values(r.monthsWithData).reduce((s, n) => s + n, 0));
   });
 });

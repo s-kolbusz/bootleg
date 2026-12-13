@@ -189,9 +189,9 @@ export interface LoopOfYear {
 export interface ComebackArtist {
   name: string;
   image: string | null;
-  /** Returns in the year after at least 7 days without a play. */
+  /** Returns in the year after at least 7 days without a play (play days 8+ apart). */
   returns: number;
-  /** The longest break that ended in the year, in days, and the day it ended. */
+  /** The longest break that ended in the year, in days without a play, and the day it ended. */
   longest_gap_days: number;
   longest_gap_return: string;
   /** Plays in the year. */
@@ -215,6 +215,8 @@ export interface YearShifts {
   previous_year: boolean;
   /** Candidates, most interesting first. At most 3. */
   artists: YearShift[];
+  /** Months with any data in the year before and in this year (rise and drop need both nearly full). */
+  months: { prev: number; now: number };
 }
 
 export interface WrappedDataset {

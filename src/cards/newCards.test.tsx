@@ -30,8 +30,8 @@ function withNewCards(): WrappedDataset {
     { name: "Velvet Kettle", image: null, returns: 6, longest_gap_days: 63, longest_gap_return: "2026-05-03", plays: 140, return_dates: ["2026-02-01", "2026-05-03"] },
     { name: "Kizo", image: null, returns: 4, longest_gap_days: 20, longest_gap_return: "2026-02-01", plays: 90, return_dates: ["2026-02-01", "2026-05-03"] },
   ];
-  d.rise = { previous_year: true, artists: [a("Juniper Static", 130, 772), a("Kizo", 40, 300)] };
-  d.drop = { previous_year: true, artists: [a("Glass Harbor", 80, 10), a("Moss Choir", 254, 0)] };
+  d.rise = { previous_year: true, months: { prev: 12, now: 12 }, artists: [a("Juniper Static", 130, 772), a("Kizo", 40, 300)] };
+  d.drop = { previous_year: true, months: { prev: 12, now: 12 }, artists: [a("Glass Harbor", 80, 10), a("Moss Choir", 254, 0)] };
   return d;
 }
 

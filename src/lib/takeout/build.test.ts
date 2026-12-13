@@ -193,7 +193,7 @@ describe("new cards from the whole history (spec etap 3, batch 1)", () => {
     month: day.slice(0, 7),
     day,
     artist,
-    artistIntent: 0.5,
+    recordingIntent: 0.5,
     song: `${artist}|s`,
     title: "Fog",
     kind: "play",
@@ -219,11 +219,11 @@ describe("new cards from the whole history (spec etap 3, batch 1)", () => {
     ];
     const artistInfo = new Map<string, ArtistInfo>([["Kizo", { image: "https://img/kizo.jpg", microgenres: [] } as unknown as ArtistInfo]]);
     const tracks = new Map<string, TrackInfo>([["Kizo\u0000Fog", { cover: "https://img/fog.jpg" } as unknown as TrackInfo]]);
-    const ds = buildDataset(base, { includeRegularYt: true, year: 2026, history: { events: history, monthsWithData: 30 }, artistInfo, tracks }).dataset;
+    const ds = buildDataset(base, { includeRegularYt: true, year: 2026, history: { events: history, monthsWithData: { 2025: 6, 2026: 24 } }, artistInfo, tracks }).dataset;
     expect(ds.most_loyal).toMatchObject({ months_with_data: 30, artists: [{ name: "Kizo", months: 1, plays: 6, image: "https://img/kizo.jpg" }] });
     expect(ds.loop_of_year).toMatchObject({ artist: "Kizo", title: "Fog", extra_plays: 3, cover: "https://img/fog.jpg" });
-    expect(ds.comebacks).toEqual([{ name: "Kizo", image: "https://img/kizo.jpg", returns: 1, longest_gap_days: 273, longest_gap_return: "2026-03-01", plays: 5, return_dates: ["2026-03-01"] }]);
-    expect(ds.rise).toEqual({ previous_year: true, artists: [] });
-    expect(ds.drop).toEqual({ previous_year: true, artists: [] });
+    expect(ds.comebacks).toEqual([{ name: "Kizo", image: "https://img/kizo.jpg", returns: 1, longest_gap_days: 272, longest_gap_return: "2026-03-01", plays: 5, return_dates: ["2026-03-01"] }]);
+    expect(ds.rise).toEqual({ previous_year: true, artists: [], months: { prev: 6, now: 24 } });
+    expect(ds.drop).toEqual({ previous_year: true, artists: [], months: { prev: 6, now: 24 } });
   });
 });

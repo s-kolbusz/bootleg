@@ -136,7 +136,7 @@ export function buildDataset(
      * (cards/history.ts), for the new cards (spec etap 3, batch 1). Without it
      * those fields stay absent, as in a dataset saved before them.
      */
-    history?: { events: HistoryEvent[]; monthsWithData: number };
+    history?: { events: HistoryEvent[]; monthsWithData: Record<number, number> };
   }
 ): BuildResult {
   const targetYear = opts.year ?? detectYear(events);

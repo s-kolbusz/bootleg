@@ -20,8 +20,8 @@ export interface HistoryEvent {
   month: string;
   day: string;
   artist: string;
-  /** The artist's intent score (intent.ts), 0..1. */
-  artistIntent: number;
+  /** The played recording's intent score (intent.ts), 0..1. */
+  recordingIntent: number;
   /** Song key: versions of one song count together. */
   song: string;
   /** Display title, the same as the dataset's (version in brackets). */
@@ -65,7 +65,7 @@ export function historyEventsOf(r: ExtractResult, opts: { includeRegularYt: bool
       month: iso.slice(0, 7),
       day: iso.slice(0, 10),
       artist: artist.name,
-      artistIntent: artist.intent,
+      recordingIntent: rec.intent,
       song: songOf.get(ev.recording[k]) ?? rec.key,
       title: rec.version ? `${rec.title} (${rec.version})` : rec.title,
       kind: ev.kind[k],
@@ -141,26 +141,28 @@ function loopOfYear(plays: HistoryEvent[], year: number): LoopOfYear | null {
 }
 
 function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
-  const days = new Map<string, Set<string>>();
+  /** artist → day → some recording played that day has intent above the minimum */
+  const days = new Map<string, Map<string, boolean>>();
   const yearPlays = new Map<string, number>();
   for (const e of plays) {
-    if (e.artistIntent <= T.comebacks.minIntent) continue;
-    (days.get(e.artist) ?? days.set(e.artist, new Set()).get(e.artist)!).add(e.day);
+    const d = days.get(e.artist) ?? days.set(e.artist, new Map()).get(e.artist)!;
+    d.set(e.day, (d.get(e.day) ?? false) || e.recordingIntent > T.comebacks.minIntent);
     if (e.year === year) inc(yearPlays, e.artist);
   }
   const out: ComebackArtist[] = [];
-  for (const [name, set] of days) {
-    const sorted = [...set].sort();
+  for (const [name, byDay] of days) {
+    const sorted = [...byDay.keys()].sort();
     const returnDates: string[] = [];
     let longest = 0;
     let longestDay = "";
     for (let i = 1; i < sorted.length; i++) {
-      if (Number(sorted[i].slice(0, 4)) !== year) continue;
-      const gap = dayNumber(sorted[i]) - dayNumber(sorted[i - 1]);
-      if (gap < T.comebacks.gapDays) continue;
+      if (Number(sorted[i].slice(0, 4)) !== year || !byDay.get(sorted[i])) continue;
+      // days without a play between the two play days
+      const without = dayNumber(sorted[i]) - dayNumber(sorted[i - 1]) - 1;
+      if (without < T.comebacks.gapDays) continue;
       returnDates.push(sorted[i]);
-      if (gap > longest) {
-        longest = gap;
+      if (without > longest) {
+        longest = without;
         longestDay = sorted[i];
       }
     }
@@ -176,41 +178,41 @@ function comebacks(plays: HistoryEvent[], year: number): ComebackArtist[] {
       });
     }
   }
-  return out.sort((a, b) => b.returns - a.returns || b.longest_gap_days - a.longest_gap_days || a.name.localeCompare(b.name)).slice(0, 3);
+  // the longest break leads; the number of returns only breaks ties (regularity is card 11's, spec ch. 9)
+  return out.sort((a, b) => b.longest_gap_days - a.longest_gap_days || b.returns - a.returns || a.name.localeCompare(b.name)).slice(0, 3);
 }
 
-function yearShifts(plays: HistoryEvent[], year: number): { rise: YearShifts; drop: YearShifts } {
+function yearShifts(plays: HistoryEvent[], year: number, monthsWithData: Record<number, number>): { rise: YearShifts; drop: YearShifts } {
   const now = new Map<string, number>();
   const before = new Map<string, number>();
-  const months = new Map<string, { prev: number[]; now: number[] }>();
+  const byMonth = new Map<string, { prev: number[]; now: number[] }>();
   for (const e of plays) {
     if (e.year !== year && e.year !== year - 1) continue;
     inc(e.year === year ? now : before, e.artist);
-    const m = months.get(e.artist) ?? months.set(e.artist, { prev: Array(12).fill(0), now: Array(12).fill(0) }).get(e.artist)!;
+    const m = byMonth.get(e.artist) ?? byMonth.set(e.artist, { prev: Array(12).fill(0), now: Array(12).fill(0) }).get(e.artist)!;
     (e.year === year ? m.now : m.prev)[Number(e.month.slice(5, 7)) - 1]++;
   }
   const previous_year = before.size > 0;
-  const shifts: YearShift[] = [...before].map(([name, prev_plays]) => ({ name, image: null, prev_plays, plays: now.get(name) ?? 0, by_month: months.get(name)! }));
+  const shifts: YearShift[] = [...before].map(([name, prev_plays]) => ({ name, image: null, prev_plays, plays: now.get(name) ?? 0, by_month: byMonth.get(name)! }));
   const rank = (score: (a: YearShift) => number) => (a: YearShift, b: YearShift) =>
     score(b) - score(a) || Math.abs(b.plays - b.prev_plays) - Math.abs(a.plays - a.prev_plays) || a.name.localeCompare(b.name);
   const rise = shifts.filter((a) => a.prev_plays >= T.rise.minPrevPlays && a.plays > a.prev_plays).sort(rank(riseInterest)).slice(0, 3);
   const drop = shifts.filter((a) => a.prev_plays >= T.drop.minPrevPlays && a.plays < a.prev_plays).sort(rank(dropInterest)).slice(0, 3);
-  return { rise: { previous_year, artists: rise }, drop: { previous_year, artists: drop } };
+  const months = { prev: monthsWithData[year - 1] ?? 0, now: monthsWithData[year] ?? 0 };
+  return { rise: { previous_year, artists: rise, months }, drop: { previous_year, artists: drop, months } };
 }
 
-/** The five cards' data for `year`. `monthsWithData`: months with any data in the export (spec ch. 6). */
-export function computeHistoryCards(events: HistoryEvent[], year: number, monthsWithData: number): HistoryCards {
+/** The five cards' data for `year`. `monthsWithData`: year → months with any data in the export (`ExtractResult.monthsWithData`). */
+export function computeHistoryCards(events: HistoryEvent[], year: number, monthsWithData: Record<number, number>): HistoryCards {
   const plays = events.filter(isPlay);
   return {
-    most_loyal: mostLoyal(plays, monthsWithData),
+    most_loyal: mostLoyal(plays, Object.values(monthsWithData).reduce((s, n) => s + n, 0)),
     loop_of_year: loopOfYear(plays, year),
     comebacks: comebacks(plays, year),
-    ...yearShifts(plays, year),
+    ...yearShifts(plays, year, monthsWithData),
   };
 }
 
-/** Months with any data in the export (`monthsWithData`, every year). */
-export const totalMonthsWithData = (r: ExtractResult) => Object.values(r.monthsWithData).reduce((s, n) => s + n, 0);
 
 /**
  * The five cards straight from a stored extraction result, for scripts that
@@ -218,5 +220,5 @@ export const totalMonthsWithData = (r: ExtractResult) => Object.values(r.monthsW
  * Default year: the result's summary year; default: regular YouTube counted.
  */
 export function historyCardsFromExtract(r: ExtractResult, opts: { year?: number; includeRegularYt?: boolean } = {}): HistoryCards {
-  return computeHistoryCards(historyEventsOf(r, { includeRegularYt: opts.includeRegularYt ?? true }), opts.year ?? r.summaryYear, totalMonthsWithData(r));
+  return computeHistoryCards(historyEventsOf(r, { includeRegularYt: opts.includeRegularYt ?? true }), opts.year ?? r.summaryYear, r.monthsWithData);
 }

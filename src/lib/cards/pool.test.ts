@@ -112,11 +112,16 @@ describe("thresholds", () => {
 });
 
 describe("new cards, batch 1", () => {
+  const FULL = { prev: 12, now: 12 };
   const loyal = (months: number, monthsWithData = 62) => ({
     months_with_data: monthsWithData,
     artists: [{ name: "A", image: null, months, plays: 500, by_year: [] }],
   });
-  const shift = (prev_plays: number, plays: number) => ({ previous_year: true, artists: [{ name: "A", image: null, prev_plays, plays, by_month: { prev: Array(12).fill(0), now: Array(12).fill(0) } }] });
+  const shift = (prev_plays: number, plays: number) => ({
+    previous_year: true,
+    months: FULL,
+    artists: [{ name: "A", image: null, prev_plays, plays, by_month: { prev: Array(12).fill(0), now: Array(12).fill(0) } }],
+  });
 
   it("a dataset saved before them (no fields) has no data and asks for the file again", () => {
     const pool = evaluatePool(data);
@@ -157,8 +162,24 @@ describe("new cards, batch 1", () => {
     expect(entry(evaluatePool(data), "comebacks")).toMatchObject({ hasData: true, reason: "comebacks.low" });
     data.comebacks = cb(6);
     expect(entry(evaluatePool(data), "comebacks").interest).toBe(2);
+    // the card leads with the longest break; interest counts the artist with the most returns among those shown
+    data.comebacks = [...cb(1), ...cb(6)];
+    expect(entry(evaluatePool(data), "comebacks").interest).toBe(2);
     data.comebacks = [];
     expect(entry(evaluatePool(data), "comebacks")).toMatchObject({ hasData: false, reason: "comebacks.none" });
+  });
+
+  it("rise and drop: no data unless both years have data in 10+ months", () => {
+    for (const id of ["rise", "drop"] as const) {
+      const ok = shift(100, 30);
+      if (id === "rise") Object.assign(ok.artists[0], { prev_plays: 100, plays: 400 });
+      data[id] = { ...ok, months: { prev: T.yearShift.minMonths, now: T.yearShift.minMonths } };
+      expect(entry(evaluatePool(data), id)).toMatchObject({ hasData: true, reason: null });
+      data[id] = { ...ok, months: { prev: T.yearShift.minMonths - 1, now: 12 } };
+      expect(entry(evaluatePool(data), id)).toMatchObject({ hasData: false, reason: `${id}.partial` });
+      data[id] = { ...ok, months: { prev: 12, now: T.yearShift.minMonths - 1 } };
+      expect(entry(evaluatePool(data), id)).toMatchObject({ hasData: false, reason: `${id}.partial` });
+    }
   });
 
   it("rise: interest 1 at +200 plays and 2x; the smaller ratio decides", () => {
@@ -170,9 +191,9 @@ describe("new cards, batch 1", () => {
     expect(entry(evaluatePool(data), "rise")).toMatchObject({ hasData: true, reason: "rise.low" });
     data.rise = shift(130, 772); // spec control: 5.9x, +642
     expect(entry(evaluatePool(data), "rise").interest).toBeCloseTo(772 / 130 / 2, 2);
-    data.rise = { previous_year: true, artists: [] };
+    data.rise = { previous_year: true, artists: [], months: FULL };
     expect(entry(evaluatePool(data), "rise")).toMatchObject({ hasData: false, reason: "rise.none" });
-    data.rise = { previous_year: false, artists: [] };
+    data.rise = { previous_year: false, artists: [], months: { prev: 0, now: 12 } };
     expect(entry(evaluatePool(data), "rise")).toMatchObject({ hasData: false, reason: "rise.noPrevYear" });
   });
 
@@ -185,7 +206,7 @@ describe("new cards, batch 1", () => {
     expect(entry(evaluatePool(data), "drop").interest).toBeGreaterThanOrEqual(1);
     data.drop = shift(254, 176); // spec control: PRO8L3M does not pass
     expect(entry(evaluatePool(data), "drop").interest).toBeLessThan(1);
-    data.drop = { previous_year: false, artists: [] };
+    data.drop = { previous_year: false, artists: [], months: { prev: 0, now: 12 } };
     expect(entry(evaluatePool(data), "drop")).toMatchObject({ hasData: false, reason: "drop.noPrevYear" });
   });
 });

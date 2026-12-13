@@ -306,7 +306,7 @@ describe("TakeoutEngine new cards (spec etap 3, batch 1)", () => {
     expect((await engine.recompute({ includeRegularYt: false })).drop?.artists.length).toBe(2);
     const y2025 = await new TakeoutEngine(store).setYear(2025, { includeRegularYt: true });
     // 2024 has 6 plays: a previous year, but nobody with enough plays to drop
-    expect(y2025.dataset.drop).toEqual({ previous_year: true, artists: [] });
+    expect(y2025.dataset.drop).toMatchObject({ previous_year: true, artists: [] });
     const loaded = await new TakeoutEngine(store).load();
     expect(loaded?.dataset.most_loyal).toBeDefined();
   });
