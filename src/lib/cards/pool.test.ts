@@ -20,18 +20,23 @@ describe("story order", () => {
     expect(STORY_ORDER).toEqual(SLIDE_TITLES.map((s) => s.id));
     expect(STORY_ORDER[0]).toBe("intro");
     expect(STORY_ORDER[STORY_ORDER.length - 1]).toBe("summary");
-    expect(MIDDLE_CARDS).toHaveLength(15);
+    expect(MIDDLE_CARDS).toHaveLength(20);
   });
 
-  it("puts the new cards of batch 1 where spec ch. 3 has them", () => {
+  it("puts the new cards where spec ch. 3 has them", () => {
     expect(MIDDLE_CARDS).toEqual([
+      "first-track",
       "minutes",
       "microgenres",
       "cities",
       "eras",
+      "long-forms",
       "top-artist",
       "top-artists",
+      "top-guest",
       "top-tracks",
+      "year-long-track",
+      "searched",
       "obsessions",
       "loop-of-year",
       "comebacks",
@@ -208,6 +213,128 @@ describe("new cards, batch 1", () => {
     expect(entry(evaluatePool(data), "drop").interest).toBeLessThan(1);
     data.drop = { previous_year: false, artists: [], months: { prev: 0, now: 12 } };
     expect(entry(evaluatePool(data), "drop")).toMatchObject({ hasData: false, reason: "drop.noPrevYear" });
+  });
+});
+
+describe("new cards, batch 2", () => {
+  const BATCH2 = ["first-track", "top-guest", "year-long-track", "long-forms", "searched"];
+  const first = (o: Partial<NonNullable<WrappedDataset["first_track"]>> = {}): NonNullable<WrappedDataset["first_track"]> => ({
+    title: "Fog",
+    artist: "Kizo",
+    cover: null,
+    date: "2026-01-01",
+    time: "03:07",
+    later_plays: 0,
+    last_play: "2026-01-01",
+    by_month: Array(12).fill(0),
+    artist_plays: 1,
+    artist_rank: 300,
+    first_day: [],
+    first_day_plays: 1,
+    ...o,
+  });
+  const guest = (plays: number) => ({ name: "Gibbs", image: null, plays, tracks: 2, hosts: [], host_count: 0, top_tracks: [], own_plays: 0 });
+  const song = (months: number, months_in_year: number): NonNullable<WrappedDataset["year_long_track"]> => ({
+    title: "Fog",
+    artist: "Kizo",
+    cover: null,
+    months,
+    plays: 40,
+    by_month: Array(12).fill(0),
+    months_in_year,
+    first_play: "2026-01-01",
+    last_play: "2026-12-01",
+    longest_streak: months,
+    runners: [],
+  });
+  const long = (count: number): NonNullable<WrappedDataset["long_forms"]> => ({ count, distinct: count, minutes: count * 60, items: [], top_channel: null, by_month: Array(12).fill(0) });
+  const searched = (count: number): NonNullable<WrappedDataset["searched"]> => ({ count, distinct_artists: 1, artists: [], by_month: Array(12).fill(0), busiest_day: null });
+
+  it("are part of NEW_CARDS; a dataset without their fields asks for the file again", () => {
+    for (const id of BATCH2) {
+      expect(NEW_CARDS as readonly string[]).toContain(id);
+      expect(entry(evaluatePool(data), id)).toEqual({ id, hasData: false, interest: 0, reason: "new.needsFile" });
+    }
+  });
+
+  it("first-track: a play in the first days is data; interest 1 at 5 more plays or an artist in the top 20", () => {
+    data.first_track = null;
+    expect(entry(evaluatePool(data), "first-track")).toMatchObject({ hasData: false, reason: "first-track.none" });
+    data.first_track = first({ later_plays: T.firstTrack.laterPlays - 1 });
+    expect(entry(evaluatePool(data), "first-track")).toMatchObject({ hasData: true, interest: 0.8, reason: "first-track.low" });
+    data.first_track = first({ later_plays: T.firstTrack.laterPlays });
+    expect(entry(evaluatePool(data), "first-track")).toMatchObject({ interest: 1, reason: null });
+    data.first_track = first({ later_plays: 15 });
+    expect(entry(evaluatePool(data), "first-track").interest).toBe(3);
+    // one play only, but the artist is exactly #20: at the threshold; #21 is not
+    data.first_track = first({ artist_rank: T.firstTrack.artistTopRank });
+    expect(entry(evaluatePool(data), "first-track")).toMatchObject({ interest: 1, reason: null });
+    data.first_track = first({ artist_rank: T.firstTrack.artistTopRank + 1 });
+    expect(entry(evaluatePool(data), "first-track")).toMatchObject({ interest: 0, reason: "first-track.low" });
+    // a higher rank grows it linearly: #1 is 20 places above the threshold
+    data.first_track = first({ artist_rank: 1 });
+    expect(entry(evaluatePool(data), "first-track").interest).toBe(1.95);
+  });
+
+  it("top-guest: 10 plays with a guest needed; interest = plays of the #1 guest / 20", () => {
+    data.top_guest = { guest_plays: T.topGuest.minGuestPlays - 1, guest_share_pct: 1, guests: [guest(9)] };
+    expect(entry(evaluatePool(data), "top-guest")).toMatchObject({ hasData: false, reason: "top-guest.none" });
+    data.top_guest = { guest_plays: T.topGuest.minGuestPlays, guest_share_pct: 1, guests: [guest(10)] };
+    expect(entry(evaluatePool(data), "top-guest")).toMatchObject({ hasData: true, interest: 0.5, reason: "top-guest.low" });
+    data.top_guest = { guest_plays: 60, guest_share_pct: 5, guests: [guest(T.topGuest.guestPlays)] };
+    expect(entry(evaluatePool(data), "top-guest")).toMatchObject({ interest: 1, reason: null });
+    data.top_guest = { guest_plays: 60, guest_share_pct: 5, guests: [guest(50)] };
+    expect(entry(evaluatePool(data), "top-guest").interest).toBe(2.5);
+    data.top_guest = { guest_plays: 0, guest_share_pct: 0, guests: [] };
+    expect(entry(evaluatePool(data), "top-guest").hasData).toBe(false);
+  });
+
+  it("year-long-track: 6 months of plays in the year needed; interest = months of the song / 8", () => {
+    data.year_long_track = null;
+    expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ hasData: false, reason: "year-long-track.none" });
+    data.year_long_track = song(5, T.yearLongTrack.minMonthsInYear - 1);
+    expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ hasData: false, reason: "year-long-track.none" });
+    data.year_long_track = song(6, T.yearLongTrack.minMonthsInYear);
+    expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ hasData: true, interest: 0.75, reason: "year-long-track.low" });
+    data.year_long_track = song(T.yearLongTrack.months, 12);
+    expect(entry(evaluatePool(data), "year-long-track")).toMatchObject({ interest: 1, reason: null });
+    data.year_long_track = song(12, 12);
+    expect(entry(evaluatePool(data), "year-long-track").interest).toBe(1.5);
+  });
+
+  it("long-forms: 3 long entries needed; interest = entries / 10", () => {
+    data.long_forms = long(T.longForms.minEvents - 1);
+    expect(entry(evaluatePool(data), "long-forms")).toMatchObject({ hasData: false, reason: "long-forms.none" });
+    data.long_forms = long(T.longForms.minEvents);
+    expect(entry(evaluatePool(data), "long-forms")).toMatchObject({ hasData: true, interest: 0.3, reason: "long-forms.low" });
+    data.long_forms = long(T.longForms.events);
+    expect(entry(evaluatePool(data), "long-forms")).toMatchObject({ interest: 1, reason: null });
+    data.long_forms = long(25);
+    expect(entry(evaluatePool(data), "long-forms").interest).toBe(2.5);
+  });
+
+  it("searched: 5 confirmed searches needed; interest = searches / 20", () => {
+    data.searched = searched(T.searched.minSearches - 1);
+    expect(entry(evaluatePool(data), "searched")).toMatchObject({ hasData: false, reason: "searched.none" });
+    data.searched = searched(T.searched.minSearches);
+    expect(entry(evaluatePool(data), "searched")).toMatchObject({ hasData: true, interest: 0.25, reason: "searched.low" });
+    data.searched = searched(T.searched.searches);
+    expect(entry(evaluatePool(data), "searched")).toMatchObject({ interest: 1, reason: null });
+    data.searched = searched(30);
+    expect(entry(evaluatePool(data), "searched").interest).toBe(1.5);
+  });
+
+  it("every reason has a text in both languages", async () => {
+    const { en } = await import("../../i18n/en");
+    const { pl } = await import("../../i18n/pl");
+    for (const id of BATCH2) {
+      for (const kind of ["none", "low"]) {
+        expect(en.customize.cardReasons[`${id}.${kind}`], `${id}.${kind} en`).toBeTruthy();
+        expect(pl.customize.cardReasons[`${id}.${kind}`], `${id}.${kind} pl`).toBeTruthy();
+      }
+      expect(en.slideTitles[id]).toBeTruthy();
+      expect(pl.slideTitles[id]).toBeTruthy();
+    }
   });
 });
 

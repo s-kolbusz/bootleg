@@ -32,13 +32,18 @@ export const pl = {
   /** Card titles by card id (src/lib/cards/pool.ts STORY_ORDER). */
   slideTitles: {
     "intro": "Rok bez filtra",
+    "first-track": "First Track of the Year", // PL-TODO
     "minutes": "Minuty, które się uzbierały",
     "microgenres": "Mikrogatunki i nagłe zwroty",
     "cities": "Miasta i nocne odsłuchy",
     "eras": "Wiek muzyczny i muzyczne epoki",
+    "long-forms": "Sets & Concerts", // PL-TODO
     "top-artist": "Quiz i numer jeden",
     "top-artists": "Twoja top piątka",
+    "top-guest": "Top Guest", // PL-TODO
     "top-tracks": "Pięć utworów na pętli",
+    "year-long-track": "The Track That Lasted All Year", // PL-TODO
+    "searched": "Searched by Hand", // PL-TODO
     "obsessions": "Maratony i rekordy",
     "loop-of-year": "Pętla roku",
     "comebacks": "Powroty",
@@ -266,6 +271,16 @@ export const pl = {
       "discoveries.low": "Za mało nowych artystów w tym roku",
       "discoveries.firstYear": "Pierwszy zapisany rok i każdy artysta jest nowy",
       "new.needsFile": "Wgraj plik ponownie, aby wyświetlić tę kartę",
+      "first-track.none": "No plays in the first 3 days of the year", // PL-TODO
+      "first-track.low": "Your first track didn't come back much", // PL-TODO
+      "long-forms.none": "Fewer than 3 sets or concerts", // PL-TODO
+      "long-forms.low": "Few sets and concerts this year", // PL-TODO
+      "top-guest.none": "Too few plays of tracks with a guest", // PL-TODO
+      "top-guest.low": "No guest showed up often enough", // PL-TODO
+      "year-long-track.none": "Fewer than 6 months of listening this year", // PL-TODO
+      "year-long-track.low": "No track lasted 8 months", // PL-TODO
+      "searched.none": "Fewer than 5 searches that led to a play", // PL-TODO
+      "searched.low": "Few searches that led to a play", // PL-TODO
       "loop-of-year.none": "Żaden utwór nie był odtwarzany 3 razy z rzędu",
       "loop-of-year.low": "Niewiele powtórek w tym roku",
       "comebacks.none": "Żaden wykonawca nie wrócił po przerwie",

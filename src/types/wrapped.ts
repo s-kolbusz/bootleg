@@ -264,7 +264,9 @@ export interface GuestArtist {
   /** Different songs they guest on. */
   tracks: number;
   /** Main artists they guested with, most played first. At most 3. */
-  hosts: { name: string; plays: number }[];
+  hosts: { name: string; image: string | null; plays: number }[];
+  /** All the main artists they guested with. */
+  host_count: number;
   /** Their most played guest spots. At most 3. */
   top_tracks: { title: string; artist: string; plays: number }[];
   /** Their own plays as the main artist in the year. */

@@ -233,7 +233,7 @@ describe("new cards from the whole history (spec etap 3, batch 1)", () => {
     const searches = [{ artist: "Kizo", tsMs: Date.parse("2026-01-02T03:05:00Z") }];
     const ds = buildDataset(base, { includeRegularYt: true, year: 2026, history: { events: history, monthsWithData: { 2026: 2 }, searches }, artistInfo, tracks }).dataset;
     expect(ds.first_track).toMatchObject({ title: "Fog", artist: "Kizo", date: "2026-01-02", time: "03:07", cover: "https://img/fog.jpg" });
-    expect(ds.top_guest).toMatchObject({ guest_plays: 1, guests: [{ name: "Gibbs", plays: 1, image: "https://img/gibbs.jpg" }] });
+    expect(ds.top_guest).toMatchObject({ guest_plays: 1, guests: [{ name: "Gibbs", plays: 1, image: "https://img/gibbs.jpg", hosts: [{ name: "Kizo", image: "https://img/kizo.jpg", plays: 1 }] }] });
     expect(ds.year_long_track).toMatchObject({ title: "Fog", months: 1, months_in_year: 2, cover: "https://img/fog.jpg" });
     expect(ds.long_forms).toMatchObject({ count: 1, minutes: 60, items: [{ title: "Set", channel: "Boiler Room", length_min: 60 }] });
     expect(ds.searched).toMatchObject({ count: 1, artists: [{ name: "Kizo", image: "https://img/kizo.jpg", track: "Fog" }] });

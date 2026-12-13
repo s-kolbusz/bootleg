@@ -891,7 +891,7 @@ export function buildDataset(
     dataset.drop = { ...h.drop, artists: h.drop.artists.map(withImage) };
     const coverOf = (artist: string, title: string) => trackOf(artist, title)?.cover ?? null;
     dataset.first_track = h.first_track && { ...h.first_track, cover: coverOf(h.first_track.artist, h.first_track.title) };
-    dataset.top_guest = { ...h.top_guest, guests: h.top_guest.guests.map(withImage) };
+    dataset.top_guest = { ...h.top_guest, guests: h.top_guest.guests.map((g) => ({ ...withImage(g), hosts: g.hosts.map(withImage) })) };
     const y = h.year_long_track;
     dataset.year_long_track = y && { ...y, cover: coverOf(y.artist, y.title), runners: y.runners.map((s) => ({ ...s, cover: coverOf(s.artist, s.title) })) };
     dataset.long_forms = h.long_forms;

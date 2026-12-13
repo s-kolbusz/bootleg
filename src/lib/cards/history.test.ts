@@ -397,7 +397,7 @@ describe("top-guest (batch 2)", () => {
       ["Gibbs", 10, 2],
       ["Other", 4, 1],
     ]);
-    expect(g.guests[0]).toMatchObject({ own_plays: 9, hosts: [{ name: "Host A", plays: 6 }, { name: "Host B", plays: 4 }], top_tracks: [{ title: "One", artist: "Host A", plays: 6 }, { title: "Two", artist: "Host B", plays: 4 }] });
+    expect(g.guests[0]).toMatchObject({ own_plays: 9, host_count: 2, hosts: [{ name: "Host A", image: null, plays: 6 }, { name: "Host B", image: null, plays: 4 }], top_tracks: [{ title: "One", artist: "Host A", plays: 6 }, { title: "Two", artist: "Host B", plays: 4 }] });
   });
 
   it("has no guests without guest recordings", () => {

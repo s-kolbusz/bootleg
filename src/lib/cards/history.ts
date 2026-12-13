@@ -377,7 +377,8 @@ function topGuests(plays: HistoryEvent[]): TopGuests {
       image: null,
       plays: g.plays,
       tracks: g.songs.size,
-      hosts: byCount(g.hosts).slice(0, 3).map(([name, n]) => ({ name, plays: n })),
+      hosts: byCount(g.hosts).slice(0, 3).map(([name, n]) => ({ name, image: null, plays: n })),
+      host_count: g.hosts.size,
       top_tracks: [...g.songs.values()].sort((a, b) => b.plays - a.plays || a.title.localeCompare(b.title)).slice(0, 3),
       own_plays: own.get(k) ?? 0,
     }))
