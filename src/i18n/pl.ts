@@ -40,8 +40,13 @@ export const pl = {
     "top-artists": "Twoja top piątka",
     "top-tracks": "Pięć utworów na pętli",
     "obsessions": "Maratony i rekordy",
+    "loop-of-year": "Loop of the Year", // PL-TODO
+    "comebacks": "Comebacks", // PL-TODO
     "personality": "Archetyp i czerwone flagi",
+    "rise": "Rise of the Year", // PL-TODO
+    "drop": "Breakup of the Year", // PL-TODO
     "discoveries": "Nowe odkrycia i starzy znajomi",
+    "most-loyal": "Most Loyal Artist", // PL-TODO
     "summary": "Rok w jednej karcie",
   } as Record<string, string>,
   landing: {
@@ -230,6 +235,8 @@ export const pl = {
     loading: "Wczytywanie…",
     reupload: "Aby zmienić rok lub kanały, wgraj plik ponownie.",
     reuploadButton: "Wgraj plik",
+    /** Extra line of the re-upload note when the saved cards predate the new card types. */
+    reuploadNewCards: "The new cards need your file again.", // PL-TODO
     changeFailed: "Nie udało się wprowadzić zmiany. Spróbuj ponownie.",
     cards: "Karty",
     cardsHelp: "Pomijamy karty bez wystarczających danych lub mało ciekawe. Każdą możesz włączyć albo wyłączyć.",
@@ -258,6 +265,19 @@ export const pl = {
       "discoveries.none": "Brak nowych artystów w tym roku",
       "discoveries.low": "Za mało nowych artystów w tym roku",
       "discoveries.firstYear": "Pierwszy zapisany rok i każdy artysta jest nowy",
+      "new.needsFile": "Upload your file again to get this card", // PL-TODO
+      "loop-of-year.none": "No track played 3 times in a row", // PL-TODO
+      "loop-of-year.low": "Few repeats this year", // PL-TODO
+      "comebacks.none": "No artist came back after a break", // PL-TODO
+      "comebacks.low": "Few comebacks this year", // PL-TODO
+      "rise.noPrevYear": "No previous year to compare", // PL-TODO
+      "rise.none": "No artist grew since last year", // PL-TODO
+      "rise.low": "No big rise since last year", // PL-TODO
+      "drop.noPrevYear": "No previous year to compare", // PL-TODO
+      "drop.none": "No artist faded since last year", // PL-TODO
+      "drop.low": "No big drop since last year", // PL-TODO
+      "most-loyal.none": "Less than two years of history", // PL-TODO
+      "most-loyal.low": "No artist stayed long enough", // PL-TODO
     } as Record<string, string>,
     language: "Język",
     paletteNames: { "wrapped-mix": "Mix", "yt-crimson": "Karmin", "acid-lime": "Limonka", ultraviolet: "Ultrafiolet", "cobalt-night": "Kobalt", "solar-cream": "Krem" } as Record<string, string>,

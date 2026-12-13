@@ -273,3 +273,67 @@ export function getDiscoveriesRoast(lang: Lang, year?: number, hasVeterans = tru
     veteransKicker: "VETERANS · 3+ YEARS, ZERO BREAKUPS",
   };
 }
+
+/*
+ * New cards, batch 1 (spec etap 3, ch. 10 step 5): the fallback "roast" lines,
+ * used until the text pool replaces them. Polish lines are English
+ * placeholders until ChatGPT writes them (PL-TODO).
+ */
+
+/** `sameAsCard11`: the #1 is also the first veteran on card 11 (spec U5), so the line can nod to it. */
+export function getMostLoyalRoast(lang: Lang, name: string, sameAsCard11: boolean): { eyebrow: string; headline: string } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "LONG-TERM RELATIONSHIP", // PL-TODO
+      headline: sameAsCard11 ? `${name} again. Yes, we noticed.` : `${name} has a key to your place`, // PL-TODO
+    };
+  }
+  return {
+    eyebrow: "LONG-TERM RELATIONSHIP",
+    headline: sameAsCard11 ? `${name} again. Yes, we noticed.` : `${name} has a key to your place`,
+  };
+}
+
+/** `daysMode`: the track is card 09's one-day loop too, so the line is about the days, not the record. */
+export function getLoopOfYearRoast(lang: Lang, daysMode: boolean): { eyebrow: string; headline: string } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "THE REPEAT BUTTON FILED A COMPLAINT", // PL-TODO
+      headline: daysMode ? "Not a one-off. A lifestyle." : "One song, zero self-control", // PL-TODO
+    };
+  }
+  return {
+    eyebrow: "THE REPEAT BUTTON FILED A COMPLAINT",
+    headline: daysMode ? "Not a one-off. A lifestyle." : "One song, zero self-control",
+  };
+}
+
+export function getComebacksRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "SAID IT WAS OVER", // PL-TODO
+      headline: `${name}: the ex you keep texting`, // PL-TODO
+    };
+  }
+  return { eyebrow: "SAID IT WAS OVER", headline: `${name}: the ex you keep texting` };
+}
+
+export function getRiseRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "FROM GUEST TO ROOMMATE", // PL-TODO
+      headline: `${name} moved in and never left`, // PL-TODO
+    };
+  }
+  return { eyebrow: "FROM GUEST TO ROOMMATE", headline: `${name} moved in and never left` };
+}
+
+export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "IT'S NOT THEM, IT'S YOU", // PL-TODO
+      headline: `${name} got left on read`, // PL-TODO
+    };
+  }
+  return { eyebrow: "IT'S NOT THEM, IT'S YOU", headline: `${name} got left on read` };
+}

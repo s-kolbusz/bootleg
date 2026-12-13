@@ -3,11 +3,13 @@
  *
  * Evaluated from the dataset each time the player needs it (no stored
  * `card_pool`), so saved results, the demo and gallery fixtures work as they are.
- * Uses only dataset fields that exist today.
+ * The 10 current cards use only dataset fields that existed before the pool; the
+ * new cards read their own optional fields and have no data without them.
  */
 import { historyYears } from "../../cards/cardData";
 import type { WrappedDataset } from "../../types/wrapped";
 import { SLIDE_TITLES } from "../i18n";
+import { dropInterest, riseInterest } from "./history";
 import { T } from "./thresholds";
 
 /** Fixed story order (U3), ids from SLIDE_TITLES. */
@@ -17,6 +19,15 @@ export const LAST_CARD = "summary";
 export const MIDDLE_CARDS: readonly string[] = STORY_ORDER.filter((id) => id !== FIRST_CARD && id !== LAST_CARD);
 /** Spec ch. 3: interest is exactly 1 whenever they have data. */
 export const CORE_CARDS = ["minutes", "top-artist", "top-artists", "top-tracks"] as const;
+/** New cards of batch 1 (spec ch. 11, task 2): their data comes from the whole history, which older datasets lack. */
+export const NEW_CARDS = ["loop-of-year", "comebacks", "rise", "drop", "most-loyal"] as const;
+/** Reason of a new card on a dataset built before it (old saved result, demo, gallery fixture). */
+export const NEEDS_FILE = "new.needsFile";
+
+/** True when the dataset was built before the new cards existed, so they cannot be shown. */
+export function lacksNewCardData(d: WrappedDataset): boolean {
+  return d.most_loyal === undefined || d.loop_of_year === undefined || d.comebacks === undefined || d.rise === undefined || d.drop === undefined;
+}
 
 export interface PoolEntry {
   id: string;
@@ -39,7 +50,12 @@ interface Judged {
   interest: number;
   /** Reason when below the threshold; defaults to `<id>.low`. */
   low?: string;
+  /** Reason when there is no data; defaults to `<id>.none`. */
+  none?: string;
 }
+
+/** A new card on a dataset without its field. */
+const NO_FIELD: Judged = { hasData: false, interest: 0, none: NEEDS_FILE };
 
 const ratio = (value: number, threshold: number) => Math.max(0, value) / threshold;
 
@@ -80,6 +96,36 @@ const RULES: Record<string, (d: WrappedDataset) => Judged> = {
     if (historyYears(d).length <= 1) return { hasData, interest: T.discoveries.firstYearInterest, low: "discoveries.firstYear" };
     return { hasData, interest: ratio(d.breakthrough_artists.length, T.discoveries.breakthroughs) };
   },
+  "loop-of-year": (d) => {
+    if (d.loop_of_year === undefined) return NO_FIELD;
+    const l = d.loop_of_year;
+    return { hasData: l !== null, interest: l ? ratio(l.extra_plays, T.loopOfYear.extraRepeats) : 0 };
+  },
+  comebacks: (d) => {
+    if (d.comebacks === undefined) return NO_FIELD;
+    const top = d.comebacks[0];
+    return { hasData: Boolean(top), interest: top ? ratio(top.returns, T.comebacks.returns) : 0 };
+  },
+  rise: (d) => {
+    if (d.rise === undefined) return NO_FIELD;
+    const top = d.rise.artists[0];
+    if (!d.rise.previous_year) return { hasData: false, interest: 0, none: "rise.noPrevYear" };
+    return { hasData: Boolean(top), interest: top ? riseInterest(top) : 0 };
+  },
+  drop: (d) => {
+    if (d.drop === undefined) return NO_FIELD;
+    const top = d.drop.artists[0];
+    if (!d.drop.previous_year) return { hasData: false, interest: 0, none: "drop.noPrevYear" };
+    return { hasData: Boolean(top), interest: top ? dropInterest(top) : 0 };
+  },
+  "most-loyal": (d) => {
+    if (d.most_loyal === undefined) return NO_FIELD;
+    const top = d.most_loyal.artists[0];
+    return {
+      hasData: d.most_loyal.months_with_data >= T.mostLoyal.minMonthsWithData && Boolean(top),
+      interest: top ? ratio(top.months, T.mostLoyal.topMonths) : 0,
+    };
+  },
 };
 
 /** hasData, interest and reason for every middle card, in story order. */
@@ -92,7 +138,7 @@ export function evaluatePool(data: WrappedDataset): PoolEntry[] {
       // an old or partial dataset missing a field: treat as no data rather than break the player
       j = { hasData: false, interest: 0 };
     }
-    if (!j.hasData) return { id, hasData: false, interest: 0, reason: `${id}.none` };
+    if (!j.hasData) return { id, hasData: false, interest: 0, reason: j.none ?? `${id}.none` };
     const interest = Math.round(j.interest * 1000) / 1000;
     return { id, hasData: true, interest, reason: interest >= 1 ? null : j.low ?? `${id}.low` };
   });
