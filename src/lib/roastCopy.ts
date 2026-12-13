@@ -280,16 +280,20 @@ export function getDiscoveriesRoast(lang: Lang, year?: number, hasVeterans = tru
  */
 
 /** `sameAsCard11`: the #1 is also the first veteran on card 11 (spec U5), so the line can nod to it. */
-export function getMostLoyalRoast(lang: Lang, name: string, sameAsCard11: boolean): { eyebrow: string; headline: string } {
+/** `kickers`: one per runner-up row (#2..#4). */
+export function getMostLoyalRoast(lang: Lang, name: string, sameAsCard11: boolean): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
       eyebrow: "STAŁY ZWIĄZEK",
       headline: sameAsCard11 ? `${name}: znowu tutaj? Widzimy to.` : `${name} ma już klucze do Twojego mieszkania`,
+      // PL-TODO
+      kickers: ["Pays rent in your queue", "Part of the furniture", "Still here, somehow"],
     };
   }
   return {
     eyebrow: "LONG-TERM RELATIONSHIP",
     headline: sameAsCard11 ? `${name} again. Yes, we noticed.` : `${name} has a key to your place`,
+    kickers: ["Pays rent in your queue", "Part of the furniture", "Still here, somehow"],
   };
 }
 
@@ -307,32 +311,41 @@ export function getLoopOfYearRoast(lang: Lang, daysMode: boolean): { eyebrow: st
   };
 }
 
-export function getComebacksRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
+/** `kickers`: one per "also came back" row. */
+export function getComebacksRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
       eyebrow: "MÓWISZ, ŻE TO KONIEC",
       headline: `${name}: niby koniec, a wciąż wraca na playlistę`,
+      // PL-TODO
+      kickers: ["You said never again", "One more time, apparently"],
     };
   }
-  return { eyebrow: "SAID IT WAS OVER", headline: `${name}: the ex you keep texting` };
+  return { eyebrow: "SAID IT WAS OVER", headline: `${name}: the ex you keep texting`, kickers: ["You said never again", "One more time, apparently"] };
 }
 
-export function getRiseRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
+/** `kickers`: one per "also on the way up" row. */
+export function getRiseRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
       eyebrow: "OD GOŚCIA DO WSPÓŁLOKATORA",
       headline: `${name}: miało być na chwilę, a zostaje na dobre`,
+      // PL-TODO
+      kickers: ["Suddenly everywhere", "Who let them in?"],
     };
   }
-  return { eyebrow: "FROM GUEST TO ROOMMATE", headline: `${name} moved in and never left` };
+  return { eyebrow: "FROM GUEST TO ROOMMATE", headline: `${name} moved in and never left`, kickers: ["Suddenly everywhere", "Who let them in?"] };
 }
 
-export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headline: string } {
+/** `kickers`: one per "also fading out" row. */
+export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
   if (lang === "pl") {
     return {
       eyebrow: "TO NIE ONI, TO TY",
       headline: `${name}: cisza po Twojej stronie`,
+      // PL-TODO
+      kickers: ["Ghosted", "Left on read, too"],
     };
   }
-  return { eyebrow: "IT'S NOT THEM, IT'S YOU", headline: `${name} got left on read` };
+  return { eyebrow: "IT'S NOT THEM, IT'S YOU", headline: `${name} got left on read`, kickers: ["Ghosted", "Left on read, too"] };
 }

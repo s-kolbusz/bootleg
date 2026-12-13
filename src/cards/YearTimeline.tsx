@@ -10,6 +10,7 @@ export function YearTimeline({
   lang,
   highlight,
   trackColor,
+  highlightColor,
 }: {
   year: number;
   /** "YYYY-MM-DD" days of `year`. */
@@ -18,6 +19,8 @@ export function YearTimeline({
   /** One day drawn larger (the longest break, the best day). */
   highlight?: string;
   trackColor: string;
+  /** Colour of the highlighted day (default: the text colour). */
+  highlightColor?: string;
 }) {
   const start = Date.UTC(year, 0, 1);
   const span = Date.UTC(year + 1, 0, 1) - start;
@@ -36,7 +39,14 @@ export function YearTimeline({
           return (
             <div
               key={d}
-              style={{ left: `${at(d)}%`, width: big ? 56 : 26, height: big ? 56 : 26, backgroundColor: "currentColor" }}
+              style={{
+                left: `${at(d)}%`,
+                width: big ? 56 : 26,
+                height: big ? 56 : 26,
+                backgroundColor: big && highlightColor ? highlightColor : "currentColor",
+                zIndex: big ? 1 : 0,
+                boxShadow: big ? "0 0 0 6px rgba(0,0,0,0.25)" : undefined,
+              }}
               className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
             />
           );
