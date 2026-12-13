@@ -1,15 +1,16 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
 import { MediaAvatar } from "../components/MediaAvatar";
-import { fmtDateShort, fmtNum, plPlural } from "../lib/i18n";
+import { fmtDateShort, fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getLoopOfYearRoast } from "../lib/roastCopy";
 import { enPlural, loopMatchesCard09 } from "./cardData";
 import { YearTimeline } from "./YearTimeline";
+import { CardHeader, InsetPanel, StatTiles, type Tile } from "./newCardParts";
 
 /**
  * Loop of the year (spec etap 3, ch. 9): the track with the most repeats over
  * the whole year, not card 09's one-day record. When it is card 09's track
- * too, the card leads with the days on loop and drops the best day (that is
- * card 09's record).
+ * too, the card leads with the days on loop and drops the best day and the
+ * longest run (those are card 09's record).
  */
 export function SlideLoopOfYear({
   data,
@@ -27,7 +28,9 @@ export function SlideLoopOfYear({
   const year = data.meta.year;
   const daysMode = loopMatchesCard09(data);
   const roast = tone === "roast" ? getLoopOfYearRoast(lang, daysMode) : null;
-  const muted = theme.isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.05)";
+
+  const monthsWithLoop = new Set(loop.loop_dates.filter((d) => Number(d.slice(0, 4)) === year).map((d) => d.slice(5, 7))).size;
+  const perDay = loop.extra_plays / Math.max(1, loop.loop_days);
 
   const c =
     lang === "pl"
@@ -40,10 +43,13 @@ export function SlideLoopOfYear({
           whenKicker: "DNI Z PĘTLĄ",
           daysTile: "DNI W PĘTLI",
           bestTile: `REKORDOWY DZIEŃ · ${fmtDateShort(loop.best_day, lang)}`,
-          bestValue: `+${fmtNum(loop.best_day_extra, lang)}`,
-          footer: daysMode
-            ? "Jednego dnia padł rekord — i jeszcze było mało."
-            : `Co najmniej 3 odtworzenia z rzędu. I tak w kółko.`,
+          sub: daysMode ? "Jednego dnia padł rekord — i jeszcze było mało." : "Co najmniej 3 odtworzenia z rzędu. I tak w kółko.",
+          // PL-TODO
+          runTile: `Longest run · ${loop.longest_run_day ? fmtDateShort(loop.longest_run_day, lang) : ""}`,
+          // PL-TODO
+          monthsTile: enPlural(monthsWithLoop, "Month with a loop", "Months with a loop"),
+          // PL-TODO
+          perDayTile: "Extra plays per loop day",
         }
       : {
           eyebrow: `LOOP OF THE YEAR · ${year}`,
@@ -54,69 +60,56 @@ export function SlideLoopOfYear({
           whenKicker: "DAYS WITH A LOOP",
           daysTile: "DAYS ON LOOP",
           bestTile: `BEST DAY · ${fmtDateShort(loop.best_day, lang)}`,
-          bestValue: `+${fmtNum(loop.best_day_extra, lang)}`,
-          footer: daysMode ? "Your one-day loop record, and it kept coming back." : "Played 3+ times in a row, again and again.",
+          sub: daysMode ? "Your one-day loop record, and it kept coming back." : "Played 3+ times in a row, again and again.",
+          runTile: `Longest run · ${loop.longest_run_day ? fmtDateShort(loop.longest_run_day, lang) : ""}`,
+          monthsTile: enPlural(monthsWithLoop, "Month with a loop", "Months with a loop"),
+          perDayTile: "Extra plays per loop day",
         };
 
   const hero = daysMode ? fmtNum(loop.loop_days, lang) : `+${fmtNum(loop.extra_plays, lang)}`;
   const heroSub = daysMode ? c.heroDays : c.heroExtra;
-  // the two small stats: in days mode only the yearly total (the best day is card 09's)
-  const stats = daysMode
-    ? [{ k: c.extraTile, v: `+${fmtNum(loop.extra_plays, lang)}` }]
+  const pill = daysMode ? `${c.extraTile}: +${fmtNum(loop.extra_plays, lang)}` : `${c.daysTile}: ${fmtNum(loop.loop_days, lang)}`;
+  // in days mode the best day and the longest run are card 09's record
+  const tiles: Tile[] = daysMode
+    ? [
+        { value: `+${fmtDec(perDay, lang)}`, label: c.perDayTile, strong: true },
+        { value: fmtNum(monthsWithLoop, lang), label: c.monthsTile },
+      ]
     : [
-        { k: c.daysTile, v: fmtNum(loop.loop_days, lang) },
-        { k: c.bestTile, v: c.bestValue },
+        ...(loop.longest_run ? [{ value: `${fmtNum(loop.longest_run, lang)}×`, label: c.runTile, strong: true }] : []),
+        { value: `+${fmtNum(loop.best_day_extra, lang)}`, label: c.bestTile },
+        { value: fmtNum(monthsWithLoop, lang), label: c.monthsTile },
       ];
 
   return (
-    <div className="flex flex-col h-full gap-5">
-      {/* Zone A */}
-      <div className="shrink-0">
-        <div style={{ color: theme.accent }} className="font-display font-extrabold text-[19px] leading-[1.2] tracking-[0.08em] uppercase">
-          {roast ? roast.eyebrow : c.eyebrow}
+    // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the big number shrinks
+    <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
+      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${pill}`} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+
+      {/* the track and the year's number */}
+      <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-1 min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-5 min-w-0 overflow-hidden">
+        <div className="flex items-center gap-7 min-w-0">
+          <MediaAvatar src={loop.cover} name={loop.title} size={300} theme={theme} rounded="3xl" />
+          <div className="min-w-0 flex-1">
+            <div className="font-display font-black text-[50px] leading-[1.04] tracking-[-0.02em] line-clamp-3 break-words">{loop.title}</div>
+            <div className="font-sans text-[26px] font-semibold opacity-85 truncate mt-2">{loop.artist}</div>
+          </div>
         </div>
-        <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3 line-clamp-2 text-balance">
-          {roast ? roast.headline : c.headline}
-        </h2>
+        <div className="min-w-0">
+          <div className="font-display font-black text-[224px] leading-[0.84] tracking-[-0.05em] tabular-nums [@container(max-height:1360px)]:text-[160px]">{hero}</div>
+          <div className="font-display font-black text-[34px] leading-[1.12] mt-4 line-clamp-2">{heroSub}</div>
+        </div>
+
+        {/* every loop day on the year strip; the best day in the accent */}
+        <InsetPanel theme={theme} kicker={c.whenKicker} badge={daysMode ? undefined : fmtDateShort(loop.best_day, lang)} className="shrink-0">
+          <div className="mt-4">
+            <YearTimeline year={year} dates={loop.loop_dates} lang={lang} highlight={daysMode ? undefined : loop.best_day} trackColor="rgba(255,255,255,0.14)" highlightColor={theme.secondary} />
+          </div>
+        </InsetPanel>
       </div>
 
-      {/* Zone B */}
-      <div className="flex-1 min-h-0 flex flex-col gap-4">
-        <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-1 min-h-0 rounded-[32px] p-8 flex flex-col justify-between gap-6">
-          <div className="flex items-center gap-6 min-w-0">
-            <MediaAvatar src={loop.cover} name={loop.title} size={260} theme={theme} rounded="3xl" />
-            <div className="min-w-0">
-              <div className="font-display font-black text-[56px] leading-[1.02] tracking-[-0.02em] line-clamp-2 break-words">{loop.title}</div>
-              <div className="font-sans text-[28px] font-semibold opacity-85 truncate mt-2">{loop.artist}</div>
-            </div>
-          </div>
-          <div>
-            <div className="font-display font-black text-[220px] leading-[0.84] tracking-[-0.05em] tabular-nums">{hero}</div>
-            <div className="font-display font-black text-[38px] leading-[1.1] mt-4">{heroSub}</div>
-          </div>
-          <div>
-            <div className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase opacity-80 mb-3">{c.whenKicker}</div>
-            <YearTimeline year={year} dates={loop.loop_dates} lang={lang} highlight={daysMode ? undefined : loop.best_day} trackColor="rgba(0,0,0,0.12)" />
-          </div>
-        </div>
+      <StatTiles tiles={tiles} theme={theme} />
 
-        <div style={{ backgroundColor: theme.surface }} className="shrink-0 rounded-[32px] p-7 grid gap-4">
-          <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
-            {stats.map((s) => (
-              <div key={s.k} style={{ backgroundColor: muted }} className="rounded-[24px] px-6 py-5 min-w-0">
-                <div style={{ color: theme.secondary }} className="font-display text-[19px] font-extrabold leading-[1.2] tracking-[0.08em] uppercase truncate">
-                  {s.k}
-                </div>
-                <div className="font-display font-black text-[80px] leading-none tracking-[-0.03em] tabular-nums mt-3">{s.v}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ backgroundColor: theme.surfaceStrong, color: "#FFFFFF" }} className="shrink-0 rounded-[24px] px-7 py-4">
-          <span className="font-sans text-[23px] font-semibold leading-[1.25] opacity-95 line-clamp-2 text-pretty">{c.footer}</span>
-        </div>
-      </div>
     </div>
   );
 }
