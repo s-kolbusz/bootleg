@@ -3,7 +3,8 @@
  * so a reload goes straight back to the player. No dependencies.
  */
 import type { ColorwayId, ExportFormat, Lang, Tone, WrappedDataset } from "../types/wrapped";
-import { clearExtract, createIdbStore } from "./extract/store";
+import type { CardOverrides } from "./cards/pool";
+import { clearExtract, createIdbStore, type KvStore } from "./extract/store";
 import { clearEnrichPending } from "./enrich/pending";
 import { clearEnrichment } from "./enrich/store";
 
@@ -27,7 +28,16 @@ export interface SavedResult {
   regularYtPlays: number;
   /** Whether `dataset` includes music from regular YouTube (needed after a reload, when there is no session). */
   includeRegularYt?: boolean;
+  /** Cards the listener switched on or off (spec etap 3, ch. 4). Not part of the dataset, so a rebuild keeps them. */
+  card_overrides?: CardOverrides;
   savedAt: number;
+}
+
+/** What every dataset rebuild saves: upload, year, regular YouTube, channels, enrichment. */
+export interface Rebuilt {
+  dataset: WrappedDataset;
+  regularYtPlays: number;
+  includeRegularYt: boolean;
 }
 
 function open(): Promise<IDBDatabase> {
@@ -53,26 +63,72 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   }
 }
 
+const idbKv: KvStore = {
+  get: (k) => tx("readonly", (s) => s.get(k)),
+  put: async (k, v) => void (await tx("readwrite", (s) => s.put(v, k))),
+  delete: async (k) => void (await tx("readwrite", (s) => s.delete(k))),
+};
+
+/**
+ * The last result. Writes run one at a time and each reads what is stored, so a
+ * rebuild keeps the card overrides and an override change keeps the dataset.
+ */
+export function createResultStore(kv: KvStore) {
+  let queue: Promise<unknown> = Promise.resolve();
+  const serial = <T>(fn: () => Promise<T>): Promise<T> => {
+    const p = queue.then(fn, fn);
+    queue = p.catch(() => undefined);
+    return p;
+  };
+  const read = async () => ((await kv.get(KEY)) as SavedResult | undefined) ?? null;
+  return {
+    load: () => serial(read),
+    saveRebuild: (r: Rebuilt) =>
+      serial(async () => {
+        const prev = await read().catch(() => null);
+        const next: SavedResult = { ...r, savedAt: Date.now() };
+        if (prev?.card_overrides) next.card_overrides = prev.card_overrides;
+        await kv.put(KEY, next);
+      }),
+    saveOverrides: (card_overrides: CardOverrides) =>
+      serial(async () => {
+        const prev = await read();
+        if (prev) await kv.put(KEY, { ...prev, card_overrides, savedAt: Date.now() });
+      }),
+    clear: () => serial(() => kv.delete(KEY)),
+  };
+}
+
+const results = createResultStore(idbKv);
+
 export async function loadResult(): Promise<SavedResult | null> {
   try {
-    return ((await tx("readonly", (s) => s.get(KEY))) as SavedResult | undefined) ?? null;
+    return await results.load();
   } catch {
     return null;
   }
 }
 
-export async function saveResult(r: SavedResult): Promise<void> {
+export async function saveRebuild(r: Rebuilt): Promise<void> {
   try {
-    await tx("readwrite", (s) => s.put(r, KEY));
+    await results.saveRebuild(r);
   } catch {
     /* private mode or quota: the app still works, it just won't survive a reload */
+  }
+}
+
+export async function saveCardOverrides(o: CardOverrides): Promise<void> {
+  try {
+    await results.saveOverrides(o);
+  } catch {
+    /* as above */
   }
 }
 
 /** Removes the saved cards, the extraction result and the enrichment progress: the same button (D9). */
 export async function clearResult(): Promise<void> {
   try {
-    await tx("readwrite", (s) => s.delete(KEY));
+    await results.clear();
   } catch {
     /* ignore */
   }
