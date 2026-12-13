@@ -112,3 +112,10 @@ export function loyalMatchesCard11(data: WrappedDataset): boolean {
   const vet = data.veteran_artists[0];
   return Boolean(top && vet && sameName(top.name, vet.name));
 }
+
+/** The track that lasted the year is also card 08's #1 (spec etap 3, ch. 9): the card still shows and its text nods to it. */
+export function yearLongMatchesCard08(data: WrappedDataset): boolean {
+  const y = data.year_long_track;
+  const top = data.top_tracks[0];
+  return Boolean(y && top && sameName(y.title, top.title) && sameName(y.artist, top.artist));
+}

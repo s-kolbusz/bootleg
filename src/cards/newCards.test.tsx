@@ -6,6 +6,7 @@ import { resolveSlidePalette } from "../theme/colorways";
 import type { WrappedDataset } from "../types/wrapped";
 import { renderSlideContent } from "./slideRegistry";
 
+const LONG_TITLE = "Everything I Never Said to You at the Last Station (Acoustic Version)";
 const LONG = "The Extraordinarily Long-Named Midnight Orchestra of Somewhere Far Away";
 
 function withNewCards(): WrappedDataset {
@@ -32,6 +33,77 @@ function withNewCards(): WrappedDataset {
   ];
   d.rise = { previous_year: true, months: { prev: 12, now: 12 }, artists: [a("Juniper Static", 130, 772), a("Kizo", 40, 300)] };
   d.drop = { previous_year: true, months: { prev: 12, now: 12 }, artists: [a("Glass Harbor", 80, 10), a("Moss Choir", 254, 0)] };
+  const months = [3, 2, 4, 1, 2, 5, 3, 0, 2, 6, 1, 2];
+  d.first_track = {
+    title: LONG_TITLE,
+    artist: LONG,
+    cover: null,
+    date: "2026-01-01",
+    time: "03:07",
+    later_plays: 31,
+    last_play: "2026-11-20",
+    by_month: months,
+    artist_plays: 210,
+    artist_rank: 4,
+    first_day: [
+      { title: LONG_TITLE, artist: LONG, time: "03:07" },
+      { title: "Fog", artist: "Kizo", time: "03:11" },
+      { title: "Anthem", artist: "Kizo", time: "03:15" },
+      { title: "Tide", artist: "Moss Choir", time: "03:19" },
+    ],
+    first_day_plays: 23,
+  };
+  d.top_guest = {
+    guest_plays: 140,
+    guest_share_pct: 9,
+    guests: [
+      {
+        name: "Gibbs Marlowe",
+        image: null,
+        plays: 50,
+        tracks: 6,
+        hosts: [{ name: LONG, image: null, plays: 30 }, { name: "Kizo", image: null, plays: 20 }],
+        host_count: 2,
+        top_tracks: [{ title: LONG_TITLE, artist: LONG, plays: 30 }, { title: "Fog", artist: "Kizo", plays: 20 }],
+        own_plays: 0,
+      },
+      { name: "Moss Choir", image: null, plays: 22, tracks: 3, hosts: [], host_count: 1, top_tracks: [], own_plays: 40 },
+    ],
+  };
+  d.year_long_track = {
+    title: "Wendy Harbor",
+    artist: "Pale Lanterns",
+    cover: null,
+    months: 11,
+    plays: 31,
+    by_month: months,
+    months_in_year: 12,
+    first_play: "2026-01-04",
+    last_play: "2026-12-02",
+    longest_streak: 7,
+    runners: [{ title: LONG_TITLE, artist: LONG, cover: null, months: 9, plays: 80, by_month: months }],
+  };
+  d.long_forms = {
+    count: 14,
+    distinct: 6,
+    minutes: 870,
+    items: [
+      { title: "Boiler Room Berlin DJ Set", artist: "Kobold Signal", channel: "Boiler Room", length_min: 62, plays: 4, listened_min: 230 },
+      { title: LONG_TITLE, artist: LONG, channel: "The Extraordinarily Long Channel Name Official", length_min: 135, plays: 1, listened_min: 60 },
+    ].map((x) => ({ ...x, last_day: "2026-05-01" })),
+    top_channel: { name: "Boiler Room", plays: 7 },
+    by_month: months,
+  };
+  d.searched = {
+    count: 31,
+    distinct_artists: 9,
+    artists: [
+      { name: "Zalia Thorn", image: null, searches: 12, track: LONG_TITLE, plays: 140, last_search: "2026-10-02" },
+      { name: LONG, image: null, searches: 5, track: LONG_TITLE, plays: 60, last_search: "2026-09-02" },
+    ],
+    by_month: months,
+    busiest_day: { date: "2026-06-14", count: 4 },
+  };
   return d;
 }
 
@@ -46,6 +118,11 @@ describe("new cards render", () => {
     rise: "Juniper Static",
     drop: "Glass Harbor",
     "most-loyal": "Midnight Orchestra",
+    "first-track": "03:07",
+    "top-guest": "Gibbs Marlowe",
+    "year-long-track": "Wendy Harbor",
+    "long-forms": "Boiler Room Berlin DJ Set",
+    searched: "Zalia Thorn",
   };
 
   for (const id of NEW_CARDS) {
@@ -83,5 +160,65 @@ describe("comebacks card", () => {
     const returns = html.indexOf(">6×<");
     expect(hero).toBeGreaterThan(-1);
     expect(returns).toBeGreaterThan(hero);
+  });
+});
+
+describe("batch 2 cards", () => {
+  it("year-long-track: shows presence in months, and nods to card 08 when it is its #1 track", () => {
+    const d = withNewCards();
+    const plain = render("year-long-track", d, "classic", "en");
+    expect(plain).toContain("11");
+    expect(plain).toContain("/12");
+    expect(plain).not.toContain("your #1");
+    const same = withNewCards();
+    same.top_tracks[0] = { ...same.top_tracks[0], title: "wendy harbor", artist: "Pale Lanterns" };
+    for (const tone of ["classic", "roast"] as const) expect(render("year-long-track", same, tone, "en").toLowerCase()).toContain("your #1");
+    // it still renders (spec ch. 9: the card shows anyway)
+    expect(render("year-long-track", same, "classic", "en")).toContain("Wendy Harbor");
+  });
+
+  it("first-track: the time, the date and the day's first plays; says so when it never came back", () => {
+    const d = withNewCards();
+    const html = render("first-track", d, "classic", "en");
+    expect(html).toContain("03:07");
+    expect(html).toContain("03:19");
+    expect(html).toContain("+31");
+    d.first_track = { ...d.first_track!, later_plays: 0, first_day: d.first_track!.first_day.slice(0, 1) };
+    const once = render("first-track", d, "classic", "en");
+    expect(once).toContain("Played once to open 2026");
+    expect(once).not.toContain("Last play");
+  });
+
+  it("long-forms: each set with its channel and length", () => {
+    const html = render("long-forms", withNewCards(), "classic", "en");
+    expect(html).toContain("Boiler Room");
+    expect(html).toContain("1:02");
+    expect(html).toContain("2:15");
+    expect(html).toContain("14.5");
+  });
+
+  it("top-guest: plays as a guest, the hosts and the guest spots", () => {
+    const html = render("top-guest", withNewCards(), "classic", "en");
+    expect(html).toContain("feat.");
+    expect(html).toContain("with Kizo");
+    expect(html).toContain("Moss Choir");
+  });
+
+  it("searched: the searched name, the track played after and the other artists", () => {
+    const html = render("searched", withNewCards(), "classic", "en");
+    expect(html).toContain("Zalia Thorn");
+    expect(html).toContain("12×");
+    expect(html).toContain("Everything I Never Said");
+    expect(html).toContain("31");
+  });
+
+  it("every new Polish line is marked for translation, never with the marker on a line of its own", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const f of ["SlideFirstTrack", "SlideLongForms", "SlideTopGuest", "SlideYearLongTrack", "SlideSearched"]) {
+      const lines = readFileSync(`src/cards/${f}.tsx`, "utf8").split("\n");
+      // never a marker on a line of its own
+      expect(lines.filter((l) => /^\s*\/\/ PL-TODO/.test(l))).toEqual([]);
+      expect(lines.some((l) => l.includes("// PL-TODO"))).toBe(true);
+    }
   });
 });

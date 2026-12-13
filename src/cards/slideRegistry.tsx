@@ -13,8 +13,13 @@ import { Slide10Personality } from "./Slide10Personality";
 import { Slide11Discoveries } from "./Slide11Discoveries";
 import { Slide12MasterSummary } from "./Slide12MasterSummary";
 import { SlideComebacks } from "./SlideComebacks";
+import { SlideFirstTrack } from "./SlideFirstTrack";
+import { SlideLongForms } from "./SlideLongForms";
 import { SlideLoopOfYear } from "./SlideLoopOfYear";
 import { SlideMostLoyal } from "./SlideMostLoyal";
+import { SlideSearched } from "./SlideSearched";
+import { SlideTopGuest } from "./SlideTopGuest";
+import { SlideYearLongTrack } from "./SlideYearLongTrack";
 import { SlideDrop, SlideRise } from "./SlideYearShift";
 
 function SlideBackdrop({ index, theme }: { index: number; theme: PosterPalette }) {
@@ -145,6 +150,21 @@ export function renderSlideContent(
       break;
     case "discoveries":
       content = <Slide11Discoveries {...props} />;
+      break;
+    case "first-track":
+      content = <SlideFirstTrack {...props} />;
+      break;
+    case "long-forms":
+      content = <SlideLongForms {...props} />;
+      break;
+    case "top-guest":
+      content = <SlideTopGuest {...props} />;
+      break;
+    case "year-long-track":
+      content = <SlideYearLongTrack {...props} />;
+      break;
+    case "searched":
+      content = <SlideSearched {...props} />;
       break;
     case "loop-of-year":
       content = <SlideLoopOfYear {...props} />;

@@ -345,3 +345,86 @@ export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headl
   }
   return { eyebrow: "IT'S NOT THEM, IT'S YOU", headline: `${name} got left on read`, kickers: ["Ghosted", "Left on read, too"] };
 }
+
+/*
+ * New cards, batch 2 (SEB-524): the fallback "roast" lines. The Polish lines
+ * are English placeholders (PL-TODO) until ChatGPT writes them.
+ */
+
+/** `replayed`: the track was played again later in the year. */
+export function getFirstTrackRoast(lang: Lang, title: string, replayed: boolean): { eyebrow: string; headline: string } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "NEW YEAR, SAME YOU", // PL-TODO
+      headline: replayed ? `Resolution no. 1: ${title}` : `Played once, then ghosted: ${title}`, // PL-TODO
+    };
+  }
+  return {
+    eyebrow: "NEW YEAR, SAME YOU",
+    headline: replayed ? `Resolution no. 1: ${title}` : `Played once, then ghosted: ${title}`,
+  };
+}
+
+/** `kickers`: one per set row. */
+export function getLongFormsRoast(lang: Lang): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "ATTENTION SPAN: SUSPICIOUSLY LONG", // PL-TODO
+      headline: "You sat through the whole set. Again.", // PL-TODO
+      kickers: ["Front row from the couch", "No skipping to the drop", "An hour? Sure, why not", "The long way round"], // PL-TODO
+    };
+  }
+  return {
+    eyebrow: "ATTENTION SPAN: SUSPICIOUSLY LONG",
+    headline: "You sat through the whole set. Again.",
+    kickers: ["Front row from the couch", "No skipping to the drop", "An hour? Sure, why not", "The long way round"],
+  };
+}
+
+/** `kickers`: one per "other guests" row. */
+export function getTopGuestRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "PLUS ONE OF THE YEAR", // PL-TODO
+      headline: `Never hosts, always shows up: ${name}`, // PL-TODO
+      kickers: ["Also on the guest list", "Plus one, again"], // PL-TODO
+    };
+  }
+  return {
+    eyebrow: "PLUS ONE OF THE YEAR",
+    headline: `Never hosts, always shows up: ${name}`,
+    kickers: ["Also on the guest list", "Plus one, again"],
+  };
+}
+
+/** `sameAsCard08`: the song is also card 08's #1 track, so the line nods to it. `kickers`: one per runner-up row. */
+export function getYearLongTrackRoast(lang: Lang, title: string, sameAsCard08: boolean): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "LEASE RENEWED EVERY MONTH", // PL-TODO
+      headline: sameAsCard08 ? `Your #1, and it never went home: ${title}` : `Refused to leave: ${title}`, // PL-TODO
+      kickers: ["Also overstayed", "Wouldn't leave either"], // PL-TODO
+    };
+  }
+  return {
+    eyebrow: "LEASE RENEWED EVERY MONTH",
+    headline: sameAsCard08 ? `Your #1, and it never went home: ${title}` : `Refused to leave: ${title}`,
+    kickers: ["Also overstayed", "Wouldn't leave either"],
+  };
+}
+
+/** `kickers`: one per "also searched" row. */
+export function getSearchedRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "NO ALGORITHM TO BLAME", // PL-TODO
+      headline: `Typed in on purpose: ${name}`, // PL-TODO
+      kickers: ["Typed out letter by letter", "Autocomplete knows you", "No one made you do it"], // PL-TODO
+    };
+  }
+  return {
+    eyebrow: "NO ALGORITHM TO BLAME",
+    headline: `Typed in on purpose: ${name}`,
+    kickers: ["Typed out letter by letter", "Autocomplete knows you", "No one made you do it"],
+  };
+}
