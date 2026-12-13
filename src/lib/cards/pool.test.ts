@@ -54,6 +54,12 @@ describe("thresholds", () => {
     expect(entry(evaluatePool(data), "eras")).toMatchObject({ hasData: false, reason: "eras.none" });
   });
 
+  it("obsessions: one session and no peak day leaves an empty line, so no data (review)", () => {
+    data.obsessions.longest_sessions = [{ date: "2026-03-01", end_date: "2026-03-01", start_time: "10:00", end_time: "14:00", hours: 4, tracks: 60, top_artists: [] }];
+    data.obsessions.peak_day = { ...data.obsessions.peak_day, date: "", plays: 0 };
+    expect(entry(evaluatePool(data), "obsessions").hasData).toBe(false);
+  });
+
   it("obsessions: interest from the longest session in hours", () => {
     data.obsessions.longest_sessions = [{ date: "2026-03-01", end_date: "2026-03-01", start_time: "10:00", end_time: "14:00", hours: T.obsessions.sessionHours * 2, tracks: 60, top_artists: [] }];
     expect(entry(evaluatePool(data), "obsessions")).toMatchObject({ hasData: true, interest: 2 });

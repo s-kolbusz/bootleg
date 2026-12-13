@@ -77,17 +77,19 @@ export default function Player(props: PlayerProps) {
   const TOTAL = cards.length;
   const totalRef = useRef(TOTAL);
   totalRef.current = TOTAL;
-  // A rebuilt dataset (year, channels, enrichment) can change the list: stay on the same card if it is still there.
+  const cardId = cards[Math.min(idx, cards.length - 1)];
+  const titleOf = (id: string) => t.slideTitles[id] ?? id;
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [progress, setProgress] = useState(0);
+  // A rebuilt dataset (year, channels, enrichment) can change the list: stay on the same card if it is still there;
+  // if it is gone, the card now in its place starts from the beginning.
   const [prevCards, setPrevCards] = useState(cards);
   if (prevCards !== cards) {
     setPrevCards(cards);
     const at = cards.indexOf(prevCards[idx]);
     setIdx(at >= 0 ? at : Math.min(idx, cards.length - 1));
+    if (at < 0) setProgress(0);
   }
-  const cardId = cards[Math.min(idx, cards.length - 1)];
-  const titleOf = (id: string) => t.slideTitles[id] ?? id;
-  const [dir, setDir] = useState<1 | -1>(1);
-  const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
   const [holding, setHolding] = useState(false);
   const [hidden, setHidden] = useState(false);

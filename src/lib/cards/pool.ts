@@ -60,7 +60,10 @@ const RULES: Record<string, (d: WrappedDataset) => Judged> = {
     // the same hours the card shows (Slide09)
     const hours = top ? top.hours : o.peak_day.hours || Math.round(o.peak_day.minutes / 60);
     return {
-      hasData: Boolean(top || (o.peak_day.date && o.peak_day.plays > 0)) && d.overview.longest_streak_days > 0,
+      // the card's second line needs either runner-up sessions or a dated peak day (Slide09)
+      hasData:
+        Boolean(o.peak_day.date && o.peak_day.plays > 0 ? true : (o.longest_sessions?.length ?? 0) >= 2) &&
+        d.overview.longest_streak_days > 0,
       interest: ratio(hours, T.obsessions.sessionHours),
     };
   },
