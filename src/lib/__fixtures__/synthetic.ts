@@ -234,6 +234,8 @@ export interface ListeningProfile {
   skipProb?: number;
   /** Chance the next play repeats the same track. */
   repeatProb?: number;
+  /** Chance a play is looped 3-6 times in one entry (the next entry comes after k track lengths). */
+  loopProb?: number;
   /** Regular-YouTube music: chance per session to insert a set or a music video. */
   regularYt?: { prob: number; sets: ProfileSet[] };
 }
@@ -325,7 +327,9 @@ export function makeProfilePlays(p: ListeningProfile): FixturePlay[] {
           time: fmt.en(new Date(cursor)),
         });
         const skipped = rnd() < (p.skipProb ?? 0.05);
-        cursor += skipped ? (3 + Math.floor(rnd() * 5)) * 1000 : (dur(key) + Math.floor(rnd() * 3)) * 1000;
+        // drawn only when the profile loops, so the other profiles keep their histories
+        const loops = !skipped && p.loopProb && rnd() < p.loopProb ? 3 + Math.floor(rnd() * 4) : 1;
+        cursor += skipped ? (3 + Math.floor(rnd() * 5)) * 1000 : (dur(key) * loops + Math.floor(rnd() * 3)) * 1000;
       }
     }
   }

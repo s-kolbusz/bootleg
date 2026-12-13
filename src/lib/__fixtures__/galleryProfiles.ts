@@ -213,6 +213,37 @@ export const GALLERY_PROFILES: Record<string, { label: string; profile: Listenin
       { seed: "h-2022", from: "2022-01-01", to: "2025-12-31", plays: 40000, activeDayProb: 0.9, artists: artists(["Kaz Balagane", "Amelie Lens", "Kobosil", "Ezra Vale", "Static Bloom"], { tracks: 10 }).concat(tail(400, "h0")) },
     ],
   },
+  "j-history": {
+    label: "Four years with a story: a loyal favourite, a riser, a breakup, comebacks and loops (the new cards)",
+    profile: {
+      seed: "j-history",
+      from: "2023-01-01",
+      to: "2026-12-20",
+      plays: 14000,
+      activeDayProb: 0.75,
+      artists: artists(["Nova Fjord", "Kizo", "Moss Choir", "Harbor Lights", "Static Bloom", "Tessa Wren"], { decay: 0.8, tracks: 10 })
+        .concat([
+          // rise: known in 2025, big in 2026
+          { name: "Juniper Static", weight: 0.06, tracks: tracks("Juniper", 6), from: "2025-01-01", to: "2025-12-31" },
+          { name: "Juniper Static", weight: 0.9, tracks: tracks("Juniper", 6), from: "2026-01-01" },
+          // drop: big in 2025, almost gone in 2026
+          { name: "The Midnight Cartographers of Lake Avalon", weight: 0.3, tracks: tracks("Midnight", 6), from: "2024-06-01", to: "2025-12-31" },
+          { name: "The Midnight Cartographers of Lake Avalon", weight: 0.03, tracks: tracks("Midnight", 6), from: "2026-01-01", to: "2026-03-01" },
+        ])
+        // comebacks: a few days on, weeks off
+        .concat(
+          ["2025-11-02", "2026-01-10", "2026-03-01", "2026-04-20", "2026-07-05", "2026-10-01"].map((from) => {
+            const [y, m, d] = from.split("-").map(Number);
+            const end = new Date(y, m - 1, d + 4);
+            const to = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, "0")}-${String(end.getDate()).padStart(2, "0")}`;
+            return { name: "Velvet Kettle", weight: 1.2, tracks: tracks("Velvet", 4), from, to };
+          })
+        )
+        .concat(tail(150, "j")),
+      skipProb: 0.06,
+      loopProb: 0.02,
+    },
+  },
   "i-minimal": {
     label: "Minimal: ~60 plays, 3 artists, Jan-Mar only, never skips",
     profile: {
