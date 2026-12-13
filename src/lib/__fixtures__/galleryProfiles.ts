@@ -214,7 +214,7 @@ export const GALLERY_PROFILES: Record<string, { label: string; profile: Listenin
     ],
   },
   "j-history": {
-    label: "Four years with a story: a loyal favourite, a riser, a breakup, comebacks and loops (the new cards)",
+    label: "Four years with a story: a loyal favourite, a riser, a breakup, comebacks, loops, a guest, sets and searches (the new cards)",
     profile: {
       seed: "j-history",
       from: "2023-01-01",
@@ -239,9 +239,18 @@ export const GALLERY_PROFILES: Record<string, { label: string; profile: Listenin
             return { name: "Velvet Kettle", weight: 1.2, tracks: tracks("Velvet", 4), from, to };
           })
         )
+        // top-guest: one guest on several artists' tracks, a second guest on two
+        .concat([
+          { name: "Nova Fjord", weight: 0.1, tracks: ["Harbor Nights (feat. Gibbs Marlowe)", "Paper Moon (feat. Gibbs Marlowe & Tessa Wren)"] },
+          { name: "Kizo", weight: 0.07, tracks: ["Glass Hours (feat. Gibbs Marlowe)"] },
+          { name: "Moss Choir", weight: 0.05, tracks: ["Low Tide (feat. Tessa Wren)", "Slow Parade (feat. Gibbs Marlowe)"] },
+        ])
         .concat(tail(150, "j")),
       skipProb: 0.06,
       loopProb: 0.02,
+      // long-forms: sets with a known length; searched: the artist typed in before the play
+      longForms: { prob: 0.07, sets: SETS },
+      searchProb: 0.012,
     },
   },
   "i-minimal": {

@@ -4,24 +4,59 @@
  * writes them to public/gallery/*.json. No real personal data: every history
  * is generated from src/lib/__fixtures__/synthetic.ts profiles.
  *
- *   pnpm exec tsx scripts/gallery/build-datasets.ts
+ *   pnpm exec tsx scripts/gallery/build-datasets.ts [id …]
+ *
+ * With ids, only those datasets are rebuilt and the index keeps its entries.
  *
  * Then open the dev server at /#gallery (see src/gallery/Gallery.tsx) or run
  * scripts/gallery/capture.cjs to screenshot every card.
  */
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { historyEventsOf, historySearchesOf } from "../../src/lib/cards/history";
+import { toPlayEvents } from "../../src/lib/extract/adapter";
+import { extract } from "../../src/lib/extract/extract";
+import { buildDataset } from "../../src/lib/takeout/build";
+import { ingestTakeout } from "../../src/lib/takeout/ingest";
 import { TakeoutEngine } from "../../src/lib/takeout/engine";
 import type { NamedBlob } from "../../src/lib/takeout/zip";
 import type { WrappedDataset } from "../../src/types/wrapped";
-import { makeHtml, makeProfilePlays, type ListeningProfile } from "../../src/lib/__fixtures__/synthetic";
+import { makeHtml, makeProfileHistory, makeProfilePlays, makeSearchesHtml, type ListeningProfile } from "../../src/lib/__fixtures__/synthetic";
 import { GALLERY_PROFILES as profiles } from "../../src/lib/__fixtures__/galleryProfiles";
 
 const OUT = "public/gallery";
 
+const named = (name: string, text: string): NamedBlob => {
+  const blob = new Blob([text]);
+  return { name, size: blob.size, slice: (a?: number, b?: number) => blob.slice(a, b) };
+};
+
+/**
+ * A profile with long forms or searches: the same steps as TakeoutEngine.parse,
+ * plus a search history file and the lengths of the sets (in the app those
+ * come from enrichment; without them no entry is "long").
+ */
+async function buildWithExtras(id: string, profile: ListeningProfile, extra: ListeningProfile[]): Promise<WrappedDataset> {
+  const h = makeProfileHistory(profile);
+  const files = [named("watch-history.html", makeHtml([...extra.flatMap((x) => makeProfilePlays(x)), ...h.plays]))];
+  if (h.searches.length) files.push(named("search-history.html", makeSearchesHtml(h.searches)));
+  const knownDurations = new Map([...h.knownDurations].map(([v, sec]) => [v, { sec, source: "youtube" as const }]));
+  const result = await extract(await ingestTakeout(files, {}), { deviceZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", knownDurations });
+  const { dataset } = buildDataset(toPlayEvents(result, null, { includeRegularYt: true }), {
+    includeRegularYt: true,
+    year: result.summaryYear,
+    history: { events: historyEventsOf(result, { includeRegularYt: true }), monthsWithData: result.monthsWithData, searches: historySearchesOf(result) },
+  });
+  console.log(
+    `${id.padEnd(14)} year ${dataset.meta.year}  plays ${dataset.overview.valid_plays}  long ${dataset.long_forms?.count}  searches ${dataset.searched?.count}  ` +
+      `guest ${dataset.top_guest?.guests[0]?.name} ${dataset.top_guest?.guests[0]?.plays}  year-long ${dataset.year_long_track?.title} ${dataset.year_long_track?.months}  first ${dataset.first_track?.title} ${dataset.first_track?.date} ${dataset.first_track?.time}`
+  );
+  return dataset;
+}
+
 async function build(id: string, profile: ListeningProfile, extra: ListeningProfile[] = []): Promise<WrappedDataset> {
+  if (profile.longForms || profile.searchProb) return buildWithExtras(id, profile, extra);
   const html = makeHtml([...extra.flatMap((x) => makeProfilePlays(x)), ...makeProfilePlays(profile)]);
-  const blob = new Blob([html]);
-  const file: NamedBlob = { name: "watch-history.html", size: blob.size, slice: (a?: number, b?: number) => blob.slice(a, b) };
+  const file = named("watch-history.html", html);
   const engine = new TakeoutEngine();
   const { dataset, info } = await engine.parse([file]);
   console.log(
@@ -72,8 +107,10 @@ function hash(s: string): number {
 }
 
 await mkdir(OUT, { recursive: true });
+const only = process.argv.slice(2);
 const index: { id: string; label: string; src?: string }[] = [];
 for (const [id, { label, profile, extra }] of Object.entries(profiles)) {
+  if (only.length && !only.includes(id)) continue;
   const ds = await build(id, profile, extra);
   await writeFile(`${OUT}/${id}.json`, JSON.stringify(ds));
   index.push({ id, label });
@@ -86,7 +123,13 @@ for (const [id, { label, profile, extra }] of Object.entries(profiles)) {
     index.push({ id: "b-us-pop-enriched", label: "English/US pop with fake enrichment (images from /media, listening age 7)" });
   }
 }
-// g: the owner's demo, as-is
+if (only.length) {
+  // a partial run: only the labels of the rebuilt datasets change in the index
+  const kept: typeof index = JSON.parse(await readFile(`${OUT}/index.json`, "utf8"));
+  await writeFile(`${OUT}/index.json`, JSON.stringify(kept.map((e) => index.find((x) => x.id === e.id) ?? e), null, 2));
+  console.log(`rebuilt ${index.map((e) => e.id).join(", ")} in ${OUT}/`);
+  process.exit(0);
+}
 // g: the owner's demo, as-is (served from its own path, not copied)
 index.push({ id: "g-demo", label: "Owner's demo (public/data/wrapped-2026.json as-is)", src: "/data/wrapped-2026.json" });
 await writeFile(`${OUT}/index.json`, JSON.stringify(index, null, 2));

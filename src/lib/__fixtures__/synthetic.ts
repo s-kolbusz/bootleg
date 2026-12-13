@@ -51,6 +51,18 @@ export function makeSearchHtml(queries: string[], time: string): string {
   return HEAD + cells.join("") + "</div></body></html>";
 }
 
+/** Search history with a time per query (the same shell as makeSearchHtml). */
+export function makeSearchesHtml(items: { query: string; time: string }[]): string {
+  const cells = items.map(
+    ({ query, time }) =>
+      '<div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp"><div class="mdl-grid">' +
+      '<div class="header-cell mdl-cell mdl-cell--12-col"><p class="mdl-typography--title">YouTube<br></p></div>' +
+      `<div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">Searched for&nbsp;<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(query)}">${esc(query)}</a><br>${time}<br></div>` +
+      "</div></div>"
+  );
+  return HEAD + cells.join("") + "</div></body></html>";
+}
+
 /** JSON export. `title` gets the localized "Watched" affix like the real export. */
 export function makeJson(plays: FixturePlay[], affix: (t: string) => string = (t) => `Watched ${t}`): string {
   return JSON.stringify(
@@ -238,6 +250,21 @@ export interface ListeningProfile {
   loopProb?: number;
   /** Regular-YouTube music: chance per session to insert a set or a music video. */
   regularYt?: { prob: number; sets: ProfileSet[] };
+  /**
+   * Sets and concerts played in YouTube Music: chance per session to start with
+   * one. Their lengths come back in `knownDurations` (the extraction calls an
+   * entry "long" only when the length is known).
+   */
+  longForms?: { prob: number; sets: ProfileSet[] };
+  /** Chance a play was searched for first (the artist's name, typed 40 s before). */
+  searchProb?: number;
+}
+
+export interface ProfileHistory {
+  plays: FixturePlay[];
+  searches: { query: string; time: string }[];
+  /** Video id → length in seconds, for the profile's long forms. */
+  knownDurations: Map<string, number>;
 }
 
 const DEFAULT_HOURS = [1, 0.5, 0.3, 0.2, 0.1, 0.2, 0.6, 1.5, 2, 2, 2, 2, 2.2, 2, 2, 2.2, 2.5, 3, 3.2, 3.2, 3, 2.6, 2, 1.4];
@@ -260,6 +287,13 @@ function idFor(s: string): string {
 
 /** Generate a play history for a profile, sorted oldest first. */
 export function makeProfilePlays(p: ListeningProfile): FixturePlay[] {
+  return makeProfileHistory(p).plays;
+}
+
+/** The play history with the profile's searches and the lengths of its long forms. */
+export function makeProfileHistory(p: ListeningProfile): ProfileHistory {
+  const searches: ProfileHistory["searches"] = [];
+  const knownDurations = new Map<string, number>();
   const rnd = seededRng(p.seed);
   const hours = p.hourWeights ?? DEFAULT_HOURS;
   const wd = p.weekdayWeights ?? [1, 1, 1, 1, 1, 1, 1];
@@ -303,6 +337,15 @@ export function makeProfilePlays(p: ListeningProfile): FixturePlay[] {
       const len = s === sessions - 1 ? n : Math.max(1, Math.round(n / (sessions - s)));
       n -= len;
       let prev: { artist: ProfileArtist; track: string } | null = null;
+      // drawn only when the profile has long forms, so the other profiles keep their histories
+      if (p.longForms && rnd() < p.longForms.prob) {
+        const set = p.longForms.sets[Math.floor(rnd() * p.longForms.sets.length)];
+        const id = idFor(`long#${set.title}`);
+        knownDurations.set(id, set.minutes * 60);
+        out.push({ app: "ytm", title: set.title, channel: set.channel, videoId: id, time: fmt.en(new Date(cursor)) });
+        // played to the end most of the time, sometimes left halfway
+        cursor += Math.round(set.minutes * 60000 * (rnd() < 0.7 ? 1 : 0.4 + rnd() * 0.4));
+      }
       for (let i = 0; i < len; i++) {
         if (p.regularYt && rnd() < p.regularYt.prob / Math.max(1, len)) {
           const set = p.regularYt.sets[Math.floor(rnd() * p.regularYt.sets.length)];
@@ -316,6 +359,7 @@ export function makeProfilePlays(p: ListeningProfile): FixturePlay[] {
           const tw = artist.tracks.map((_, k) => 1 / (k + 1));
           pick = { artist, track: pickWeighted(artist.tracks, tw, rnd) };
         }
+        if (p.searchProb && pick !== prev && rnd() < p.searchProb) searches.push({ query: pick.artist.name.toLowerCase(), time: fmt.en(new Date(cursor - 40000)) });
         prev = pick;
         const key = `${pick.artist.name}|${pick.track}`;
         const ytMv = p.regularYt && rnd() < p.regularYt.prob * 0.08;
@@ -333,5 +377,5 @@ export function makeProfilePlays(p: ListeningProfile): FixturePlay[] {
       }
     }
   }
-  return out;
+  return { plays: out, searches, knownDurations };
 }
