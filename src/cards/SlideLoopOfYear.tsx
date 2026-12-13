@@ -44,12 +44,9 @@ export function SlideLoopOfYear({
           daysTile: "DNI W PĘTLI",
           bestTile: `REKORDOWY DZIEŃ · ${fmtDateShort(loop.best_day, lang)}`,
           sub: daysMode ? "Jednego dnia padł rekord — i jeszcze było mało." : "Co najmniej 3 odtworzenia z rzędu. I tak w kółko.",
-          // PL-TODO
-          runTile: `Longest run · ${loop.longest_run_day ? fmtDateShort(loop.longest_run_day, lang) : ""}`,
-          // PL-TODO
-          monthsTile: enPlural(monthsWithLoop, "Month with a loop", "Months with a loop"),
-          // PL-TODO
-          perDayTile: "Extra plays per loop day",
+          runTile: `Najdłuższa seria · ${loop.longest_run_day ? fmtDateShort(loop.longest_run_day, lang) : ""}`,
+          monthsTile: `${plPlural(monthsWithLoop, "Miesiąc z pętlą", "Miesiące z pętlą", "Miesięcy z pętlą")}`,
+          perDayTile: "Dodatkowe odtworzenia w dniu pętli",
         }
       : {
           eyebrow: `LOOP OF THE YEAR · ${year}`,

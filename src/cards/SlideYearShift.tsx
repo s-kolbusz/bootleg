@@ -65,12 +65,9 @@ function SlideYearShift({
             : top.plays === 0
               ? `W ${year} — absolutna cisza. Zero odtworzeń.`
               : `${fmtNum(top.plays, lang)} ${playsWord(top.plays)} w ${year} — rok wcześniej było ich ${fmtNum(top.prev_plays, lang)}.`,
-          // PL-TODO
-          peakTile: `Best month of ${peakYear} · ${fmtNum(peakSeries[peak], lang)} ${enPlural(peakSeries[peak], "play", "plays")}`,
-          // PL-TODO
-          chart: "Month by month",
-          // PL-TODO
-          rowKickers: rise ? RISE_KICKERS_EN : DROP_KICKERS_EN,
+          peakTile: `Najlepszy miesiąc ${peakYear} · ${fmtNum(peakSeries[peak], lang)} ${plPlural(peakSeries[peak], "odtworzenie", "odtworzenia", "odtworzeń")}`,
+          chart: "Miesiąc po miesiącu",
+          rowKickers: rise ? ["Szybko pnie się w górę", "Nabiera rozpędu"] : ["Powoli przygasa", "Wypada z obiegu"],
         }
       : {
           title: rise ? "RISE OF THE YEAR" : "BREAKUP OF THE YEAR",

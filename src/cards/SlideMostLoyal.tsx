@@ -46,16 +46,11 @@ export function SlideMostLoyal({
           months: (n: number) => `${n} ${plPlural(n, "miesiąc", "miesiące", "miesięcy")}`,
           playsUnit: (n: number) => plPlural(n, "odtworzenie", "odtworzenia", "odtworzeń"),
           sub: `${top.name} pojawia się w ${share}% miesięcy.`,
-          // PL-TODO
-          streak: "Months in a row, longest streak",
-          // PL-TODO
-          first: "First play",
-          // PL-TODO
-          bestYear: (n: number) => `Best year · ${fmtNum(n, lang)} ${enPlural(n, "play", "plays")}`,
-          // PL-TODO
-          perYear: "Plays per year",
-          // PL-TODO
-          rowKickers: ROW_KICKERS_EN,
+          streak: "Najdłuższa seria miesięcy",
+          first: "Pierwsze odtworzenie",
+          bestYear: (n: number) => `Najlepszy rok · ${fmtNum(n, lang)} ${plPlural(n, "odtworzenie", "odtworzenia", "odtworzeń")}`,
+          perYear: "Odtworzenia rocznie",
+          rowKickers: ["Zawsze w rotacji", "Po cichu, ale stale", "Pewniak"],
         }
       : {
           eyebrow: `MOST LOYAL · ${range}`,

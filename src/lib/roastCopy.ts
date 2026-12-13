@@ -286,8 +286,7 @@ export function getMostLoyalRoast(lang: Lang, name: string, sameAsCard11: boolea
     return {
       eyebrow: "STAŁY ZWIĄZEK",
       headline: sameAsCard11 ? `${name}: znowu tutaj? Widzimy to.` : `${name} ma już klucze do Twojego mieszkania`,
-      // PL-TODO
-      kickers: ["Pays rent in your queue", "Part of the furniture", "Still here, somehow"],
+      kickers: ["Meldunek w kolejce", "Stały element wystroju", "Wciąż tu jest"],
     };
   }
   return {
@@ -317,8 +316,7 @@ export function getComebacksRoast(lang: Lang, name: string): { eyebrow: string; 
     return {
       eyebrow: "MÓWISZ, ŻE TO KONIEC",
       headline: `${name}: niby koniec, a wciąż wraca na playlistę`,
-      // PL-TODO
-      kickers: ["You said never again", "One more time, apparently"],
+      kickers: ["Miała być przerwa", "Jeszcze jeden raz"],
     };
   }
   return { eyebrow: "SAID IT WAS OVER", headline: `${name}: the ex you keep texting`, kickers: ["You said never again", "One more time, apparently"] };
@@ -330,8 +328,7 @@ export function getRiseRoast(lang: Lang, name: string): { eyebrow: string; headl
     return {
       eyebrow: "OD GOŚCIA DO WSPÓŁLOKATORA",
       headline: `${name}: miało być na chwilę, a zostaje na dobre`,
-      // PL-TODO
-      kickers: ["Suddenly everywhere", "Who let them in?"],
+      kickers: ["Nagle wszędzie", "Nikt nie zapraszał"],
     };
   }
   return { eyebrow: "FROM GUEST TO ROOMMATE", headline: `${name} moved in and never left`, kickers: ["Suddenly everywhere", "Who let them in?"] };
@@ -343,8 +340,7 @@ export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headl
     return {
       eyebrow: "TO NIE ONI, TO TY",
       headline: `${name}: cisza po Twojej stronie`,
-      // PL-TODO
-      kickers: ["Ghosted", "Left on read, too"],
+      kickers: ["Bez pożegnania", "Nawet nie odpisuje"],
     };
   }
   return { eyebrow: "IT'S NOT THEM, IT'S YOU", headline: `${name} got left on read`, kickers: ["Ghosted", "Left on read, too"] };

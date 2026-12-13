@@ -47,18 +47,12 @@ export function SlideComebacks({
           gapKicker: "NAJDŁUŻSZA PRZERWA",
           gapLine: `powrót: ${back}`,
           days: plPlural(top.longest_gap_days, "dzień", "dni", "dni"),
-          // PL-TODO
-          lastPlay: `Last play: ${lastPlay}`,
-          // PL-TODO
-          sub: "A comeback counts after a week or more without a single play.",
-          // PL-TODO
-          dayPlays: `${enPlural(top.return_day_plays ?? 0, "Play", "Plays")} on ${back}`,
-          // PL-TODO
-          broughtBack: "The one that brought them back",
-          // PL-TODO
-          gapUnit: "days, longest break",
-          // PL-TODO
-          rowKickers: ROW_KICKERS_EN,
+          lastPlay: `Ostatni odsłuch: ${lastPlay}`,
+          sub: "Powrót liczy się po co najmniej tygodniu bez ani jednego odtworzenia.",
+          dayPlays: `${plPlural(top.return_day_plays ?? 0, "Odtworzenie", "Odtworzenia", "Odtworzeń")} · ${back}`,
+          broughtBack: "Utwór, od którego zaczął się powrót",
+          gapUnit: "dni przerwy",
+          rowKickers: ["Powrót z archiwum", "Raz wraca, raz znika"],
         }
       : {
           eyebrow: `COMEBACKS · ${year}`,
