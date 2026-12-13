@@ -75,3 +75,13 @@ describe("new cards render", () => {
     expect(render("loop-of-year", withNewCards(), "classic", "en")).toContain("BEST DAY");
   });
 });
+
+describe("comebacks card", () => {
+  it("leads with the longest break; the number of returns comes second", () => {
+    const html = render("comebacks", withNewCards(), "classic", "en");
+    const hero = html.indexOf(">63<");
+    const returns = html.indexOf(">6×<");
+    expect(hero).toBeGreaterThan(-1);
+    expect(returns).toBeGreaterThan(hero);
+  });
+});
