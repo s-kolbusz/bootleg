@@ -149,7 +149,7 @@ Ponad progiem `interest` rośnie liniowo z siłą zjawiska (np. wzrost 4× przy 
 | `drop` | D.REAL, 80 → 10 (PRO8L3M 254 → 176 nie przechodzi progu) |
 | `year-long-track` | „Wendy Darling”, Pezet, 11 z 12 miesięcy |
 | `first-track` | „What You Saying”, Lil Uzi Vert, 1.01 o 3:07 |
-| `top-guest` | Gibbs, 50 odsłuchów |
+| `top-guest` | Gibbs, 52 odsłuchy (skrypt z 12.12 podał 50, bo nie łączył pisowni „gibbs” i „Gibbs”) |
 
 Karta gatunkowa przy słabym pokryciu przegrywa z kartą liczbową. Ta zasada pochodzi z przeglądu Fable i daje ją próg pokrycia.
 
