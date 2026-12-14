@@ -24,8 +24,8 @@ export class ApiError extends Error {
 }
 
 export interface EnrichApi {
-  /** The whole list of known keys, all parts joined. */
-  known(): Promise<KnownResponse>;
+  /** The whole list of known keys, all parts joined. `fresh` goes past the browser's HTTP cache (the answer is cached for an hour). */
+  known(opts?: { fresh?: boolean }): Promise<KnownResponse>;
   artists(items: ArtistItem[]): Promise<ArtistsResponse>;
   tracks(items: TrackItem[]): Promise<TracksResponse>;
   videos(ids: string[]): Promise<VideosResponse>;
@@ -45,12 +45,13 @@ export function httpApi(base = "", f: typeof fetch = (...a) => fetch(...a)): Enr
   const post = <T>(path: string, body: unknown) =>
     call<T>(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   return {
-    async known() {
-      const first = await call<KnownResponse>("known");
+    async known(opts) {
+      const init: RequestInit | undefined = opts?.fresh ? { cache: "reload" } : undefined;
+      const first = await call<KnownResponse>("known", init);
       if (first.parts <= 1) return first;
       const all: KnownResponse = { ...first, artists: [], videos: [], channels: [], tracks: [] };
       for (let p = 0; p < first.parts; p++) {
-        const part = await call<KnownResponse>(`known?part=${p}`);
+        const part = await call<KnownResponse>(`known?part=${p}`, init);
         all.artists.push(...part.artists);
         all.videos.push(...part.videos);
         all.channels.push(...part.channels);

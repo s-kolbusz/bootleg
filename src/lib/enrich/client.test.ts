@@ -43,6 +43,8 @@ interface FakeOpts {
   noYoutube?: Set<string>;
   trackSec?: number;
   known?: KnownResponse;
+  /** The taxonomy version /known answers on its n-th call (1-based). */
+  knownVersion?: (knownCall: number) => string;
   /** Only this video batch hits the YouTube limit (the server still answers lengths it knows). */
   videoLimitOnly?: number;
 }
@@ -65,8 +67,12 @@ function fakeApi(o: FakeOpts = {}) {
     o.afterCall?.(kind, n);
     return res;
   };
+  const knownCalls: boolean[] = [];
   const api: EnrichApi = {
-    known: async () => o.known ?? KNOWN,
+    known: async (opts) => {
+      knownCalls.push(opts?.fresh === true);
+      return { ...(o.known ?? KNOWN), ...(o.knownVersion ? { taxonomyVersion: o.knownVersion(knownCalls.length) } : {}) };
+    },
     artists: (items: ArtistItem[]) =>
       enter("artists", items, () => {
         const v = o.version?.(count.artists) ?? "v1";
@@ -96,7 +102,7 @@ function fakeApi(o: FakeOpts = {}) {
         return { durations, pending: [], limit: null };
       }),
   };
-  return { api, calls, count, maxInFlight: () => maxInFlight };
+  return { api, calls, count, knownCalls, maxInFlight: () => maxInFlight };
 }
 
 const BATCH = { artists: 4, tracks: 10, videos: 4 };
@@ -425,11 +431,39 @@ describe("createEnricher: memory snapshot", () => {
     expect(Object.keys(done.artists).length).toBe(r.enrichQueue.length);
   });
 
-  it("ignores snapshot artists of another taxonomy version", async () => {
+  it("never sends the history when the snapshot and /known disagree on the taxonomy version: retries with a fresh /known, then the error state", async () => {
     const r = await makeResult();
     const t = setup({}, { snapshot: snap("v0", { artists: Object.fromEntries(r.enrichQueue.map((c) => [c.key, snapArtist(c.name)])) }) });
     await t.enricher.run(r, t.onState);
-    expect(sentReal(t.calls, "artists").length).toBe(r.enrichQueue.length);
+    expect(t.slept).toEqual([2000, 4000, 8000]);
+    expect(t.knownCalls).toEqual([false, true, true, true]);
+    expect(t.states.at(-1)?.phase).toBe("error");
+    expect(t.calls).toEqual([]);
+  });
+
+  it("goes on from the snapshot once a fresh /known agrees with it (a deploy in progress, a cached /known)", async () => {
+    const r = await makeResult();
+    const artists = Object.fromEntries(r.enrichQueue.map((c) => [c.key, snapArtist(c.name)]));
+    const t = setup({ knownVersion: (n) => (n === 1 ? "v0" : "v1") }, { snapshot: snap("v1", { artists }) });
+    const e = await t.enricher.run(r, t.onState);
+    expect(t.slept).toEqual([2000]);
+    expect(t.knownCalls).toEqual([false, true]);
+    expect(sentReal(t.calls, "artists")).toEqual([]);
+    expect(Object.keys(e.artists).length).toBe(r.enrichQueue.length);
+    expect(t.states.at(-1)?.phase).toBe("done");
+  });
+
+  it("keeps the snapshot's artists when the Worker answers another taxonomy version mid-run: retries the batch, then the error state", async () => {
+    const r = await makeResult();
+    const half = r.enrichQueue.slice(0, 6);
+    const t = setup({ version: () => "v2" }, { snapshot: snap("v1", { artists: Object.fromEntries(half.map((c) => [c.key, snapArtist(c.name)])) }) });
+    const e = await t.enricher.run(r, t.onState);
+    expect(t.slept).toEqual([2000, 4000, 8000]);
+    expect(t.states.at(-1)?.phase).toBe("error");
+    const sent = new Set(sentReal(t.calls, "artists"));
+    for (const c of half) expect(sent.has(c.key), c.key).toBe(false);
+    expect(sent.size).toBeLessThanOrEqual(BATCH.artists);
+    for (const c of half) expect(e.artists[c.key]?.name).toBe(c.name);
   });
 
   it("takes a recent snapshot not-found as an answer, sends it bare when /known has it, and asks again after 30 days", async () => {
