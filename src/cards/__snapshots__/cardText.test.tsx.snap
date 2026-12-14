@@ -3351,3 +3351,903 @@ Kizo
 TO TEN
 Wybierz wykonawcę. Kto był numerem jeden?"
 `;
+
+exports[`the cards' own text in every slot, for every gallery profile > a-light 1`] = `
+"pl classic minutes sub: 967 min w YouTube Music. Łącznie 16 godzin muzyki.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Warszawa w roli głównej, Los Angeles gościnnie
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic top-artist sub: 47 odsłuchów w 31 dni roku (2,6 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 9 lutego: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: W aucie nikt nie pyta, kto puszcza muzykę. I nikt nie ma odwagi przewinąć.
+pl classic personality redFlag: 12 wykonawców przez cały rok. Lista gości zamknięta.
+pl classic personality greenFlag: 97,5% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Maya Quinn: ani jednego pominięcia (45/45).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 967 min w YouTube Music. Łącznie 16 godzin muzyki.
+pl roast microgenres sub: Każdy wykonawca dostał drugą szansę. Algorytm może odwołać terapię.
+pl roast cities headline: Warszawa w roli głównej, Los Angeles gościnnie
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast top-artist sub: 47 odsłuchów w 31 dni (2,6 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 9 lutego: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: Przy „Dawid Podsiadło” rzadko wciskasz „dalej”. Pełny kredyt zaufania.
+pl roast personality redFlag: Cały rok z 12 wykonawcami. Lista gości zamknięta.
+pl roast personality greenFlag: 97,5% utworów gra u Ciebie ponad 30 s. „Maya Lights” ma stałą rezerwację.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+en classic minutes sub: 967 min on YouTube Music. That is 16 hours of sound in total.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Mostly Warsaw, with detours to Los Angeles
+en classic eras headline: Three eras, zero chill
+en classic top-artist sub: 47 plays across 31 active days (2.6 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: Feb 9: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: Nobody in the car asks who gets the cord. And nobody dares hit skip.
+en classic personality redFlag: Your whole year fit on 12 artists. The guest list is closed.
+en classic personality greenFlag: 97.5% of tracks clear 30 seconds. Maya Quinn: zero skips (45/45).
+en classic discoveries headline: New flames vs the regulars
+en roast minutes sub: 967 min on YouTube Music. That is 16 hours of sound in total.
+en roast microgenres sub: Not one artist left after a single play. Everybody got a second listen.
+en roast cities headline: Passport stamped in Warsaw, weekend trips to Los Angeles
+en roast eras headline: Three phases of one obsession
+en roast top-artist sub: 47 plays across 31 days (2.6h). Everybody else in your queue was just filler.
+en roast top-artists headline: Five names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: Feb 9: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You almost never skip. Dawid Podsiadło gets your full, undivided attention.
+en roast personality redFlag: 12 artists all year. Your queue is a private club with no waiting list.
+en roast personality greenFlag: 97.5% of tracks clear 30 seconds, and &quot;Maya Lights&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs the daily regulars"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > b-us-pop 1`] = `
+"pl classic minutes sub: 16 099 min w YouTube Music. Łącznie 11 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Mapa brzmień: pinezki w drodze.
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic top-artist sub: 387 odsłuchów w 171 dni roku (24,4 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 8 sierpnia: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: Stała rotacja? Nie ma mowy. Każdy dzień robi własny casting do kolejki.
+pl classic personality redFlag: Top 10 zgarnęło 51,4% odsłuchów. Nowe brzmienia proszą o numerek.
+pl classic personality greenFlag: 94,2% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Low Tide Society: ani jednego pominięcia (26/26).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 16 099 min w YouTube Music. Łącznie 11 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Tylko 7% wykonawców na jeden raz. Algorytm może odwołać terapię.
+pl roast cities headline: Mapa brzmień 2026: kierunek nieznany
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast top-artist sub: 387 odsłuchów w 171 dni (24,4 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 8 sierpnia: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: 160 utworów pominiętych przed 5. sekundą, a potem powrót do „The Midnight Cartographers of Lake Avalon”. Kolejka lubi dramy.
+pl roast personality redFlag: 19 wykonawców na jedną randkę; 160 szybkich pominięć przed 5. sekundą. Casting bez dogrywek.
+pl roast personality greenFlag: 94,2% utworów gra u Ciebie ponad 30 s. „The Lights” ma stałą rezerwację.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+en classic minutes sub: 16,099 min on YouTube Music. That is 11.2 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Your sound map is still being drawn
+en classic eras headline: Three eras, zero chill
+en classic top-artist sub: 387 plays across 171 active days (24.4 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: Aug 8: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: No loyalty program, no fixed rotation. You play whatever the day calls for.
+en classic personality redFlag: Your top 10 took 51.4% of your plays. New artists need an appointment.
+en classic personality greenFlag: 94.2% of tracks clear 30 seconds. Low Tide Society: zero skips (26/26).
+en classic discoveries headline: New flames vs the regulars
+en roast minutes sub: 16,099 min on YouTube Music. That is 11.2 nonstop days.
+en roast microgenres sub: Only 7% one-play artists. You know what you like and you are not taking questions.
+en roast cities headline: Your 2026 sound escapes
+en roast eras headline: Three phases of one obsession
+en roast top-artist sub: 387 plays across 171 days (24.4h). Everybody else in your queue was just filler.
+en roast top-artists headline: Five names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: Aug 8: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You skipped 160 tracks under 5 seconds just to run back to The Midnight Cartographers of Lake Avalon.
+en roast personality redFlag: 19 artists ghosted after one play and 160 tracks killed under 5 seconds. Brutal audience.
+en roast personality greenFlag: 94.2% of tracks clear 30 seconds, and &quot;The Lights&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs the daily regulars"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > b-us-pop-enriched 1`] = `
+"pl classic minutes sub: 16 099 min w YouTube Music. Łącznie 11 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Mapa brzmień: pinezki w drodze.
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic top-artist sub: 387 odsłuchów w 171 dni roku (24,4 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 8 sierpnia: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: Stała rotacja? Nie ma mowy. Każdy dzień robi własny casting do kolejki.
+pl classic personality redFlag: Top 10 zgarnęło 51,4% odsłuchów. Nowe brzmienia proszą o numerek.
+pl classic personality greenFlag: 94,2% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Low Tide Society: ani jednego pominięcia (26/26).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 16 099 min w YouTube Music. Łącznie 11 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Tylko 7% wykonawców na jeden raz. Algorytm może odwołać terapię.
+pl roast cities headline: Mapa brzmień 2026: kierunek nieznany
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast top-artist sub: 387 odsłuchów w 171 dni (24,4 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 8 sierpnia: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: 160 utworów pominiętych przed 5. sekundą, a potem powrót do „The Midnight Cartographers of Lake Avalon”. Kolejka lubi dramy.
+pl roast personality redFlag: 19 wykonawców na jedną randkę; 160 szybkich pominięć przed 5. sekundą. Casting bez dogrywek.
+pl roast personality greenFlag: 94,2% utworów gra u Ciebie ponad 30 s. „The Lights” ma stałą rezerwację.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+en classic minutes sub: 16,099 min on YouTube Music. That is 11.2 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Your sound map is still being drawn
+en classic eras headline: Three eras, zero chill
+en classic top-artist sub: 387 plays across 171 active days (24.4 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: Aug 8: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: No loyalty program, no fixed rotation. You play whatever the day calls for.
+en classic personality redFlag: Your top 10 took 51.4% of your plays. New artists need an appointment.
+en classic personality greenFlag: 94.2% of tracks clear 30 seconds. Low Tide Society: zero skips (26/26).
+en classic discoveries headline: New flames vs the regulars
+en roast minutes sub: 16,099 min on YouTube Music. That is 11.2 nonstop days.
+en roast microgenres sub: Only 7% one-play artists. You know what you like and you are not taking questions.
+en roast cities headline: Your 2026 sound escapes
+en roast eras headline: Three phases of one obsession
+en roast top-artist sub: 387 plays across 171 days (24.4h). Everybody else in your queue was just filler.
+en roast top-artists headline: Five names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: Aug 8: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You skipped 160 tracks under 5 seconds just to run back to The Midnight Cartographers of Lake Avalon.
+en roast personality redFlag: 19 artists ghosted after one play and 160 tracks killed under 5 seconds. Brutal audience.
+en roast personality greenFlag: 94.2% of tracks clear 30 seconds, and &quot;The Lights&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs the daily regulars"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > c-heavy 1`] = `
+"pl classic minutes sub: 59 927 min w YouTube Music + 36 755 min setów i klipów na YouTube. Łącznie 67 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Londyn w roli głównej, Warszawa gościnnie
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic top-artist sub: 1198 odsłuchów w 311 dni roku (74 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 31 stycznia: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: Twoja bateria zasługuje na dodatek za pracę w szkodliwych warunkach.
+pl classic personality redFlag: Top 10 zgarnęło 44,2% odsłuchów. Nowe brzmienia proszą o numerek.
+pl classic personality greenFlag: 89,1% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Boiler Room: ani jednego pominięcia (419/419).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 59 927 min w YouTube Music + 36 755 min setów i klipów na YouTube. Łącznie 67 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Tylko 1% wykonawców na jeden raz. Algorytm może odwołać terapię.
+pl roast cities headline: Londyn w roli głównej, Warszawa gościnnie
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast top-artist sub: 1198 odsłuchów w 311 dni (74 godz.). Nawet lider nie gra solo.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 31 stycznia: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: 1329 utworów pominiętych przed 5. sekundą, a potem powrót do „Kizo”. Kolejka lubi dramy.
+pl roast personality redFlag: 5 wykonawców na jedną randkę; 1329 szybkich pominięć przed 5. sekundą. Casting bez dogrywek.
+pl roast personality greenFlag: 89,1% utworów gra u Ciebie ponad 30 s. „Fred Lights” ma stałą rezerwację.
+pl roast discoveries headline: Świeże zauroczenia kontra stare nawyki
+en classic minutes sub: 59,927 min on YouTube Music + 36,755 min of YouTube sets &amp; clips. That is 67.1 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Mostly London, with detours to Warsaw
+en classic eras headline: Three eras, zero chill
+en classic top-artist sub: 1,198 plays across 311 active days (74 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: Jan 31: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: Your headphone battery deserves hazard pay this year.
+en classic personality redFlag: Your top 10 took 44.2% of your plays. New artists need an appointment.
+en classic personality greenFlag: 89.1% of tracks clear 30 seconds. Boiler Room: zero skips (419/419).
+en classic discoveries headline: New flames vs 4-year OGs
+en roast minutes sub: 59,927 min on YouTube Music + 36,755 min of YouTube sets &amp; clips. That is 67.1 nonstop days.
+en roast microgenres sub: Only 1% one-play artists. You know what you like and you are not taking questions.
+en roast cities headline: Passport stamped in London, weekend trips to Warsaw
+en roast eras headline: Three phases of one obsession
+en roast top-artist sub: 1,198 plays across 311 days (74h). On top, but the rest of the queue put up a fight.
+en roast top-artists headline: Five names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: Jan 31: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You skipped 1,329 tracks under 5 seconds just to run back to Kizo.
+en roast personality redFlag: 5 artists ghosted after one play and 1,329 tracks killed under 5 seconds. Brutal audience.
+en roast personality greenFlag: 89.1% of tracks clear 30 seconds, and &quot;Fred Lights&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs old habits"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > d-first-year 1`] = `
+"pl classic minutes sub: 4715 min w YouTube Music. Łącznie 3 doby bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Mapa brzmień ma faworyta: Warszawa
+pl classic eras headline: Dwie fazy, ta sama obsesja
+pl classic top-artist sub: 202 odsłuchy w 64 dni roku (14,3 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 15 listopada: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: Po co szukać tysiąca wykonawców, skoro dziesięciu robi całą robotę?
+pl classic personality redFlag: 19 wykonawców tylko na jeden odsłuch (20% wszystkich). Bez bisów.
+pl classic personality greenFlag: 93,1% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Hazel North: ani jednego pominięcia (21/21).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 4715 min w YouTube Music. Łącznie 3 doby bez wyjmowania słuchawek.
+pl roast microgenres sub: 20% wykonawców na jeden raz. Twój algorytm potrzebuje terapii.
+pl roast cities headline: Mapa brzmień wskazuje: Warszawa
+pl roast eras headline: Dwie fazy jednej obsesji
+pl roast top-artist sub: 202 odsłuchy w 64 dni (14,3 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 15 listopada: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: 59 utworów pominiętych przed 5. sekundą, a potem powrót do „Bedoes 2115”. Kolejka lubi dramy.
+pl roast personality redFlag: 19 wykonawców na jedną randkę; 59 szybkich pominięć przed 5. sekundą. Casting bez dogrywek.
+pl roast personality greenFlag: 93,1% utworów gra u Ciebie ponad 30 s. „Bedoes Lights” ma stałą rezerwację.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+en classic minutes sub: 4,715 min on YouTube Music. That is 3.3 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: All roads lead to Warsaw
+en classic eras headline: Two eras, zero chill
+en classic top-artist sub: 202 plays across 64 active days (14.3 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: Nov 15: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: Why audition a thousand artists when ten handle the whole year?
+en classic personality redFlag: Played 19 artists once (20% of all artists). Zero second dates.
+en classic personality greenFlag: 93.1% of tracks clear 30 seconds. Hazel North: zero skips (21/21).
+en classic discoveries headline: New flames vs the regulars
+en roast minutes sub: 4,715 min on YouTube Music. That is 3.3 nonstop days.
+en roast microgenres sub: 20% one-play artists. Even your algorithm gave up predicting you.
+en roast cities headline: All roads lead to Warsaw
+en roast eras headline: Two phases of one obsession
+en roast top-artist sub: 202 plays across 64 days (14.3h). Everybody else in your queue was just filler.
+en roast top-artists headline: Five names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: Nov 15: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You skipped 59 tracks under 5 seconds just to run back to Bedoes 2115.
+en roast personality redFlag: 19 artists ghosted after one play and 59 tracks killed under 5 seconds. Brutal audience.
+en roast personality greenFlag: 93.1% of tracks clear 30 seconds, and &quot;Bedoes Lights&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs the daily regulars"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > e-loop 1`] = `
+"pl classic minutes sub: 6946 min w YouTube Music. Łącznie 5 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Mapa brzmień: pinezki w drodze.
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic top-artist sub: 1599 odsłuchów w 156 dni roku (85,7 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 1 maja: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: Po co szukać tysiąca wykonawców, skoro dziesięciu robi całą robotę?
+pl classic personality redFlag: 4 wykonawców przez cały rok. Lista gości zamknięta.
+pl classic personality greenFlag: 98% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Ezra Vale słuchasz do końca w 98,2% przypadków.
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 6946 min w YouTube Music. Łącznie 5 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Każdy wykonawca dostał drugą szansę. Algorytm może odwołać terapię.
+pl roast cities headline: Mapa brzmień 2026: kierunek nieznany
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast top-artist sub: 1599 odsłuchów w 156 dni (85,7 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: 4 wykonawców z kluczem do kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 1 maja: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: 30 utworów pominiętych przed 5. sekundą, a potem powrót do „Ezra Vale”. Kolejka lubi dramy.
+pl roast personality redFlag: Cały rok z 4 wykonawcami. Lista gości zamknięta.
+pl roast personality greenFlag: 98% utworów gra u Ciebie ponad 30 s. „Paper Moon” ma stałą rezerwację.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+en classic minutes sub: 6,946 min on YouTube Music. That is 4.8 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Your sound map is still being drawn
+en classic eras headline: Three eras, zero chill
+en classic top-artist sub: 1,599 plays across 156 active days (85.7 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: May 1: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: Why audition a thousand artists when ten handle the whole year?
+en classic personality redFlag: Your whole year fit on 4 artists. The guest list is closed.
+en classic personality greenFlag: 98% of tracks clear 30 seconds. Ezra Vale gets played through 98.2% of the time.
+en classic discoveries headline: New flames vs the regulars
+en roast minutes sub: 6,946 min on YouTube Music. That is 4.8 nonstop days.
+en roast microgenres sub: Not one artist left after a single play. Everybody got a second listen.
+en roast cities headline: Your 2026 sound escapes
+en roast eras headline: Three phases of one obsession
+en roast top-artist sub: 1,599 plays across 156 days (85.7h). Everybody else in your queue was just filler.
+en roast top-artists headline: 4 names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: May 1: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You skipped 30 tracks under 5 seconds just to run back to Ezra Vale.
+en roast personality redFlag: 4 artists all year. Your queue is a private club with no waiting list.
+en roast personality greenFlag: 98% of tracks clear 30 seconds, and &quot;Paper Moon&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs the daily regulars"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > f-night-owl 1`] = `
+"pl classic minutes sub: 6233 min w YouTube Music + 1478 min setów i klipów na YouTube. Łącznie 5 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Berlin w roli głównej, Londyn gościnnie
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic top-artist sub: 260 odsłuchów w 102 dni roku (19,1 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 29 listopada: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: Po 23:00 kolejka nadal pracuje. Sen może złożyć wniosek o wolne.
+pl classic personality redFlag: 17 wykonawców tylko na jeden odsłuch (13% wszystkich). Bez bisów.
+pl classic personality greenFlag: 95,8% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Four Tet Music: ani jednego pominięcia (15/15).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 6233 min w YouTube Music + 1478 min setów i klipów na YouTube. Łącznie 5 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Tylko 13% wykonawców na jeden raz. Algorytm może odwołać terapię.
+pl roast cities headline: Berlin w roli głównej, Londyn gościnnie
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast top-artist sub: 260 odsłuchów w 102 dni (19,1 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 29 listopada: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: 42 utwory pominięte przed 5. sekundą, a potem powrót do „Amelie Lens”. Kolejka lubi dramy.
+pl roast personality redFlag: 17 wykonawców na jedną randkę; 42 szybkie pominięcia przed 5. sekundą. Casting bez dogrywek.
+pl roast personality greenFlag: 95,8% utworów gra u Ciebie ponad 30 s. „Amelie Lights” ma stałą rezerwację.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+en classic minutes sub: 6,233 min on YouTube Music + 1,478 min of YouTube sets &amp; clips. That is 5.4 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Mostly Berlin, with detours to London
+en classic eras headline: Three eras, zero chill
+en classic top-artist sub: 260 plays across 102 active days (19.1 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: Nov 29: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: Sleep is optional after 11 PM, the queue is not.
+en classic personality redFlag: Played 17 artists once (13% of all artists). Zero second dates.
+en classic personality greenFlag: 95.8% of tracks clear 30 seconds. Four Tet Music: zero skips (15/15).
+en classic discoveries headline: New flames vs the regulars
+en roast minutes sub: 6,233 min on YouTube Music + 1,478 min of YouTube sets &amp; clips. That is 5.4 nonstop days.
+en roast microgenres sub: Only 13% one-play artists. You know what you like and you are not taking questions.
+en roast cities headline: Passport stamped in Berlin, weekend trips to London
+en roast eras headline: Three phases of one obsession
+en roast top-artist sub: 260 plays across 102 days (19.1h). Everybody else in your queue was just filler.
+en roast top-artists headline: Five names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: Nov 29: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You skipped 42 tracks under 5 seconds just to run back to Amelie Lens.
+en roast personality redFlag: 17 artists ghosted after one play and 42 tracks killed under 5 seconds. Brutal audience.
+en roast personality greenFlag: 95.8% of tracks clear 30 seconds, and &quot;Amelie Lights&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs the daily regulars"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > h-extreme 1`] = `
+"pl classic minutes sub: 174 578 min w YouTube Music + 23 145 min setów i klipów na YouTube. Łącznie 137 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Berlin w roli głównej, Warszawa gościnnie
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic top-artist sub: 863 odsłuchy w 283 dni roku (57,8 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic obsessions headline: 18 sierpnia: dzień bez ciszy. Serio.
+pl classic obsessions marathonSub: Słuchawki właśnie składają wniosek o urlop.
+pl classic personality sub: Twoja bateria zasługuje na dodatek za pracę w szkodliwych warunkach.
+pl classic personality redFlag: 2516 wykonawców, a top 10 zgarnęło tylko 11,4% odsłuchów. Każdy dostaje swoją szansę, nikt nie dostaje pierścionka.
+pl classic personality greenFlag: 78,8% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Boiler Room: ani jednego pominięcia (217/217).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 174 578 min w YouTube Music + 23 145 min setów i klipów na YouTube. Łącznie 137 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Każdy wykonawca dostał drugą szansę. Algorytm może odwołać terapię.
+pl roast cities headline: Berlin w roli głównej, Warszawa gościnnie
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast top-artist sub: 863 odsłuchy w 283 dni (57,8 godz.). Nawet lider nie gra solo.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast obsessions headline: 18 sierpnia: dzień bez ciszy (dosłownie)
+pl roast obsessions marathonSub: Słuchawki prosiły o przerwę. Nie dostały jej.
+pl roast personality sub: 7955 utworów pominiętych przed 5. sekundą, a potem powrót do „Kaz Balagane”. Kolejka lubi dramy.
+pl roast personality redFlag: 2516 wykonawców, a top 10 zgarnęło tylko 11,4%. Każdy dostaje swoją szansę, nikt nie dostaje pierścionka.
+pl roast personality greenFlag: 78,8% utworów gra u Ciebie ponad 30 s. „Kaz Lights” ma stałą rezerwację.
+pl roast discoveries headline: Świeże zauroczenia kontra stare nawyki
+en classic minutes sub: 174,578 min on YouTube Music + 23,145 min of YouTube sets &amp; clips. That is 137.3 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Mostly Berlin, with detours to Warsaw
+en classic eras headline: Three eras, zero chill
+en classic top-artist sub: 863 plays across 283 active days (57.8 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic obsessions headline: Aug 18: zero silence
+en classic obsessions marathonSub: nonstop until the battery begged
+en classic personality sub: Your headphone battery deserves hazard pay this year.
+en classic personality redFlag: 2,516 artists, and your top 10 got only 11.4% of plays. Everyone gets a turn, nobody gets a ring.
+en classic personality greenFlag: 78.8% of tracks clear 30 seconds. Boiler Room: zero skips (217/217).
+en classic discoveries headline: New flames vs 5-year OGs
+en roast minutes sub: 174,578 min on YouTube Music + 23,145 min of YouTube sets &amp; clips. That is 137.3 nonstop days.
+en roast microgenres sub: Not one artist left after a single play. Everybody got a second listen.
+en roast cities headline: Passport stamped in Berlin, weekend trips to Warsaw
+en roast eras headline: Three phases of one obsession
+en roast top-artist sub: 863 plays across 283 days (57.8h). On top, but the rest of the queue put up a fight.
+en roast top-artists headline: Five names locked in your queue
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast obsessions headline: Aug 18: allergic to silence
+en roast obsessions marathonSub: nonstop listening until the battery quit
+en roast personality sub: You skipped 7,955 tracks under 5 seconds just to run back to Kaz Balagane.
+en roast personality redFlag: 2,516 artists, and your top 10 shared just 11.4%. Commitment issues, but with great taste.
+en roast personality greenFlag: 78.8% of tracks clear 30 seconds, and &quot;Kaz Lights&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs old habits"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > i-minimal 1`] = `
+"pl classic minutes sub: 233 min w YouTube Music. Łącznie 4 godziny muzyki.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Mapa brzmień: pinezki w drodze.
+pl classic eras headline: Jedna faza, zero negocjacji
+pl classic top-artist sub: 40 odsłuchów w 15 dni roku (2,6 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-tracks headline: 4 utwory bez prawa do pauzy
+pl classic obsessions headline: 21 stycznia: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic personality sub: W aucie nikt nie pyta, kto puszcza muzykę. I nikt nie ma odwagi przewinąć.
+pl classic personality redFlag: 3 wykonawców przez cały rok. Lista gości zamknięta.
+pl classic personality greenFlag: 100% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Maya Quinn: ani jednego pominięcia (40/40).
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl roast minutes sub: 233 min w YouTube Music. Łącznie 4 godziny muzyki.
+pl roast microgenres sub: Każdy wykonawca dostał drugą szansę. Algorytm może odwołać terapię.
+pl roast cities headline: Mapa brzmień 2026: kierunek nieznany
+pl roast eras headline: Jedna faza, zero negocjacji
+pl roast top-artist sub: 40 odsłuchów w 15 dni (2,6 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: 3 wykonawców z kluczem do kolejki
+pl roast top-tracks headline: 4 utwory bez prawa do pauzy
+pl roast obsessions headline: 21 stycznia: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast personality sub: Przy „Maya Quinn” rzadko wciskasz „dalej”. Pełny kredyt zaufania.
+pl roast personality redFlag: Cały rok z 3 wykonawcami. Lista gości zamknięta.
+pl roast personality greenFlag: 100% utworów gra u Ciebie ponad 30 s. „Gold” ma stałą rezerwację.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+en classic minutes sub: 233 min on YouTube Music. That is 4 hours of sound in total.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Your sound map is still being drawn
+en classic eras headline: One era, zero chill
+en classic top-artist sub: 40 plays across 15 active days (2.6 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-tracks headline: 4 tracks that showed zero mercy
+en classic obsessions headline: Jan 21: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic personality sub: Nobody in the car asks who gets the cord. And nobody dares hit skip.
+en classic personality redFlag: Your whole year fit on 3 artists. The guest list is closed.
+en classic personality greenFlag: 100% of tracks clear 30 seconds. Maya Quinn: zero skips (40/40).
+en classic discoveries headline: New flames vs the regulars
+en roast minutes sub: 233 min on YouTube Music. That is 4 hours of sound in total.
+en roast microgenres sub: Not one artist left after a single play. Everybody got a second listen.
+en roast cities headline: Your 2026 sound escapes
+en roast eras headline: One season, one obsession
+en roast top-artist sub: 40 plays across 15 days (2.6h). Everybody else in your queue was just filler.
+en roast top-artists headline: 3 names locked in your queue
+en roast top-tracks headline: 4 tracks you refused to let rest
+en roast obsessions headline: Jan 21: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast personality sub: You almost never skip. Maya Quinn gets your full, undivided attention.
+en roast personality redFlag: 3 artists all year. Your queue is a private club with no waiting list.
+en roast personality greenFlag: 100% of tracks clear 30 seconds, and &quot;Gold&quot; actually kept your attention.
+en roast discoveries headline: New obsessions vs the daily regulars"
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > j-history (other branches A) 1`] = `
+"pl classic first-track headline: Na początku 2026: Harbor Nights
+pl classic first-track sub: Nova Fjord: pierwszy utwór roku i ani jednego odtworzenia więcej.
+pl classic minutes sub: 12 028 min w YouTube Music. Łącznie 8 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Warszawa w roli głównej, Berlin gościnnie
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic long-forms headline: Jeden utwór to było za mało
+pl classic long-forms sub: W tym roku odbyło się 22 długie słuchania — każde trwało ponad 20 minut.
+pl classic top-artist sub: 540 odsłuchów w 217 dni roku (34,5 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-guest headline: Gość roku: Gibbs Marlowe
+pl classic top-guest sub: Bez własnych utworów: Gibbs Marlowe tylko w roli gościa.
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic year-long-track headline: Numer jeden też nie odpuszczał: Juniper Lights
+pl classic year-long-track sub: To Twój najczęściej grany utwór. Łącznie 178 odtworzeń w roku.
+pl classic searched headline: Najczęściej w wyszukiwarce: Nova Fjord
+pl classic searched sub: Tu nic nie wpadło samo: każde wyszukanie skończyło się odtworzeniem w ciągu 10 minut.
+pl classic obsessions headline: 15 marca: dzień bez ciszy. Serio.
+pl classic obsessions marathonSub: Słuchawki właśnie składają wniosek o urlop.
+pl classic loop-of-year headline: Jeden dzień to za mało
+pl classic loop-of-year sub: Jednego dnia padł rekord — i jeszcze było mało.
+pl classic comebacks headline: Pale Parade wciąż do Ciebie wraca
+pl classic comebacks sub: Powrót liczy się po co najmniej tygodniu bez ani jednego odtworzenia.
+pl classic personality sub: Po co szukać tysiąca wykonawców, skoro dziesięciu robi całą robotę?
+pl classic personality redFlag: Top 10 zgarnęło 73,4% odsłuchów. Nowe brzmienia proszą o numerek.
+pl classic personality greenFlag: 94,1% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Kizo słuchasz do końca w 95% przypadków.
+pl classic rise headline: Juniper Static: z supportu na główną scenę
+pl classic rise sub: To nie nowe zauroczenie — Juniper Static ma u Ciebie staż jeszcze z 2025.
+pl classic drop headline: The Midnight Cartographers of Lake Avalon: coraz rzadziej na Twoich słuchawkach
+pl classic drop sub: W 2026 — absolutna cisza. Zero odtworzeń.
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl classic most-loyal headline: Nova Fjord: miesiąc w miesiąc
+pl classic most-loyal sub: Nova Fjord pojawia się w 100% miesięcy.
+pl roast first-track headline: Raz i koniec: Harbor Nights
+pl roast first-track sub: Nova Fjord: pierwszy utwór roku i ani jednego odtworzenia więcej.
+pl roast minutes sub: 12 028 min w YouTube Music. Łącznie 8 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Tylko 2% wykonawców na jeden raz. Algorytm może odwołać terapię.
+pl roast cities headline: Warszawa w roli głównej, Berlin gościnnie
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast long-forms headline: Set do końca. I jeszcze raz.
+pl roast long-forms sub: W tym roku odbyło się 22 długie słuchania — każde trwało ponad 20 minut.
+pl roast top-artist sub: 540 odsłuchów w 217 dni (34,5 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-guest headline: Gibbs Marlowe: zawsze wpadnie, nigdy nie gospodarzy
+pl roast top-guest sub: Bez własnych utworów: Gibbs Marlowe tylko w roli gościa.
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast year-long-track headline: Twój numer jeden, a i tak nie wychodzi: Juniper Lights
+pl roast year-long-track sub: To Twój najczęściej grany utwór. Łącznie 178 odtworzeń w roku.
+pl roast searched headline: Wpisane z własnej woli: Nova Fjord
+pl roast searched sub: Tu nic nie wpadło samo: każde wyszukanie skończyło się odtworzeniem w ciągu 10 minut.
+pl roast obsessions headline: 15 marca: dzień bez ciszy (dosłownie)
+pl roast obsessions marathonSub: Słuchawki prosiły o przerwę. Nie dostały jej.
+pl roast loop-of-year headline: To nie był wybryk. To styl życia.
+pl roast loop-of-year sub: Jednego dnia padł rekord — i jeszcze było mało.
+pl roast comebacks headline: Pale Parade: niby koniec, a wciąż wraca na playlistę
+pl roast comebacks sub: Powrót liczy się po co najmniej tygodniu bez ani jednego odtworzenia.
+pl roast personality sub: 115 utworów pominiętych przed 5. sekundą, a potem powrót do „Nova Fjord”. Kolejka lubi dramy.
+pl roast personality redFlag: Pierwsze 10 miejsc zgarnęło 73,4% odsłuchów. Nowi muszą wziąć numerek.
+pl roast personality greenFlag: 94,1% utworów gra u Ciebie ponad 30 s. „Juniper Lights” ma stałą rezerwację.
+pl roast rise headline: Juniper Static: miało być na chwilę, a zostaje na dobre
+pl roast rise sub: To nie nowe zauroczenie — Juniper Static ma u Ciebie staż jeszcze z 2025.
+pl roast drop headline: The Midnight Cartographers of Lake Avalon: cisza po Twojej stronie
+pl roast drop sub: W 2026 — absolutna cisza. Zero odtworzeń.
+pl roast discoveries headline: Świeże zauroczenia kontra stare nawyki
+pl roast most-loyal headline: Nova Fjord: znowu tutaj? Widzimy to.
+pl roast most-loyal sub: Nova Fjord pojawia się w 100% miesięcy.
+en classic first-track headline: Played once to open 2026: Harbor Nights
+en classic first-track sub: Nova Fjord got the first play of the year and not one after it.
+en classic minutes sub: 12,028 min on YouTube Music. That is 8.4 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Mostly Warsaw, with detours to Berlin
+en classic eras headline: Three eras, zero chill
+en classic long-forms headline: When one song wasn&#x27;t enough
+en classic long-forms sub: 22 times this year you pressed play on something over 20 minutes long.
+en classic top-artist sub: 540 plays across 217 active days (34.5 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-guest headline: Guest of the year: Gibbs Marlowe
+en classic top-guest sub: Not counting their own tracks: these are only the ones where Gibbs Marlowe is the guest.
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic year-long-track headline: Your #1 also stayed all year: Juniper Lights
+en classic year-long-track sub: You know it as your most played track: here is how its 178 plays spread over the year.
+en classic searched headline: You went looking for Nova Fjord
+en classic searched sub: Nothing here was served to you: each search ended in a play within ten minutes.
+en classic obsessions headline: Mar 15: zero silence
+en classic obsessions marathonSub: nonstop until the battery begged
+en classic loop-of-year headline: Not just one day on repeat
+en classic loop-of-year sub: Your one-day loop record, and it kept coming back.
+en classic comebacks headline: You kept coming back to Pale Parade
+en classic comebacks sub: A comeback counts after a week or more without a single play.
+en classic personality sub: Why audition a thousand artists when ten handle the whole year?
+en classic personality redFlag: Your top 10 took 73.4% of your plays. New artists need an appointment.
+en classic personality greenFlag: 94.1% of tracks clear 30 seconds. Kizo gets played through 95% of the time.
+en classic rise headline: Juniper Static went from side act to headliner
+en classic rise sub: Not a new crush: you already knew Juniper Static in 2025.
+en classic drop headline: You drifted away from The Midnight Cartographers of Lake Avalon
+en classic drop sub: Not a single play of The Midnight Cartographers of Lake Avalon in 2026.
+en classic discoveries headline: New flames vs 4-year OGs
+en classic most-loyal headline: Nova Fjord: still here, month after month
+en classic most-loyal sub: Nova Fjord was there in 100% of your months.
+en roast first-track headline: Played once, then ghosted: Harbor Nights
+en roast first-track sub: Nova Fjord got the first play of the year and not one after it.
+en roast minutes sub: 12,028 min on YouTube Music. That is 8.4 nonstop days.
+en roast microgenres sub: Only 2% one-play artists. You know what you like and you are not taking questions.
+en roast cities headline: Passport stamped in Warsaw, weekend trips to Berlin
+en roast eras headline: Three phases of one obsession
+en roast long-forms headline: You sat through the whole set. Again.
+en roast long-forms sub: 22 times this year you pressed play on something over 20 minutes long.
+en roast top-artist sub: 540 plays across 217 days (34.5h). Everybody else in your queue was just filler.
+en roast top-artists headline: Five names locked in your queue
+en roast top-guest headline: Never hosts, always shows up: Gibbs Marlowe
+en roast top-guest sub: Not counting their own tracks: these are only the ones where Gibbs Marlowe is the guest.
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast year-long-track headline: Your #1, and it never went home: Juniper Lights
+en roast year-long-track sub: You know it as your most played track: here is how its 178 plays spread over the year.
+en roast searched headline: Typed in on purpose: Nova Fjord
+en roast searched sub: Nothing here was served to you: each search ended in a play within ten minutes.
+en roast obsessions headline: Mar 15: allergic to silence
+en roast obsessions marathonSub: nonstop listening until the battery quit
+en roast loop-of-year headline: Not a one-off. A lifestyle.
+en roast loop-of-year sub: Your one-day loop record, and it kept coming back.
+en roast comebacks headline: Pale Parade: the ex you keep texting
+en roast comebacks sub: A comeback counts after a week or more without a single play.
+en roast personality sub: You skipped 115 tracks under 5 seconds just to run back to Nova Fjord.
+en roast personality redFlag: Your top 10 took 73.4% of your year. New artists need an appointment.
+en roast personality greenFlag: 94.1% of tracks clear 30 seconds, and &quot;Juniper Lights&quot; actually kept your attention.
+en roast rise headline: Juniper Static moved in and never left
+en roast rise sub: Not a new crush: you already knew Juniper Static in 2025.
+en roast drop headline: The Midnight Cartographers of Lake Avalon got left on read
+en roast drop sub: Not a single play of The Midnight Cartographers of Lake Avalon in 2026.
+en roast discoveries headline: New obsessions vs old habits
+en roast most-loyal headline: Nova Fjord again. Yes, we noticed.
+en roast most-loyal sub: Nova Fjord was there in 100% of your months."
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > j-history (other branches B) 1`] = `
+"pl classic first-track headline: 2026 zaczął się od utworu „Harbor Nights”
+pl classic first-track sub: Nova Fjord: pierwszy utwór roku, a potem jeszcze 28 razy.
+pl classic minutes sub: 12 028 min w YouTube Music. Łącznie 201 godzin muzyki.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Warszawa w roli głównej, Berlin gościnnie
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic long-forms headline: Jeden utwór to było za mało
+pl classic long-forms sub: W tym roku odbyło się 22 długie słuchania — każde trwało ponad 20 minut.
+pl classic top-artist sub: 40 odsłuchów w 217 dni roku (24 min). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-guest headline: Gość roku: Gibbs Marlowe
+pl classic top-guest sub: Nie na pierwszym planie w 2026, a i tak pojawia się wszędzie.
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic year-long-track headline: Nie odpuszczał przez cały rok: Juniper Lights
+pl classic year-long-track sub: To nie Twój najczęściej grany utwór, ale wracał przez 12 z 12 miesięcy.
+pl classic searched headline: Najczęściej w wyszukiwarce: Nova Fjord
+pl classic searched sub: Tu nic nie wpadło samo: każde wyszukanie skończyło się odtworzeniem w ciągu 10 minut.
+pl classic obsessions headline: 25 lipca: rekordowy dzień
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic loop-of-year headline: Tego nie dało się wyłączyć
+pl classic loop-of-year sub: Co najmniej 3 odtworzenia z rzędu. I tak w kółko.
+pl classic comebacks headline: Pale Parade wciąż do Ciebie wraca
+pl classic comebacks sub: Powrót liczy się po co najmniej tygodniu bez ani jednego odtworzenia.
+pl classic personality sub: Po co szukać tysiąca wykonawców, skoro dziesięciu robi całą robotę?
+pl classic personality redFlag: Top 10 zgarnęło 73,4% odsłuchów. Nowe brzmienia proszą o numerek.
+pl classic personality greenFlag: 94,1% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Kizo słuchasz do końca w 95% przypadków.
+pl classic rise headline: Juniper Static: z supportu na główną scenę
+pl classic rise sub: To nie nowe zauroczenie — Juniper Static ma u Ciebie staż jeszcze z 2025.
+pl classic drop headline: The Midnight Cartographers of Lake Avalon: coraz rzadziej na Twoich słuchawkach
+pl classic drop sub: 2 odtworzenia w 2026 — rok wcześniej było ich 187.
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl classic most-loyal headline: Nova Fjord nigdzie się nie wybiera
+pl classic most-loyal sub: Nova Fjord pojawia się w 100% miesięcy.
+pl roast first-track headline: Postanowienie nr 1: Harbor Nights
+pl roast first-track sub: Nova Fjord: pierwszy utwór roku, a potem jeszcze 28 razy.
+pl roast minutes sub: 12 028 min w YouTube Music. Łącznie 201 godzin muzyki.
+pl roast microgenres sub: Tylko 2% wykonawców na jeden raz. Algorytm może odwołać terapię.
+pl roast cities headline: Warszawa w roli głównej, Berlin gościnnie
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast long-forms headline: Set do końca. I jeszcze raz.
+pl roast long-forms sub: W tym roku odbyło się 22 długie słuchania — każde trwało ponad 20 minut.
+pl roast top-artist sub: 40 odsłuchów w 217 dni (24 min). Nawet lider nie gra solo.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-guest headline: Gibbs Marlowe: zawsze wpadnie, nigdy nie gospodarzy
+pl roast top-guest sub: Nie na pierwszym planie w 2026, a i tak pojawia się wszędzie.
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast year-long-track headline: Nie chciał wyjść: Juniper Lights
+pl roast year-long-track sub: To nie Twój najczęściej grany utwór, ale wracał przez 12 z 12 miesięcy.
+pl roast searched headline: Wpisane z własnej woli: Nova Fjord
+pl roast searched sub: Tu nic nie wpadło samo: każde wyszukanie skończyło się odtworzeniem w ciągu 10 minut.
+pl roast obsessions headline: 25 lipca: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast loop-of-year headline: Jeden utwór, zero hamulców
+pl roast loop-of-year sub: Co najmniej 3 odtworzenia z rzędu. I tak w kółko.
+pl roast comebacks headline: Pale Parade: niby koniec, a wciąż wraca na playlistę
+pl roast comebacks sub: Powrót liczy się po co najmniej tygodniu bez ani jednego odtworzenia.
+pl roast personality sub: 115 utworów pominiętych przed 5. sekundą, a potem powrót do „Nova Fjord”. Kolejka lubi dramy.
+pl roast personality redFlag: Pierwsze 10 miejsc zgarnęło 73,4% odsłuchów. Nowi muszą wziąć numerek.
+pl roast personality greenFlag: 94,1% utworów gra u Ciebie ponad 30 s. „Another Song Entirely” ma stałą rezerwację.
+pl roast rise headline: Juniper Static: miało być na chwilę, a zostaje na dobre
+pl roast rise sub: To nie nowe zauroczenie — Juniper Static ma u Ciebie staż jeszcze z 2025.
+pl roast drop headline: The Midnight Cartographers of Lake Avalon: cisza po Twojej stronie
+pl roast drop sub: 2 odtworzenia w 2026 — rok wcześniej było ich 187.
+pl roast discoveries headline: Nowe zauroczenia kontra stali bywalcy
+pl roast most-loyal headline: Nova Fjord ma już klucze do Twojego mieszkania
+pl roast most-loyal sub: Nova Fjord pojawia się w 100% miesięcy.
+en classic first-track headline: 2026 started with Harbor Nights
+en classic first-track sub: Nova Fjord got the first play of the year and 28 more after it.
+en classic minutes sub: 12,028 min on YouTube Music. That is 201 hours of sound in total.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Mostly Warsaw, with detours to Berlin
+en classic eras headline: Three eras, zero chill
+en classic long-forms headline: When one song wasn&#x27;t enough
+en classic long-forms sub: 22 times this year you pressed play on something over 20 minutes long.
+en classic top-artist sub: 40 plays across 217 active days (24 min logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-guest headline: Guest of the year: Gibbs Marlowe
+en classic top-guest sub: Never the main artist in your 2026, and still all over it.
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic year-long-track headline: It stayed all year: Juniper Lights
+en classic year-long-track sub: Not your most played track, but it came back in 12 of your 12 months.
+en classic searched headline: You went looking for Nova Fjord
+en classic searched sub: Nothing here was served to you: each search ended in a play within ten minutes.
+en classic obsessions headline: Jul 25: peak 24 hours
+en classic obsessions marathonSub: without a single break
+en classic loop-of-year headline: The one you couldn&#x27;t skip
+en classic loop-of-year sub: Played 3+ times in a row, again and again.
+en classic comebacks headline: You kept coming back to Pale Parade
+en classic comebacks sub: A comeback counts after a week or more without a single play.
+en classic personality sub: Why audition a thousand artists when ten handle the whole year?
+en classic personality redFlag: Your top 10 took 73.4% of your plays. New artists need an appointment.
+en classic personality greenFlag: 94.1% of tracks clear 30 seconds. Kizo gets played through 95% of the time.
+en classic rise headline: Juniper Static went from side act to headliner
+en classic rise sub: Not a new crush: you already knew Juniper Static in 2025.
+en classic drop headline: You drifted away from The Midnight Cartographers of Lake Avalon
+en classic drop sub: 2 plays in 2026, down from 187.
+en classic discoveries headline: New flames vs the regulars
+en classic most-loyal headline: Nova Fjord never really left
+en classic most-loyal sub: Nova Fjord was there in 100% of your months.
+en roast first-track headline: Resolution no. 1: Harbor Nights
+en roast first-track sub: Nova Fjord got the first play of the year and 28 more after it.
+en roast minutes sub: 12,028 min on YouTube Music. That is 201 hours of sound in total.
+en roast microgenres sub: Only 2% one-play artists. You know what you like and you are not taking questions.
+en roast cities headline: Passport stamped in Warsaw, weekend trips to Berlin
+en roast eras headline: Three phases of one obsession
+en roast long-forms headline: You sat through the whole set. Again.
+en roast long-forms sub: 22 times this year you pressed play on something over 20 minutes long.
+en roast top-artist sub: 40 plays across 217 days (24 min). On top, but the rest of the queue put up a fight.
+en roast top-artists headline: Five names locked in your queue
+en roast top-guest headline: Never hosts, always shows up: Gibbs Marlowe
+en roast top-guest sub: Never the main artist in your 2026, and still all over it.
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast year-long-track headline: Refused to leave: Juniper Lights
+en roast year-long-track sub: Not your most played track, but it came back in 12 of your 12 months.
+en roast searched headline: Typed in on purpose: Nova Fjord
+en roast searched sub: Nothing here was served to you: each search ended in a play within ten minutes.
+en roast obsessions headline: Jul 25: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast loop-of-year headline: One song, zero self-control
+en roast loop-of-year sub: Played 3+ times in a row, again and again.
+en roast comebacks headline: Pale Parade: the ex you keep texting
+en roast comebacks sub: A comeback counts after a week or more without a single play.
+en roast personality sub: You skipped 115 tracks under 5 seconds just to run back to Nova Fjord.
+en roast personality redFlag: Your top 10 took 73.4% of your year. New artists need an appointment.
+en roast personality greenFlag: 94.1% of tracks clear 30 seconds, and &quot;Another Song Entirely&quot; actually kept your attention.
+en roast rise headline: Juniper Static moved in and never left
+en roast rise sub: Not a new crush: you already knew Juniper Static in 2025.
+en roast drop headline: The Midnight Cartographers of Lake Avalon got left on read
+en roast drop sub: 2 plays in 2026, down from 187.
+en roast discoveries headline: New obsessions vs the daily regulars
+en roast most-loyal headline: Nova Fjord has a key to your place
+en roast most-loyal sub: Nova Fjord was there in 100% of your months."
+`;
+
+exports[`the cards' own text in every slot, for every gallery profile > j-history 1`] = `
+"pl classic first-track headline: 2026 zaczął się od utworu „Harbor Nights”
+pl classic first-track sub: Nova Fjord: pierwszy utwór roku, a potem jeszcze 28 razy.
+pl classic minutes sub: 12 028 min w YouTube Music. Łącznie 8 dób bez wyjmowania słuchawek.
+pl classic microgenres sub: Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość.
+pl classic cities headline: Warszawa w roli głównej, Berlin gościnnie
+pl classic eras headline: Trzy sezony, jedna obsesja
+pl classic long-forms headline: Jeden utwór to było za mało
+pl classic long-forms sub: W tym roku odbyło się 22 długie słuchania — każde trwało ponad 20 minut.
+pl classic top-artist sub: 540 odsłuchów w 217 dni roku (34,5 godz.). Abonament bez okresu próbnego.
+pl classic top-artists headline: Oni rządzili w 2026
+pl classic top-guest headline: Gość roku: Gibbs Marlowe
+pl classic top-guest sub: Nie na pierwszym planie w 2026, a i tak pojawia się wszędzie.
+pl classic top-tracks headline: Piątka numerów, które robiły cały rok
+pl classic year-long-track headline: Numer jeden też nie odpuszczał: Juniper Lights
+pl classic year-long-track sub: To Twój najczęściej grany utwór. Łącznie 178 odtworzeń w roku.
+pl classic searched headline: Najczęściej w wyszukiwarce: Nova Fjord
+pl classic searched sub: Tu nic nie wpadło samo: każde wyszukanie skończyło się odtworzeniem w ciągu 10 minut.
+pl classic obsessions headline: 15 marca: sesja bez przerwy
+pl classic obsessions marathonSub: bez ani jednej przerwy
+pl classic loop-of-year headline: Tego nie dało się wyłączyć
+pl classic loop-of-year sub: Co najmniej 3 odtworzenia z rzędu. I tak w kółko.
+pl classic comebacks headline: Pale Parade wciąż do Ciebie wraca
+pl classic comebacks sub: Powrót liczy się po co najmniej tygodniu bez ani jednego odtworzenia.
+pl classic personality sub: Po co szukać tysiąca wykonawców, skoro dziesięciu robi całą robotę?
+pl classic personality redFlag: Top 10 zgarnęło 73,4% odsłuchów. Nowe brzmienia proszą o numerek.
+pl classic personality greenFlag: 94,1% utworów gra u Ciebie ponad 30 s bez „dalej”. Przy Kizo słuchasz do końca w 95% przypadków.
+pl classic rise headline: Juniper Static: z supportu na główną scenę
+pl classic rise sub: To nie nowe zauroczenie — Juniper Static ma u Ciebie staż jeszcze z 2025.
+pl classic drop headline: The Midnight Cartographers of Lake Avalon: coraz rzadziej na Twoich słuchawkach
+pl classic drop sub: 2 odtworzenia w 2026 — rok wcześniej było ich 187.
+pl classic discoveries headline: Nowe odkrycia, stali ulubieńcy
+pl classic most-loyal headline: Nova Fjord: miesiąc w miesiąc
+pl classic most-loyal sub: Nova Fjord pojawia się w 100% miesięcy.
+pl roast first-track headline: Postanowienie nr 1: Harbor Nights
+pl roast first-track sub: Nova Fjord: pierwszy utwór roku, a potem jeszcze 28 razy.
+pl roast minutes sub: 12 028 min w YouTube Music. Łącznie 8 dób bez wyjmowania słuchawek.
+pl roast microgenres sub: Tylko 2% wykonawców na jeden raz. Algorytm może odwołać terapię.
+pl roast cities headline: Warszawa w roli głównej, Berlin gościnnie
+pl roast eras headline: Trzy fazy jednej obsesji
+pl roast long-forms headline: Set do końca. I jeszcze raz.
+pl roast long-forms sub: W tym roku odbyło się 22 długie słuchania — każde trwało ponad 20 minut.
+pl roast top-artist sub: 540 odsłuchów w 217 dni (34,5 godz.). Reszta kolejki dostała miejsca stojące.
+pl roast top-artists headline: Piątka z zakazem opuszczania kolejki
+pl roast top-guest headline: Gibbs Marlowe: zawsze wpadnie, nigdy nie gospodarzy
+pl roast top-guest sub: Nie na pierwszym planie w 2026, a i tak pojawia się wszędzie.
+pl roast top-tracks headline: Rok miał te pięć refrenów
+pl roast year-long-track headline: Twój numer jeden, a i tak nie wychodzi: Juniper Lights
+pl roast year-long-track sub: To Twój najczęściej grany utwór. Łącznie 178 odtworzeń w roku.
+pl roast searched headline: Wpisane z własnej woli: Nova Fjord
+pl roast searched sub: Tu nic nie wpadło samo: każde wyszukanie skończyło się odtworzeniem w ciągu 10 minut.
+pl roast obsessions headline: 15 marca: sesja bez przerwy
+pl roast obsessions marathonSub: bez ani jednej przerwy
+pl roast loop-of-year headline: Jeden utwór, zero hamulców
+pl roast loop-of-year sub: Co najmniej 3 odtworzenia z rzędu. I tak w kółko.
+pl roast comebacks headline: Pale Parade: niby koniec, a wciąż wraca na playlistę
+pl roast comebacks sub: Powrót liczy się po co najmniej tygodniu bez ani jednego odtworzenia.
+pl roast personality sub: 115 utworów pominiętych przed 5. sekundą, a potem powrót do „Nova Fjord”. Kolejka lubi dramy.
+pl roast personality redFlag: Pierwsze 10 miejsc zgarnęło 73,4% odsłuchów. Nowi muszą wziąć numerek.
+pl roast personality greenFlag: 94,1% utworów gra u Ciebie ponad 30 s. „Juniper Lights” ma stałą rezerwację.
+pl roast rise headline: Juniper Static: miało być na chwilę, a zostaje na dobre
+pl roast rise sub: To nie nowe zauroczenie — Juniper Static ma u Ciebie staż jeszcze z 2025.
+pl roast drop headline: The Midnight Cartographers of Lake Avalon: cisza po Twojej stronie
+pl roast drop sub: 2 odtworzenia w 2026 — rok wcześniej było ich 187.
+pl roast discoveries headline: Świeże zauroczenia kontra stare nawyki
+pl roast most-loyal headline: Nova Fjord: znowu tutaj? Widzimy to.
+pl roast most-loyal sub: Nova Fjord pojawia się w 100% miesięcy.
+en classic first-track headline: 2026 started with Harbor Nights
+en classic first-track sub: Nova Fjord got the first play of the year and 28 more after it.
+en classic minutes sub: 12,028 min on YouTube Music. That is 8.4 nonstop days.
+en classic microgenres sub: The algorithm still has no clue what your actual genre is.
+en classic cities headline: Mostly Warsaw, with detours to Berlin
+en classic eras headline: Three eras, zero chill
+en classic long-forms headline: When one song wasn&#x27;t enough
+en classic long-forms sub: 22 times this year you pressed play on something over 20 minutes long.
+en classic top-artist sub: 540 plays across 217 active days (34.5 hours logged - basically a committed relationship).
+en classic top-artists headline: Your 2026 Heavyweights
+en classic top-guest headline: Guest of the year: Gibbs Marlowe
+en classic top-guest sub: Never the main artist in your 2026, and still all over it.
+en classic top-tracks headline: Five tracks that showed zero mercy
+en classic year-long-track headline: Your #1 also stayed all year: Juniper Lights
+en classic year-long-track sub: You know it as your most played track: here is how its 178 plays spread over the year.
+en classic searched headline: You went looking for Nova Fjord
+en classic searched sub: Nothing here was served to you: each search ended in a play within ten minutes.
+en classic obsessions headline: Mar 15: your longest stretch
+en classic obsessions marathonSub: without a single break
+en classic loop-of-year headline: The one you couldn&#x27;t skip
+en classic loop-of-year sub: Played 3+ times in a row, again and again.
+en classic comebacks headline: You kept coming back to Pale Parade
+en classic comebacks sub: A comeback counts after a week or more without a single play.
+en classic personality sub: Why audition a thousand artists when ten handle the whole year?
+en classic personality redFlag: Your top 10 took 73.4% of your plays. New artists need an appointment.
+en classic personality greenFlag: 94.1% of tracks clear 30 seconds. Kizo gets played through 95% of the time.
+en classic rise headline: Juniper Static went from side act to headliner
+en classic rise sub: Not a new crush: you already knew Juniper Static in 2025.
+en classic drop headline: You drifted away from The Midnight Cartographers of Lake Avalon
+en classic drop sub: 2 plays in 2026, down from 187.
+en classic discoveries headline: New flames vs 4-year OGs
+en classic most-loyal headline: Nova Fjord: still here, month after month
+en classic most-loyal sub: Nova Fjord was there in 100% of your months.
+en roast first-track headline: Resolution no. 1: Harbor Nights
+en roast first-track sub: Nova Fjord got the first play of the year and 28 more after it.
+en roast minutes sub: 12,028 min on YouTube Music. That is 8.4 nonstop days.
+en roast microgenres sub: Only 2% one-play artists. You know what you like and you are not taking questions.
+en roast cities headline: Passport stamped in Warsaw, weekend trips to Berlin
+en roast eras headline: Three phases of one obsession
+en roast long-forms headline: You sat through the whole set. Again.
+en roast long-forms sub: 22 times this year you pressed play on something over 20 minutes long.
+en roast top-artist sub: 540 plays across 217 days (34.5h). Everybody else in your queue was just filler.
+en roast top-artists headline: Five names locked in your queue
+en roast top-guest headline: Never hosts, always shows up: Gibbs Marlowe
+en roast top-guest sub: Never the main artist in your 2026, and still all over it.
+en roast top-tracks headline: Five tracks you refused to let rest
+en roast year-long-track headline: Your #1, and it never went home: Juniper Lights
+en roast year-long-track sub: You know it as your most played track: here is how its 178 plays spread over the year.
+en roast searched headline: Typed in on purpose: Nova Fjord
+en roast searched sub: Nothing here was served to you: each search ended in a play within ten minutes.
+en roast obsessions headline: Mar 15: your longest stretch
+en roast obsessions marathonSub: without a single break
+en roast loop-of-year headline: One song, zero self-control
+en roast loop-of-year sub: Played 3+ times in a row, again and again.
+en roast comebacks headline: Pale Parade: the ex you keep texting
+en roast comebacks sub: A comeback counts after a week or more without a single play.
+en roast personality sub: You skipped 115 tracks under 5 seconds just to run back to Nova Fjord.
+en roast personality redFlag: Your top 10 took 73.4% of your year. New artists need an appointment.
+en roast personality greenFlag: 94.1% of tracks clear 30 seconds, and &quot;Juniper Lights&quot; actually kept your attention.
+en roast rise headline: Juniper Static moved in and never left
+en roast rise sub: Not a new crush: you already knew Juniper Static in 2025.
+en roast drop headline: The Midnight Cartographers of Lake Avalon got left on read
+en roast drop sub: 2 plays in 2026, down from 187.
+en roast discoveries headline: New obsessions vs old habits
+en roast most-loyal headline: Nova Fjord again. Yes, we noticed.
+en roast most-loyal sub: Nova Fjord was there in 100% of your months."
+`;
