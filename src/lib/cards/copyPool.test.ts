@@ -4,7 +4,7 @@ import { POOL_EN } from "../../i18n/pool.en";
 import { POOL_PL } from "../../i18n/pool.pl";
 import type { Lang, Tone, WrappedDataset } from "../../types/wrapped";
 import { galleryDataset } from "../__fixtures__/gallery";
-import { CARD_COPY, COMMON_FACTS, cardFacts, chooseCopy, validatePool, type Condition, type CopyVariant } from "./copyPool";
+import { CARD_COPY, COMMON_FACTS, cardFacts, chooseCopy, fillText, matches, validatePool, type Condition, type CopyVariant } from "./copyPool";
 import { MIDDLE_CARDS, STORY_ORDER } from "./pool";
 
 const base = galleryDataset("j-history");
@@ -22,9 +22,7 @@ const guestPlays = (n: number) => {
 };
 
 describe("empty pool", () => {
-  it("the shipped pools are empty and valid", () => {
-    expect(POOL_PL).toEqual([]);
-    expect(POOL_EN).toEqual([]);
+  it("the shipped pools are valid", () => {
     expect(validatePool(POOL_PL, "pl")).toEqual([]);
     expect(validatePool(POOL_EN, "en")).toEqual([]);
   });
@@ -32,7 +30,7 @@ describe("empty pool", () => {
   it("no slot gets a pool text, so every card keeps its own", () => {
     for (const lang of ["pl", "en"] as const) {
       for (const tone of ["classic", "roast"] as const) {
-        expect(chooseCopy(base, lang, tone, STORY_ORDER)).toEqual({});
+        expect(chooseCopy(base, lang, tone, STORY_ORDER, [])).toEqual({});
       }
     }
   });
@@ -57,7 +55,7 @@ describe("cards, slots and facts", () => {
   });
 
   it("facts have the declared kind (or no value)", () => {
-    const typeOf = { number: "number", year: "number", flag: "boolean", word: "string", text: "string" } as const;
+    const typeOf = { number: "number", decimal: "number", year: "number", flag: "boolean", word: "string", text: "string" } as const;
     for (const card of MIDDLE_CARDS) {
       const facts = cardFacts(card, base, "pl")!;
       for (const [name, kind] of Object.entries({ ...COMMON_FACTS, ...CARD_COPY[card].facts })) {
@@ -73,11 +71,77 @@ describe("cards, slots and facts", () => {
     expect(headline([v("A")], d)).toBeUndefined();
   });
 
-  it('"same as card NN" holds only when that card is in the result', () => {
+  it('"same as card NN" is the card\'s own rule on the data, whatever cards are shown', () => {
     const d = clone();
+    d.veteran_artists[0].name = "Somebody Else";
+    expect(cardFacts("most-loyal", d, "pl")!.sameAsCard11).toBe(false);
     d.veteran_artists[0].name = d.most_loyal!.artists[0].name;
-    expect(cardFacts("most-loyal", d, "pl", new Set(STORY_ORDER))!.sameAsCard11).toBe(true);
-    expect(cardFacts("most-loyal", d, "pl", new Set(STORY_ORDER.filter((id) => id !== "discoveries")))!.sameAsCard11).toBe(false);
+    expect(cardFacts("most-loyal", d, "pl")!.sameAsCard11).toBe(true);
+    // also with card 11 switched off: the card's own text says "again" then too
+    const pool = [v("Znowu", { card: "most-loyal", when: { sameAsCard11: true } })];
+    expect(pick(pool, d, "pl", "roast", STORY_ORDER.filter((id) => id !== "discoveries"))["most-loyal"]?.headline).toBe("Znowu");
+
+    d.top_tracks[0].title = "Another Song";
+    expect(cardFacts("year-long-track", d, "pl")!.sameAsCard08).toBe(false);
+    d.top_tracks[0].title = d.year_long_track!.title;
+    d.top_tracks[0].artist = d.year_long_track!.artist;
+    expect(cardFacts("year-long-track", d, "pl")!.sameAsCard08).toBe(true);
+
+    d.obsessions.detected_loops = [];
+    d.obsessions.longest_loop.title = "Another Song";
+    expect(cardFacts("loop-of-year", d, "pl")!.sameAsCard09).toBe(false);
+    d.obsessions.longest_loop.title = d.loop_of_year!.title;
+    d.obsessions.longest_loop.artist = d.loop_of_year!.artist;
+    expect(cardFacts("loop-of-year", d, "pl")!.sameAsCard09).toBe(true);
+  });
+
+  it("hours have no value under one hour, where the cards write minutes", () => {
+    const d = clone();
+    d.top_artists[0].hours = 0.2;
+    d.top_artists[0].minutes = 12;
+    d.overview.avg_hours_per_active_day = 0.25;
+    d.long_forms!.minutes = 45;
+    d.obsessions.longest_sessions![0].hours = 0.4;
+    expect(cardFacts("top-artist", d, "pl")).toMatchObject({ hours: null, minutes: 12 });
+    expect(cardFacts("minutes", d, "pl")).toMatchObject({ hoursPerDay: null, minutesPerDay: 15 });
+    expect(cardFacts("long-forms", d, "pl")).toMatchObject({ hours: null, minutes: 45 });
+    expect(cardFacts("obsessions", d, "pl")).toMatchObject({ hours: null, minutes: 24 });
+    // a variant with {hours} is then not eligible, one with {minutes} is
+    const pool = [v("{hours} godz.", { card: "obsessions", weight: 9 }), v("{minutes} min", { card: "obsessions" })];
+    expect(pick(pool, d).obsessions?.headline).toBe("24 min");
+    d.obsessions.longest_sessions![0].hours = 3.5;
+    expect(cardFacts("obsessions", d, "pl")).toMatchObject({ hours: 3.5, minutes: 210 });
+    expect(pick(pool, d).obsessions?.headline).toBe("3,5 godz.");
+  });
+
+  it("the first track's artist rank has no value when the card hides the rank", () => {
+    const d = clone();
+    d.first_track!.artist_rank = 4;
+    expect(cardFacts("first-track", d, "pl")!.artistRank).toBe(4);
+    d.first_track!.artist_rank = 0;
+    expect(cardFacts("first-track", d, "pl")!.artistRank).toBeNull();
+    d.first_track!.artist_rank = null;
+    expect(cardFacts("first-track", d, "pl")!.artistRank).toBeNull();
+  });
+
+  it("the top artist's share is written the way card 06 writes it", () => {
+    const d = clone();
+    const sub = (lang: Lang) => pick([v("{sharePct}%", { card: "top-artist", slot: "sub" })], d, lang)["top-artist"]?.sub;
+    d.overview.valid_plays = 1000;
+    d.top_artists[0].plays = 170;
+    expect(sub("pl")).toBe("17%");
+    expect(sub("en")).toBe("17.0%");
+    d.top_artists[0].plays = 169;
+    expect(sub("pl")).toBe("16,9%");
+    expect(sub("en")).toBe("16.9%");
+  });
+
+  it("a fact function that throws leaves that card with its own text and the others picked", () => {
+    const d = clone();
+    (d.top_guest!.guests[0] as { hosts: unknown }).hosts = undefined;
+    expect(cardFacts("top-guest", d, "pl")).toBeNull();
+    const got = pick([v("A"), v("B", { card: "comebacks" })], d);
+    expect(got).toEqual({ comebacks: { headline: "B" } });
   });
 });
 
@@ -122,6 +186,23 @@ describe("when", () => {
     const d = guestPlays(40);
     expect(holds({ plays: { min: 10 }, year: d.meta.year }, d)).toBe(true);
     expect(holds({ plays: { min: 10 }, year: d.meta.year + 1 }, d)).toBe(false);
+  });
+
+  it("a null or malformed condition does not hold and does not throw", () => {
+    const bad = [null, undefined, {}, { in: null }, { in: "techno" }, { min: "3" }, { from: 3 }, [], () => true] as unknown as Condition[];
+    for (const cond of bad) {
+      expect(matches({ plays: cond }, { plays: 40 }), String(JSON.stringify(cond))).toBe(false);
+      expect(holds({ plays: cond })).toBe(false);
+    }
+    expect(matches(null as unknown as Record<string, Condition>, { plays: 40 })).toBe(false);
+    // a variant with no `when` at all is read as always matching, and a broken variant does not break the rest
+    const pool = [null, { card: "top-guest" }, { ...v("no when"), when: undefined }] as unknown as CopyVariant[];
+    expect(headline(pool)).toBe("no when");
+  });
+
+  it("an empty-string fact has no value", () => {
+    expect(matches({ topGenre: "" }, { topGenre: "" })).toBe(false);
+    expect(fillText("{title}!", { title: "" }, "pl")).toBeNull();
   });
 
   it("a fact with no value never matches", () => {
@@ -208,6 +289,21 @@ describe("the choice", () => {
     expect(got.comebacks).toBeUndefined();
   });
 
+  it("the result does not depend on the order of the pool", () => {
+    const cards = ["top-guest", "comebacks", "rise", "drop", "searched", "most-loyal"];
+    const pool = cards.flatMap((card) => [
+      ...Array.from({ length: 6 }, (_, i) => v(`Shared ${i}`, { card })),
+      ...Array.from({ length: 3 }, (_, i) => v(`Sub ${i}`, { card, slot: "sub", weight: i % 2 })),
+      v(`Heavy of ${card}`, { card, weight: 3, when: { yearPlays: { min: 1 } } }),
+    ]);
+    const first = pick(pool);
+    expect(Object.keys(first)).toHaveLength(cards.length);
+    expect(pick([...pool].reverse())).toEqual(first);
+    // a fixed shuffle
+    const shuffled = pool.map((x, i) => ({ x, k: (i * 7919) % 31 })).sort((a, b) => a.k - b.k).map((e) => e.x);
+    expect(pick(shuffled)).toEqual(first);
+  });
+
   it("only the shown cards take part, in the order given", () => {
     const pool = [v("A", { card: "top-guest" }), v("A", { card: "comebacks" })];
     expect(pick(pool, base, "pl", "roast", ["intro", "comebacks", "summary"])).toEqual({ comebacks: { headline: "A" } });
@@ -240,6 +336,28 @@ describe("placeholders", () => {
     const sub = (lang: Lang) => pick([v("{hours}", { card: "top-artist", slot: "sub" })], d, lang)["top-artist"]?.sub;
     expect(sub("pl")).toBe("34,6");
     expect(sub("en")).toBe("34.6");
+  });
+
+  it("a value is put in as it is: braces, bars and $& in a name are not read again", () => {
+    const d = clone();
+    for (const name of ["{year}", "A|B|C", "{plays|x|y|z}", "$& and $1 and $$", "}{", "a {guest} b"]) {
+      d.top_guest!.guests[0].name = name;
+      expect(headline([v("Gość: {guest}, {plays}")], d)).toBe(`Gość: ${name}, ${d.top_guest!.guests[0].plays}`);
+    }
+  });
+
+  it("zero is a value: it is written, and takes the form for many", () => {
+    const d = guestPlays(40);
+    d.top_guest!.guests[0].own_plays = 0;
+    expect(headline([v("{ownPlays} {ownPlays|raz|razy|razów}")], d, "pl")).toBe("0 razów");
+    expect(headline([v("{ownPlays} {ownPlays|play|plays}")], d, "en")).toBe("0 plays");
+    expect(headline([v("A", { when: { ownPlays: 0 } })], d)).toBe("A");
+    expect(headline([v("A", { when: { ownPlays: { max: 0 } } })], d)).toBe("A");
+  });
+
+  it("plural forms need a whole number", () => {
+    expect(fillText("{hours|godzina|godziny|godzin}", { hours: 3.5 }, "pl")).toBeNull();
+    expect(fillText("{hours|godzina|godziny|godzin}", { hours: 3 }, "pl")).toBe("godziny");
   });
 
   it("a variant whose placeholder has no value is not eligible", () => {
@@ -344,6 +462,12 @@ describe("validatePool", () => {
     expect(errors(v("{plays|raz||razy}"), "pl")).toHaveLength(1);
     expect(errors(v("{guest|a|b|c}"), "pl")).toHaveLength(1);
     expect(errors(v("{year|rok|lata|lat}"), "pl")).toHaveLength(1);
+    // hours can have a fraction, so no plural forms; the whole-number minutes can
+    expect(errors(v("{hours|godzina|godziny|godzin}", { card: "obsessions" }), "pl")).toEqual(['#0 (obsessions/headline): plural forms need a whole number, "{hours}" can have a fraction']);
+    expect(errors(v("{hours|hour|hours}", { card: "top-artist", slot: "sub" }), "en")).toHaveLength(1);
+    expect(errors(v("{nightSharePct|a|b|c}"), "pl")).toHaveLength(1);
+    expect(errors(v("{minutes} {minutes|minuta|minuty|minut}", { card: "obsessions" }), "pl")).toEqual([]);
+    expect(errors(v("{hours} godz.", { card: "obsessions", when: { hours: { min: 2.5 } } }), "pl")).toEqual([]);
   });
 
   it("rejects an unknown tone, a weight that is not a number, an empty text, stray braces, a text too long", () => {
@@ -365,9 +489,9 @@ describe("validatePool", () => {
 
 describe("the slot catalogue (docs/pula-tekstow-sloty.md)", () => {
   const doc = readFileSync("docs/pula-tekstow-sloty.md", "utf8");
-  const KIND = { number: "liczba", year: "rok", flag: "flaga", word: "słowo", text: "tekst" } as const;
+  const KIND = { number: "liczba", decimal: "ułamek", year: "rok", flag: "flaga", word: "słowo", text: "tekst" } as const;
   /** The fact rows of a part of the document: name → kind. */
-  const factRows = (part: string) => Object.fromEntries([...part.matchAll(/^\| `(\w+)` \| (liczba|rok|flaga|słowo|tekst) \|/gm)].map((m) => [m[1], m[2]]));
+  const factRows = (part: string) => Object.fromEntries([...part.matchAll(/^\| `(\w+)` \| (liczba|ułamek|rok|flaga|słowo|tekst) \|/gm)].map((m) => [m[1], m[2]]));
   const declared = (facts: Record<string, keyof typeof KIND>) => Object.fromEntries(Object.entries(facts).map(([name, kind]) => [name, KIND[kind]]));
 
   it("lists the common facts with their kinds", () => {

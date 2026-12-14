@@ -27,10 +27,10 @@ Pliki: `src/i18n/pool.pl.ts` i `src/i18n/pool.en.ts`. Każdy eksportuje tablicę
 | Zapis | Znaczenie | Dla faktów |
 |---|---|---|
 | `true` / `false` | fakt tak/nie ma dokładnie tę wartość | flaga |
-| `12` | liczba równa | liczba, rok |
-| `{ min: 5 }`, `{ max: 9 }`, `{ min: 5, max: 9 }` | liczba w przedziale, końce wliczone | liczba, rok |
+| `12` | liczba równa | liczba, ułamek, rok |
+| `{ min: 5 }`, `{ max: 9 }`, `{ min: 5, max: 9 }` | liczba w przedziale, końce wliczone | liczba, ułamek, rok |
 | `"techno"` | słowo równe | słowo |
-| `{ in: ["techno", "house"] }`, `{ in: [1, 2, 3] }` | jedna z listy | słowo, liczba, rok |
+| `{ in: ["techno", "house"] }`, `{ in: [1, 2, 3] }` | jedna z listy | słowo, liczba, ułamek, rok |
 
 Fakt, który u danego słuchacza nie ma wartości (w tabelach: „może nie mieć wartości”), nie spełnia żadnego warunku. Nazw i dat (rodzaj „tekst”) nie można użyć w `when`.
 
@@ -38,11 +38,13 @@ Fakt, który u danego słuchacza nie ma wartości (w tabelach: „może nie mie�
 
 | Zapis | Znaczenie |
 |---|---|
-| `{nazwa}` | wartość faktu: liczba, rok albo tekst. Liczby są zapisane tak jak na kartach: `12 345` po polsku, `12,345` po angielsku, ułamki z jednym miejscem (`34,6` / `34.6`). Rok bez odstępów: `2026`. |
+| `{nazwa}` | wartość faktu: liczba, ułamek, rok albo tekst. Liczby są zapisane tak jak na kartach: `12 345` po polsku, `12,345` po angielsku, ułamki z jednym miejscem (`34,6` / `34.6`). Rok bez odstępów: `2026`. |
 | `{nazwa\|a\|b\|c}` | tylko PL: forma słowa dla liczby `nazwa` przez `plPlural` (1 \| 2–4 \| 5 i więcej), np. `{plays} {plays\|odsłuch\|odsłuchy\|odsłuchów}` |
 | `{nazwa\|a\|b}` | tylko EN: liczba pojedyncza \| mnoga przez `enPlural`, np. `{plays} {plays\|play\|plays}` |
 
-Forma słowa nie wypisuje liczby: liczbę wstawia osobne `{nazwa}`. Flag i słów nie można wstawiać do tekstu. Wariant, którego wstawka nie ma wartości u danego słuchacza, nie bierze udziału w wyborze.
+Forma słowa nie wypisuje liczby: liczbę wstawia osobne `{nazwa}`. Formy słowa działają tylko z liczbą całkowitą: faktu rodzaju „ułamek” (godziny, część udziałów) nie da się odmienić, więc `{hours|godzina|godziny|godzin}` jest błędem puli. Po `{hours}` pisz skrót („godz.”, „h”).
+
+Godziny nie mają wartości poniżej jednej godziny, bo karty piszą wtedy minuty („12 min”). Wariant z `{hours}` wtedy odpada; na ten przypadek pisz osobny wariant z `{minutes}` (albo `{minutesPerDay}`). Flag i słów nie można wstawiać do tekstu. Wariant, którego wstawka nie ma wartości u danego słuchacza, nie bierze udziału w wyborze.
 
 ### Wybór
 
@@ -56,7 +58,7 @@ Jedno przejście po kartach wyniku w kolejności opowieści:
 
 ### Sprawdzenie puli
 
-`validatePool(pool, lang)` zwraca listę błędów; test wymaga pustej listy dla obu plików. Błędem jest: nieznana karta, slot, ton, fakt albo wstawka; warunek niepasujący do rodzaju faktu; zła liczba form słowa (PL: 3, EN: 2); pusty tekst; niedomknięta klamra; tekst dłuższy niż limit slotu.
+`validatePool(pool, lang)` zwraca listę błędów; test wymaga pustej listy dla obu plików. Błędem jest: nieznana karta, slot, ton, fakt albo wstawka; warunek niepasujący do rodzaju faktu; zła liczba form słowa (PL: 3, EN: 2); formy słowa na fakcie rodzaju „ułamek”; pusty tekst; niedomknięta klamra; tekst dłuższy niż limit slotu.
 
 ### Limity długości
 
@@ -79,7 +81,7 @@ Dostępne na każdej karcie.
 | `yearPlays` | liczba | odsłuchy w roku (`overview.valid_plays`) |
 | `topArtist` | tekst | wykonawca nr 1 roku; może nie mieć wartości |
 | `topGenre` | słowo | główny gatunek wykonawcy nr 1, po angielsku, małymi literami (`primary_genre_en`); może nie mieć wartości |
-| `nightSharePct` | liczba | udział odsłuchów nocnych 23:00–05:00 w procentach |
+| `nightSharePct` | ułamek | udział odsłuchów nocnych 23:00–05:00 w procentach |
 | `firstYear` | flaga | historia obejmuje tylko jeden rok |
 
 Wskaźnika zamiaru (spec rozdział 7) nie ma w zbiorze danych karty, więc nie ma takiego faktu.
@@ -89,6 +91,7 @@ Wskaźnika zamiaru (spec rozdział 7) nie ma w zbiorze danych karty, więc nie m
 | Rodzaj | W `when` | W `text` |
 |---|---|---|
 | liczba | tak (równość, przedział, lista) | tak, także formy słowa |
+| ułamek | tak (jak liczba) | tak, bez form słowa; najwyżej jedno miejsce po przecinku |
 | rok | tak (jak liczba) | tak, bez form słowa |
 | flaga | tak (`true` / `false`) | nie |
 | słowo | tak (równość, lista) | nie |
@@ -106,12 +109,12 @@ Sloty: `headline` (nagłówek, limit 64), `sub` (dopisek, limit 120).
 |---|---|---|
 | `title` | tekst | tytuł pierwszego utworu roku |
 | `artist` | tekst | jego wykonawca |
-| `date` | tekst | dzień odtworzenia („1 stycznia”, „Jan 1”) |
+| `date` | tekst | dzień odtworzenia; po polsku dzień i miesiąc w dopełniaczu, małą literą („1 stycznia”), po angielsku „Jan 1” |
 | `hour` | liczba | godzina odtworzenia, 0–23 |
 | `laterPlays` | liczba | odtworzenia tego utworu później w roku |
 | `replayed` | flaga | utwór zagrał później jeszcze raz (`laterPlays` > 0) |
 | `months` | liczba | miesiące roku z odtworzeniem utworu |
-| `artistRank` | liczba | miejsce wykonawcy w rankingu roku; może nie mieć wartości |
+| `artistRank` | liczba | miejsce wykonawcy w rankingu roku, od 1; nie ma wartości, gdy karta nie pokazuje kafelka z miejscem (wykonawca poza rankingiem) |
 | `firstDayPlays` | liczba | odtworzenia w tym pierwszym dniu |
 
 Tekst zapasowy:
@@ -134,11 +137,12 @@ Slot: `sub` (zdanie pod wielką liczbą minut i napisem „MINUT W SŁUCHAWKACH�
 | `minutes` | liczba | minuty słuchania w roku |
 | `hours` | liczba | to samo w godzinach, zaokrąglone |
 | `nonstopDays` | liczba | to samo w dobach, zaokrąglone |
-| `hoursPerDay` | liczba | średnio godzin w dniu ze słuchaniem (jedno miejsce po przecinku) |
+| `hoursPerDay` | ułamek | średnio godzin w dniu ze słuchaniem; nie ma wartości poniżej jednej godziny (karta pisze wtedy minuty) |
+| `minutesPerDay` | liczba | to samo w minutach, zawsze ma wartość |
 | `activeDays` | liczba | dni ze słuchaniem |
 | `ytmMinutes` | liczba | minuty w YouTube Music |
 | `ytMinutes` | liczba | minuty setów i klipów w zwykłym YouTube (0, gdy brak) |
-| `peakMonth` | tekst | nazwa miesiąca z największą liczbą odsłuchów, w mianowniku („marzec”, „March”); może nie mieć wartości |
+| `peakMonth` | tekst | nazwa miesiąca z największą liczbą odsłuchów, w mianowniku: po polsku małą literą („marzec”), po angielsku wielką („March”). Polskiej nazwy nie da się odmienić, więc pasuje tylko tam, gdzie mianownik jest poprawny („Rekord: marzec”, nie „w marzec”); może nie mieć wartości |
 | `peakMonthNo` | liczba | numer tego miesiąca, 1–12; może nie mieć wartości |
 
 Tekst zapasowy (oba tony ten sam), złożony z dwóch części:
@@ -183,7 +187,7 @@ Slot: `headline` (nagłówek 68 px, limit 56).
 | `city` | tekst | pierwsze miasto w języku karty; może nie mieć wartości |
 | `city2` | tekst | drugie miasto; może nie mieć wartości |
 | `cityId` | słowo | identyfikator pierwszego miasta; może nie mieć wartości |
-| `mappedPct` | liczba | procent odsłuchów przypisanych do miasta |
+| `mappedPct` | ułamek | procent odsłuchów przypisanych do miasta |
 | `quietNights` | flaga | w nocy prawie cisza (udział poniżej 5% albo mniej niż 10 odsłuchów) |
 | `nightPlays` | liczba | odsłuchy 23:00–05:00 |
 | `peakHour` | liczba | godzina szczytu, 0–23 |
@@ -230,8 +234,8 @@ Sloty: `headline` (limit 64), `sub` (limit 120).
 |---|---|---|
 | `count` | liczba | długie słuchania w roku (ponad 20 minut) |
 | `distinct` | liczba | różne sety i koncerty |
-| `minutes` | liczba | minuty słuchania długich form |
-| `hours` | liczba | to samo w godzinach (jedno miejsce po przecinku) |
+| `minutes` | liczba | minuty słuchania długich form, zawsze ma wartość |
+| `hours` | ułamek | to samo w godzinach; nie ma wartości poniżej 60 minut (karta pisze wtedy minuty) |
 | `avgMinutes` | liczba | średnio minut na jedno słuchanie |
 | `title` | tekst | tytuł najdłużej słuchanego seta |
 | `channel` | tekst | kanał z największą liczbą długich form; może nie mieć wartości |
@@ -253,8 +257,9 @@ Slot: `sub` (zdanie pod nazwą wykonawcy na zdjęciu, 23 px, biały tekst, szero
 | `artist` | tekst | wykonawca nr 1 |
 | `plays` | liczba | jego odsłuchy w roku |
 | `activeDays` | liczba | dni z jego odsłuchem |
-| `hours` | liczba | godziny z nim (jedno miejsce po przecinku) |
-| `sharePct` | liczba | jego udział we wszystkich odsłuchach roku, w procentach (jedno miejsce po przecinku) |
+| `hours` | ułamek | godziny z nim; nie ma wartości poniżej jednej godziny (karta pisze wtedy minuty) |
+| `minutes` | liczba | minuty z nim (ta sama liczba co na kafelku „minut”), zawsze ma wartość |
+| `sharePct` | ułamek | jego udział we wszystkich odsłuchach roku, w procentach. `{sharePct}` jest zapisane tak jak na plakietce karty: po polsku „16,9” albo „17”, po angielsku zawsze z jednym miejscem („16.9”, „17.0”) |
 | `returning` | flaga | słuchany już przed tym rokiem |
 | `genre` | tekst | jego główny gatunek w języku karty; może nie mieć wartości |
 | `track` | tekst | jego najczęściej grany utwór; może nie mieć wartości |
@@ -267,7 +272,7 @@ Tekst zapasowy:
 | roast | `sharePct` poniżej 8 | `{plays} odsłuch/odsłuchy/odsłuchów w {activeDays} dzień/dni/dni ({hours} godz.). Nawet lider nie gra solo.` | `{plays} plays across {activeDays} days ({hours}h). On top, but the rest of the queue put up a fight.` |
 | roast | `sharePct` od 8 | `{plays} odsłuch/odsłuchy/odsłuchów w {activeDays} dzień/dni/dni ({hours} godz.). Reszta kolejki dostała miejsca stojące.` | `{plays} play/plays across {activeDays} day/days ({hours}h). Everybody else in your queue was just filler.` |
 
-Czas poniżej godziny karta zapisuje w minutach („12 min”); wstawka `{hours}` tego nie robi.
+Czas poniżej godziny karta zapisuje w minutach („12 min”); `{hours}` nie ma wtedy wartości.
 
 ### top-artists
 
@@ -279,7 +284,7 @@ Slot: `headline` (nagłówek 68 px, limit 48).
 | `artist` | tekst | pierwszy na liście |
 | `artist2` | tekst | drugi na liście; może nie mieć wartości |
 | `artists` | liczba | wszyscy różni wykonawcy w roku |
-| `top10SharePct` | liczba | udział pierwszej dziesiątki w odsłuchach, w procentach |
+| `top10SharePct` | ułamek | udział pierwszej dziesiątki w odsłuchach, w procentach |
 
 Tekst zapasowy:
 
@@ -302,7 +307,7 @@ Sloty: `headline` (limit 64), `sub` (limit 120).
 | `host` | tekst | wykonawca, u którego gościł najczęściej; może nie mieć wartości |
 | `ownPlays` | liczba | jego odtworzenia jako głównego wykonawcy |
 | `guestOnly` | flaga | nie ma własnych odtworzeń (`ownPlays` = 0) |
-| `guestSharePct` | liczba | procent odtworzeń roku z jakimkolwiek gościem |
+| `guestSharePct` | ułamek | procent odtworzeń roku z jakimkolwiek gościem |
 
 Tekst zapasowy:
 
@@ -347,20 +352,20 @@ Sloty: `headline` (limit 64), `sub` (limit 120).
 | `missed` | liczba | miesiące bez niego (`monthsInYear` − `months`) |
 | `plays` | liczba | jego odtworzenia w roku |
 | `streak` | liczba | najwięcej miesięcy z rzędu |
-| `sameAsCard08` | flaga | to także utwór nr 1 z karty `top-tracks`; prawda tylko wtedy, gdy karta `top-tracks` jest w wyniku |
+| `sameAsCard08` | flaga | to także utwór nr 1 z karty `top-tracks`. Liczone z samych danych, tym samym warunkiem co tekst zapasowy karty, także gdy karty `top-tracks` nie ma w wyniku |
 | `tied` | flaga | inny utwór ma tyle samo miesięcy (nie wolno pisać, że ten jest jedyny) |
 
-Tekst zapasowy (karta sprawdza zgodność z kartą 08 na samych danych, także gdy karty 08 nie ma w wyniku):
+Tekst zapasowy:
 
 | Slot | Ton | Warunek | PL | EN |
 |---|---|---|---|---|
-| `headline` | classic | ten sam co nr 1 karty 08 | `Numer jeden też nie odpuszczał: {title}` | `Your #1 also stayed all year: {title}` |
-| `headline` | classic | inny | `Nie odpuszczał przez cały rok: {title}` | `It stayed all year: {title}` |
-| `headline` | roast | ten sam co nr 1 karty 08 | `Twój numer jeden, a i tak nie wychodzi: {title}` | `Your #1, and it never went home: {title}` |
-| `headline` | roast | inny | `Nie chciał wyjść: {title}` | `Refused to leave: {title}` |
-| `sub` | oba | ten sam co nr 1 karty 08 | `To Twój najczęściej grany utwór. Łącznie {plays} odtworzenie/odtworzenia/odtworzeń w roku.` | `You know it as your most played track: here is how its {plays} plays spread over the year.` |
-| `sub` | oba | inny, `tied` | `To nie Twój najczęściej grany utwór, ale wracał przez {months} z {monthsInYear} miesiąca/miesięcy/miesięcy.` | `Not your most played track, but it came back in {months} of your {monthsInYear} months.` |
-| `sub` | oba | inny, nie `tied` | `Nie numer jeden, ale żaden inny utwór nie wracał w tylu miesiącach.` | `Not your most played track, but no other came back in as many months.` |
+| `headline` | classic | `sameAsCard08` | `Numer jeden też nie odpuszczał: {title}` | `Your #1 also stayed all year: {title}` |
+| `headline` | classic | nie `sameAsCard08` | `Nie odpuszczał przez cały rok: {title}` | `It stayed all year: {title}` |
+| `headline` | roast | `sameAsCard08` | `Twój numer jeden, a i tak nie wychodzi: {title}` | `Your #1, and it never went home: {title}` |
+| `headline` | roast | nie `sameAsCard08` | `Nie chciał wyjść: {title}` | `Refused to leave: {title}` |
+| `sub` | oba | `sameAsCard08` | `To Twój najczęściej grany utwór. Łącznie {plays} odtworzenie/odtworzenia/odtworzeń w roku.` | `You know it as your most played track: here is how its {plays} plays spread over the year.` |
+| `sub` | oba | nie `sameAsCard08`, `tied` | `To nie Twój najczęściej grany utwór, ale wracał przez {months} z {monthsInYear} miesiąca/miesięcy/miesięcy.` | `Not your most played track, but it came back in {months} of your {monthsInYear} months.` |
+| `sub` | oba | nie `sameAsCard08`, nie `tied` | `Nie numer jeden, ale żaden inny utwór nie wracał w tylu miesiącach.` | `Not your most played track, but no other came back in as many months.` |
 
 ### searched
 
@@ -388,8 +393,9 @@ Sloty: `headline` (nagłówek 68 px, limit 48), `marathonSub` (trzeci slot: zdan
 
 | Fakt | Rodzaj | Znaczenie |
 |---|---|---|
-| `date` | tekst | dzień najdłuższej sesji, a bez sesji dzień rekordowy („14 marca”, „Mar 14”) |
-| `hours` | liczba | godziny tej sesji albo tego dnia (jedno miejsce po przecinku) |
+| `date` | tekst | dzień najdłuższej sesji, a bez sesji dzień rekordowy; po polsku w dopełniaczu, małą literą („14 marca”), po angielsku „Mar 14” |
+| `hours` | ułamek | godziny tej sesji albo tego dnia; nie ma wartości poniżej jednej godziny (karta pisze wtedy minuty) |
+| `minutes` | liczba | to samo w minutach, zawsze ma wartość |
 | `tracks` | liczba | utwory w tej sesji albo tego dnia |
 | `hasSession` | flaga | jest najdłuższa sesja (inaczej karta pokazuje rekordowy dzień) |
 | `shortSession` | flaga | krócej niż 2 godziny: żart o „braku ciszy” nie pasuje |
@@ -423,18 +429,18 @@ Sloty: `headline` (limit 64), `sub` (limit 120).
 | `loopDays` | liczba | dni z pętlą tego utworu |
 | `bestDayExtra` | liczba | powtórki w najlepszym dniu |
 | `longestRun` | liczba | najwięcej odtworzeń z rzędu; może nie mieć wartości |
-| `sameAsCard09` | flaga | to także jednodniowa pętla z karty `obsessions`; prawda tylko wtedy, gdy karta `obsessions` jest w wyniku |
+| `sameAsCard09` | flaga | to także jednodniowa pętla z karty `obsessions`. Liczone z samych danych, tym samym warunkiem co tekst zapasowy karty, także gdy karty `obsessions` nie ma w wyniku |
 
-Tekst zapasowy (karta sprawdza zgodność z kartą 09 na samych danych):
+Tekst zapasowy:
 
 | Slot | Ton | Warunek | PL | EN |
 |---|---|---|---|---|
-| `headline` | classic | ten sam co pętla karty 09 | `Jeden dzień to za mało` | `Not just one day on repeat` |
-| `headline` | classic | inny | `Tego nie dało się wyłączyć` | `The one you couldn't skip` |
-| `headline` | roast | ten sam co pętla karty 09 | `To nie był wybryk. To styl życia.` | `Not a one-off. A lifestyle.` |
-| `headline` | roast | inny | `Jeden utwór, zero hamulców` | `One song, zero self-control` |
-| `sub` | oba | ten sam co pętla karty 09 | `Jednego dnia padł rekord — i jeszcze było mało.` | `Your one-day loop record, and it kept coming back.` |
-| `sub` | oba | inny | `Co najmniej 3 odtworzenia z rzędu. I tak w kółko.` | `Played 3+ times in a row, again and again.` |
+| `headline` | classic | `sameAsCard09` | `Jeden dzień to za mało` | `Not just one day on repeat` |
+| `headline` | classic | nie `sameAsCard09` | `Tego nie dało się wyłączyć` | `The one you couldn't skip` |
+| `headline` | roast | `sameAsCard09` | `To nie był wybryk. To styl życia.` | `Not a one-off. A lifestyle.` |
+| `headline` | roast | nie `sameAsCard09` | `Jeden utwór, zero hamulców` | `One song, zero self-control` |
+| `sub` | oba | `sameAsCard09` | `Jednego dnia padł rekord — i jeszcze było mało.` | `Your one-day loop record, and it kept coming back.` |
+| `sub` | oba | nie `sameAsCard09` | `Co najmniej 3 odtworzenia z rzędu. I tak w kółko.` | `Played 3+ times in a row, again and again.` |
 
 ### comebacks
 
@@ -446,7 +452,7 @@ Sloty: `headline` (limit 64), `sub` (limit 120).
 | `returns` | liczba | jego powroty w roku (po co najmniej tygodniu przerwy) |
 | `gapDays` | liczba | najdłuższa przerwa w dniach |
 | `plays` | liczba | jego odtworzenia w roku |
-| `date` | tekst | dzień powrotu po najdłuższej przerwie („3 maja”, „May 3”) |
+| `date` | tekst | dzień powrotu po najdłuższej przerwie; po polsku w dopełniaczu, małą literą („3 maja”), po angielsku „May 3” |
 
 Tekst zapasowy:
 
@@ -468,8 +474,8 @@ Sloty: `sub` (zdanie pod nazwą archetypu, 24 px, limit 110), `redFlag` (trzeci 
 | `artists` | liczba | różni wykonawcy w roku |
 | `onePlayArtists` | liczba | wykonawcy odtworzeni tylko raz |
 | `brutalSkips` | liczba | pominięcia przed 5. sekundą |
-| `completionPct` | liczba | procent utworów słuchanych ponad 30 s |
-| `top10SharePct` | liczba | udział pierwszej dziesiątki wykonawców, w procentach |
+| `completionPct` | ułamek | procent utworów słuchanych ponad 30 s |
+| `top10SharePct` | ułamek | udział pierwszej dziesiątki wykonawców, w procentach |
 | `ghostingPct` | liczba | procent wykonawców odtworzonych tylko raz |
 
 Tekst zapasowy, ton classic: wszystkie trzy sloty biorą gotowe zdania ze zbioru danych (`listening_personality.pl.tagline` / `.en.tagline`, `flags.red_flag_pl` / `_en`, `flags.green_flag_pl` / `_en`), układane dla archetypu w `src/lib/takeout/copy.ts`.
@@ -569,14 +575,14 @@ Sloty: `headline` (limit 64), `sub` (limit 120).
 | `plays` | liczba | jego odsłuchy w całej historii |
 | `streak` | liczba | najwięcej takich miesięcy z rzędu; może nie mieć wartości |
 | `years` | liczba | lata, w których go słuchano |
-| `sameAsCard11` | flaga | to także pierwszy weteran z karty `discoveries` (U5); prawda tylko wtedy, gdy karta `discoveries` jest w wyniku |
+| `sameAsCard11` | flaga | to także pierwszy weteran z karty `discoveries` (U5). Liczone z samych danych, tym samym warunkiem co tekst zapasowy karty, także gdy karty `discoveries` nie ma w wyniku |
 
-Tekst zapasowy (karta sprawdza zgodność z kartą 11 na samych danych):
+Tekst zapasowy:
 
 | Slot | Ton | Warunek | PL | EN |
 |---|---|---|---|---|
-| `headline` | classic | ten sam co pierwszy weteran karty 11 | `{artist}: miesiąc w miesiąc` | `{artist}: still here, month after month` |
-| `headline` | classic | inny | `{artist} nigdzie się nie wybiera` | `{artist} never really left` |
-| `headline` | roast | ten sam co pierwszy weteran karty 11 | `{artist}: znowu tutaj? Widzimy to.` | `{artist} again. Yes, we noticed.` |
-| `headline` | roast | inny | `{artist} ma już klucze do Twojego mieszkania` | `{artist} has a key to your place` |
+| `headline` | classic | `sameAsCard11` | `{artist}: miesiąc w miesiąc` | `{artist}: still here, month after month` |
+| `headline` | classic | nie `sameAsCard11` | `{artist} nigdzie się nie wybiera` | `{artist} never really left` |
+| `headline` | roast | `sameAsCard11` | `{artist}: znowu tutaj? Widzimy to.` | `{artist} again. Yes, we noticed.` |
+| `headline` | roast | nie `sameAsCard11` | `{artist} ma już klucze do Twojego mieszkania` | `{artist} has a key to your place` |
 | `sub` | oba | zawsze | `{artist} pojawia się w {sharePct}% miesięcy.` | `{artist} was there in {sharePct}% of your months.` |

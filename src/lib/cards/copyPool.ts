@@ -26,13 +26,15 @@
  *
  * TEXT
  *
- *   {name}          the value of a number, year or text fact. Numbers are written
- *                   the way the cards write them ("1 234" in Polish, "1,234" in English).
+ *   {name}          the value of a number, decimal, year or text fact. Numbers are written
+ *                   the way the cards write them ("12 345" in Polish, "12,345" in English).
  *   {name|a|b|c}    Polish: the word form for the number `name`, through `plPlural`
  *                   (1 | 2–4 | 5 and more): "{n} {n|odsłuch|odsłuchy|odsłuchów}".
  *   {name|a|b}      English: singular | plural, through `enPlural`: "{n} {n|play|plays}".
  *
+ *   Plural forms need a whole number: a decimal fact ({hours}) cannot take them.
  *   A variant whose placeholder has no value for this listener is not eligible.
+ *   Hours have no value under one hour, where the cards write minutes: use {minutes} there.
  *
  * THE CHOICE (`chooseCopy`), one pass over the shown cards in story order:
  *   1. variants of the card, slot and tone whose `when` holds and whose text can be filled;
@@ -55,7 +57,6 @@ import { POOL_EN } from "../../i18n/pool.en";
 import { POOL_PL } from "../../i18n/pool.pl";
 import type { Lang, Tone, WrappedDataset } from "../../types/wrapped";
 import { fmtDateShort, fmtDec, fmtNum, formatMicrogenreLabel, plPlural } from "../i18n";
-import { MIDDLE_CARDS } from "./pool";
 
 export type Condition = boolean | number | string | { min?: number; max?: number } | { in: (number | string)[] };
 
@@ -78,13 +79,14 @@ export type Facts = Record<string, FactValue>;
 
 /**
  * What a fact is:
- *   number  `when` (exact, range, list), `{name}` and plural forms
+ *   number  a whole number; `when` (exact, range, list), `{name}` and plural forms
+ *   decimal a number that can have a fraction (hours, some shares); `when` and `{name}`, no plural forms
  *   year    a number written without digit grouping ("2026"); `when` and `{name}`
  *   flag    yes/no; `when` only
  *   word    a fixed, language-independent word; `when` only (exact, list)
  *   text    a name or a date in the card's language; `{name}` only
  */
-export type FactKind = "number" | "year" | "flag" | "word" | "text";
+export type FactKind = "number" | "decimal" | "year" | "flag" | "word" | "text";
 
 export interface CardCopyDef {
   /** Slot → the longest text that fits, in characters, after the placeholders are filled. */
@@ -99,7 +101,7 @@ export const COMMON_FACTS: Record<string, FactKind> = {
   yearPlays: "number",
   topArtist: "text",
   topGenre: "word",
-  nightSharePct: "number",
+  nightSharePct: "decimal",
   firstYear: "flag",
 };
 
@@ -111,7 +113,7 @@ export const CARD_COPY: Record<string, CardCopyDef> = {
   },
   minutes: {
     slots: { sub: 120 },
-    facts: { minutes: "number", hours: "number", nonstopDays: "number", hoursPerDay: "number", activeDays: "number", ytmMinutes: "number", ytMinutes: "number", peakMonth: "text", peakMonthNo: "number" },
+    facts: { minutes: "number", hours: "number", nonstopDays: "number", hoursPerDay: "decimal", minutesPerDay: "number", activeDays: "number", ytmMinutes: "number", ytMinutes: "number", peakMonth: "text", peakMonthNo: "number" },
   },
   microgenres: {
     slots: { sub: 110 },
@@ -119,7 +121,7 @@ export const CARD_COPY: Record<string, CardCopyDef> = {
   },
   cities: {
     slots: { headline: 56 },
-    facts: { cities: "number", city: "text", city2: "text", cityId: "word", mappedPct: "number", quietNights: "flag", nightPlays: "number", peakHour: "number" },
+    facts: { cities: "number", city: "text", city2: "text", cityId: "word", mappedPct: "decimal", quietNights: "flag", nightPlays: "number", peakHour: "number" },
   },
   eras: {
     slots: { headline: 40 },
@@ -127,19 +129,19 @@ export const CARD_COPY: Record<string, CardCopyDef> = {
   },
   "long-forms": {
     slots: { headline: 64, sub: 120 },
-    facts: { count: "number", distinct: "number", minutes: "number", hours: "number", avgMinutes: "number", title: "text", channel: "text" },
+    facts: { count: "number", distinct: "number", minutes: "number", hours: "decimal", avgMinutes: "number", title: "text", channel: "text" },
   },
   "top-artist": {
     slots: { sub: 130 },
-    facts: { artist: "text", plays: "number", activeDays: "number", hours: "number", sharePct: "number", returning: "flag", genre: "text", track: "text" },
+    facts: { artist: "text", plays: "number", activeDays: "number", hours: "decimal", minutes: "number", sharePct: "decimal", returning: "flag", genre: "text", track: "text" },
   },
   "top-artists": {
     slots: { headline: 48 },
-    facts: { count: "number", artist: "text", artist2: "text", artists: "number", top10SharePct: "number" },
+    facts: { count: "number", artist: "text", artist2: "text", artists: "number", top10SharePct: "decimal" },
   },
   "top-guest": {
     slots: { headline: 64, sub: 120 },
-    facts: { guest: "text", plays: "number", tracks: "number", hosts: "number", host: "text", ownPlays: "number", guestOnly: "flag", guestSharePct: "number" },
+    facts: { guest: "text", plays: "number", tracks: "number", hosts: "number", host: "text", ownPlays: "number", guestOnly: "flag", guestSharePct: "decimal" },
   },
   "top-tracks": {
     slots: { headline: 48 },
@@ -155,7 +157,7 @@ export const CARD_COPY: Record<string, CardCopyDef> = {
   },
   obsessions: {
     slots: { headline: 48, marathonSub: 48 },
-    facts: { date: "text", hours: "number", tracks: "number", hasSession: "flag", shortSession: "flag", streakDays: "number", marathonArtist: "text", marathonPlays: "number" },
+    facts: { date: "text", hours: "decimal", minutes: "number", tracks: "number", hasSession: "flag", shortSession: "flag", streakDays: "number", marathonArtist: "text", marathonPlays: "number" },
   },
   "loop-of-year": {
     slots: { headline: 64, sub: 120 },
@@ -167,7 +169,7 @@ export const CARD_COPY: Record<string, CardCopyDef> = {
   },
   personality: {
     slots: { sub: 110, redFlag: 120, greenFlag: 120 },
-    facts: { code: "word", archetype: "text", topTrack: "text", artists: "number", onePlayArtists: "number", brutalSkips: "number", completionPct: "number", top10SharePct: "number", ghostingPct: "number" },
+    facts: { code: "word", archetype: "text", topTrack: "text", artists: "number", onePlayArtists: "number", brutalSkips: "number", completionPct: "decimal", top10SharePct: "decimal", ghostingPct: "number" },
   },
   rise: {
     slots: { headline: 64, sub: 120 },
@@ -189,10 +191,14 @@ export const CARD_COPY: Record<string, CardCopyDef> = {
 
 const text = (s: string | null | undefined): string | null => (s && s.trim() ? s : null);
 const round1 = (n: number) => Math.round(n * 10) / 10;
+/** Hours the way `fmtHours` writes them: no value under one hour, where the cards write minutes. */
+const hoursOrNone = (hours: number) => (hours < 1 ? null : round1(hours));
+/** The minutes `fmtHours` writes under one hour. */
+const minutesOf = (hours: number) => Math.max(1, Math.round(hours * 60));
 const monthName = (month: number, lang: Lang) =>
   new Intl.DateTimeFormat(lang === "pl" ? "pl-PL" : "en-US", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, month - 1, 15)));
 
-type FactsOf = (d: WrappedDataset, lang: Lang, shown: ReadonlySet<string>) => Facts | null;
+type FactsOf = (d: WrappedDataset, lang: Lang) => Facts | null;
 
 function commonFacts(d: WrappedDataset): Facts {
   return {
@@ -218,7 +224,8 @@ const CARD_FACTS: Record<string, FactsOf> = {
       laterPlays: f.later_plays,
       replayed: f.later_plays > 0,
       months: f.by_month.filter((n) => n > 0).length,
-      artistRank: f.artist_rank,
+      // the card shows the rank tile only for a rank of 1 or more
+      artistRank: f.artist_rank ? f.artist_rank : null,
       firstDayPlays: f.first_day_plays,
     };
   },
@@ -230,7 +237,8 @@ const CARD_FACTS: Record<string, FactsOf> = {
       minutes: o.listened_minutes,
       hours: Math.round(o.listened_hours),
       nonstopDays: Math.round(o.nonstop_days),
-      hoursPerDay: round1(o.avg_hours_per_active_day),
+      hoursPerDay: hoursOrNone(o.avg_hours_per_active_day),
+      minutesPerDay: minutesOf(o.avg_hours_per_active_day),
       activeDays: o.active_days,
       ytmMinutes: o.ytm_minutes ?? o.listened_minutes,
       ytMinutes: o.yt_music_minutes ?? 0,
@@ -278,7 +286,8 @@ const CARD_FACTS: Record<string, FactsOf> = {
       count: l.count,
       distinct: l.distinct,
       minutes: l.minutes,
-      hours: round1(l.minutes / 60),
+      // the card writes minutes under one hour
+      hours: l.minutes < 60 ? null : round1(l.minutes / 60),
       avgMinutes: Math.round(l.minutes / l.count),
       title: text(l.items[0].title),
       channel: text(l.top_channel?.name),
@@ -292,7 +301,8 @@ const CARD_FACTS: Record<string, FactsOf> = {
       artist: text(a.name),
       plays: a.plays,
       activeDays: a.active_days,
-      hours: round1(a.hours),
+      hours: hoursOrNone(a.hours),
+      minutes: a.minutes,
       sharePct: round1((100 * a.plays) / Math.max(1, d.overview.valid_plays)),
       returning: isReturningArtist(a, d.meta.year),
       genre: text(lang === "pl" ? a.primary_genre_pl : a.primary_genre_en),
@@ -336,7 +346,7 @@ const CARD_FACTS: Record<string, FactsOf> = {
       days: top[0].distinct_days || top[0].plays,
     };
   },
-  "year-long-track": (d, _lang, shown) => {
+  "year-long-track": (d) => {
     const y = d.year_long_track;
     if (!y) return null;
     return {
@@ -347,7 +357,7 @@ const CARD_FACTS: Record<string, FactsOf> = {
       missed: y.months_in_year - y.months,
       plays: y.plays,
       streak: y.longest_streak,
-      sameAsCard08: shown.has("top-tracks") && yearLongMatchesCard08(d),
+      sameAsCard08: yearLongMatchesCard08(d),
       tied: y.runners.some((r) => r.months >= y.months),
     };
   },
@@ -364,7 +374,8 @@ const CARD_FACTS: Record<string, FactsOf> = {
     const marathon = o.artist_marathons[0];
     return {
       date: text(fmtDateShort(session ? session.date : o.peak_day.date, lang)),
-      hours: round1(hours),
+      hours: hoursOrNone(hours),
+      minutes: minutesOf(hours),
       tracks: session ? session.tracks : o.peak_day.plays,
       hasSession: Boolean(session),
       shortSession: hours < 2,
@@ -373,7 +384,7 @@ const CARD_FACTS: Record<string, FactsOf> = {
       marathonPlays: marathon?.plays ?? null,
     };
   },
-  "loop-of-year": (d, _lang, shown) => {
+  "loop-of-year": (d) => {
     const l = d.loop_of_year;
     if (!l) return null;
     return {
@@ -383,7 +394,7 @@ const CARD_FACTS: Record<string, FactsOf> = {
       loopDays: l.loop_days,
       bestDayExtra: l.best_day_extra,
       longestRun: l.longest_run ?? null,
-      sameAsCard09: shown.has("obsessions") && loopMatchesCard09(d),
+      sameAsCard09: loopMatchesCard09(d),
     };
   },
   comebacks: (d, lang) => {
@@ -419,7 +430,7 @@ const CARD_FACTS: Record<string, FactsOf> = {
       historyYears: historyYears(d).length,
     };
   },
-  "most-loyal": (d, _lang, shown) => {
+  "most-loyal": (d) => {
     const loyal = d.most_loyal;
     const top = loyal?.artists[0];
     if (!loyal || !top) return null;
@@ -431,8 +442,22 @@ const CARD_FACTS: Record<string, FactsOf> = {
       plays: top.plays,
       streak: top.longest_streak ?? null,
       years: top.by_year.length,
-      sameAsCard11: shown.has("discoveries") && loyalMatchesCard11(d),
+      sameAsCard11: loyalMatchesCard11(d),
     };
+  },
+};
+
+/**
+ * Facts a card writes in its own way, which is not the usual number format:
+ * card → fact → the text for `{name}`.
+ */
+const CARD_DISPLAY: Record<string, (d: WrappedDataset, lang: Lang) => Record<string, string>> = {
+  // card 06 writes the share as "16,9" in Polish and always with one decimal ("17.0") in English
+  "top-artist": (d, lang): Record<string, string> => {
+    const a = d.top_artists[0];
+    if (!a) return {};
+    const share = (a.plays / Math.max(1, d.overview.valid_plays)) * 100;
+    return { sharePct: lang === "pl" ? fmtDec(share, lang) : share.toFixed(1) };
   },
 };
 
@@ -454,14 +479,14 @@ function yearShiftFacts(d: WrappedDataset, mode: "rise" | "drop"): Facts | null 
 
 /**
  * The facts of one card for this listener (common ones included), or null when
- * the card has nothing to show. `shown` = the cards of this result: a
- * "same as card NN" fact is true only when that other card is in the result too.
+ * the card has nothing to show. A "same as card NN" fact is the card's own rule
+ * on the data alone, whether or not that other card is in the result.
  */
-export function cardFacts(card: string, data: WrappedDataset, lang: Lang, shown: ReadonlySet<string> = new Set(MIDDLE_CARDS)): Facts | null {
-  const own = CARD_FACTS[card];
+export function cardFacts(card: string, data: WrappedDataset, lang: Lang): Facts | null {
+  const own = Object.hasOwn(CARD_FACTS, card) ? CARD_FACTS[card] : undefined;
   if (!own) return null;
   try {
-    const facts = own(data, lang, shown);
+    const facts = own(data, lang);
     return facts ? { ...commonFacts(data), ...facts } : null;
   } catch {
     // an old or partial dataset missing a field: the card keeps its own text
@@ -476,16 +501,25 @@ export function factKind(card: string, name: string): FactKind | undefined {
   return Object.hasOwn(def.facts, name) ? def.facts[name] : Object.hasOwn(COMMON_FACTS, name) ? COMMON_FACTS[name] : undefined;
 }
 
-/** Does `when` hold for these facts? */
+/** Does `when` hold for these facts? A condition it cannot read (null, a wrong shape) does not hold. */
 export function matches(when: Record<string, Condition>, facts: Facts): boolean {
-  return Object.entries(when).every(([name, cond]) => {
-    const value = facts[name];
-    if (value === null || value === undefined) return false;
-    if (typeof cond !== "object") return value === cond;
-    if ("in" in cond) return typeof value !== "boolean" && cond.in.includes(value);
-    if (typeof value !== "number") return false;
-    return (cond.min === undefined || value >= cond.min) && (cond.max === undefined || value <= cond.max);
-  });
+  if (when === null || typeof when !== "object") return false;
+  try {
+    return Object.entries(when).every(([name, cond]) => {
+      const value = facts[name];
+      if (value === null || value === undefined || value === "") return false;
+      if (cond === null || cond === undefined) return false;
+      if (typeof cond !== "object") return value === cond;
+      if ("in" in cond) return Array.isArray(cond.in) && typeof value !== "boolean" && cond.in.includes(value);
+      if (typeof value !== "number") return false;
+      const { min, max } = cond;
+      if (min === undefined && max === undefined) return false;
+      if ((min !== undefined && typeof min !== "number") || (max !== undefined && typeof max !== "number")) return false;
+      return (min === undefined || value >= min) && (max === undefined || value <= max);
+    });
+  } catch {
+    return false;
+  }
 }
 
 const TOKEN = /\{([A-Za-z][A-Za-z0-9]*)(?:\|([^{}]*))?\}/g;
@@ -495,24 +529,30 @@ function tokens(template: string): { name: string; forms: string[] | null }[] {
   return [...template.matchAll(TOKEN)].map((m) => ({ name: m[1], forms: m[2] === undefined ? null : m[2].split("|") }));
 }
 
-/** The text with its placeholders filled, or null when one of them has no value (or its plural forms do not fit the language). */
-export function fillText(template: string, facts: Facts, lang: Lang, kinds: Record<string, FactKind> = {}): string | null {
+/**
+ * The text with its placeholders filled, or null when one of them has no value
+ * (or its plural forms do not fit the language or the number). `display` = facts
+ * the card writes in its own way. A value is put in as it is: braces, bars or
+ * "$&" inside a name are not read again.
+ */
+export function fillText(template: string, facts: Facts, lang: Lang, kinds: Record<string, FactKind> = {}, display: Record<string, string> = {}): string | null {
   let ok = true;
   const out = template.replace(TOKEN, (_all, name: string, forms: string | undefined) => {
-    const value = facts[name];
-    if (value === null || value === undefined || typeof value === "boolean") {
+    const value = Object.hasOwn(facts, name) ? facts[name] : null;
+    if (value === null || value === undefined || value === "" || typeof value === "boolean") {
       ok = false;
       return "";
     }
     if (forms !== undefined) {
       const f = forms.split("|");
-      if (typeof value !== "number" || f.length !== (lang === "pl" ? 3 : 2)) {
+      if (typeof value !== "number" || !Number.isInteger(value) || f.length !== (lang === "pl" ? 3 : 2)) {
         ok = false;
         return "";
       }
       return lang === "pl" ? plPlural(value, f[0], f[1], f[2]) : enPlural(value, f[0], f[1]);
     }
     if (typeof value === "string") return value;
+    if (Object.hasOwn(display, name)) return display[name];
     if (kinds[name] === "year") return String(value);
     return Number.isInteger(value) ? fmtNum(value, lang) : fmtDec(value, lang);
   });
@@ -550,30 +590,43 @@ const POOLS: Record<Lang, readonly CopyVariant[]> = { pl: POOL_PL, en: POOL_EN }
  * cards always give the same result. A slot that is absent keeps the card's own text.
  */
 export function chooseCopy(data: WrappedDataset, lang: Lang, tone: Tone, cards: readonly string[], pool: readonly CopyVariant[] = POOLS[lang]): CopyChoice {
-  if (pool.length === 0) return NO_COPY;
-  const seed = listenerSeed(data);
-  const shown = new Set(cards);
-  const used = new Set<string>();
+  if (!Array.isArray(pool) || pool.length === 0) return NO_COPY;
   const choice: CopyChoice = {};
-  for (const card of cards) {
-    const def = CARD_COPY[card];
-    if (!def) continue;
-    const ofCard = pool.filter((v) => v.card === card && (v.tone === "both" || v.tone === tone));
-    if (ofCard.length === 0) continue;
-    const facts = cardFacts(card, data, lang, shown);
-    if (!facts) continue;
-    const kinds = { ...COMMON_FACTS, ...def.facts };
-    for (const slot of Object.keys(def.slots)) {
-      const eligible = ofCard
-        .filter((v) => v.slot === slot && matches(v.when, facts))
-        .map((v) => ({ weight: v.weight, order: hash(`${seed}|${card}|${slot}|${v.text}`), text: fillText(v.text, facts, lang, kinds) }))
-        .filter((v): v is { weight: number; order: number; text: string } => v.text !== null && v.text.trim() !== "")
-        .sort((a, b) => b.weight - a.weight || a.order - b.order || (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
-      const pick = eligible.find((v) => !used.has(sameText(v.text)));
-      if (!pick) continue;
-      used.add(sameText(pick.text));
-      (choice[card] ??= {})[slot] = pick.text;
+  try {
+    const seed = listenerSeed(data);
+    const used = new Set<string>();
+    for (const card of cards) {
+      const def = Object.hasOwn(CARD_COPY, card) ? CARD_COPY[card] : undefined;
+      if (!def) continue;
+      // a card or a slot that cannot be worked out keeps its own text; the rest of the result is still picked
+      try {
+        const ofCard = pool.filter((v) => v && v.card === card && (v.tone === "both" || v.tone === tone) && typeof v.text === "string");
+        if (ofCard.length === 0) continue;
+        const facts = cardFacts(card, data, lang);
+        if (!facts) continue;
+        const kinds = { ...COMMON_FACTS, ...def.facts };
+        const display = CARD_DISPLAY[card]?.(data, lang) ?? {};
+        for (const slot of Object.keys(def.slots)) {
+          try {
+            const eligible = ofCard
+              .filter((v) => v.slot === slot && matches(v.when ?? {}, facts))
+              .map((v) => ({ weight: Number.isFinite(v.weight) ? v.weight : 0, order: hash(`${seed}|${card}|${slot}|${v.text}`), text: fillText(v.text, facts, lang, kinds, display) }))
+              .filter((v): v is { weight: number; order: number; text: string } => v.text !== null && v.text.trim() !== "")
+              .sort((a, b) => b.weight - a.weight || a.order - b.order || (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
+            const pick = eligible.find((v) => !used.has(sameText(v.text)));
+            if (!pick) continue;
+            used.add(sameText(pick.text));
+            (choice[card] ??= {})[slot] = pick.text;
+          } catch {
+            continue;
+          }
+        }
+      } catch {
+        continue;
+      }
     }
+  } catch {
+    return choice;
   }
   return choice;
 }
@@ -604,7 +657,7 @@ export function validatePool(pool: readonly CopyVariant[], lang: Lang): string[]
         continue;
       }
       const list = typeof cond === "object" && cond !== null && "in" in cond ? cond.in : null;
-      const numeric = kind === "number" || kind === "year";
+      const numeric = kind === "number" || kind === "decimal" || kind === "year";
       const fits =
         kind === "text"
           ? false
@@ -625,7 +678,8 @@ export function validatePool(pool: readonly CopyVariant[], lang: Lang): string[]
       else if (kind === "flag" || kind === "word") err(`"{${t.name}}" is a ${kind}, it cannot be a placeholder`);
       else if (t.forms) {
         const want = lang === "pl" ? 3 : 2;
-        if (kind !== "number") err(`plural forms need a number, "{${t.name}}" is a ${kind}`);
+        if (kind === "decimal") err(`plural forms need a whole number, "{${t.name}}" can have a fraction`);
+        else if (kind !== "number") err(`plural forms need a number, "{${t.name}}" is a ${kind}`);
         else if (t.forms.length !== want || t.forms.some((f) => !f.trim())) err(`"{${t.name}|…}" needs ${want} word forms in ${lang === "pl" ? "Polish" : "English"}`);
       }
     }
