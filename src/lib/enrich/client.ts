@@ -207,7 +207,13 @@ export function createEnricher(deps: EnricherDeps) {
           for (const batch of batches) {
             if (aborted()) return { left: 0 };
             const items = batch.real.map(({ key, name, channelIds, sampleTitles }) => (knownArtists.has(key) ? bare(key) : { key, name, channelIds, sampleTitles }));
-            const res = await call(() => deps.api.artists(mixWithDecoys(items, batch.decoys.map(bare), deps.rnd)));
+            const res = await call(async () => {
+              const res = await deps.api.artists(mixWithDecoys(items, batch.decoys.map(bare), deps.rnd));
+              // a Worker of another version than the snapshot (a deploy still spreading): ask again, then stop.
+              // Dropping the snapshot's artists here would send them all to the Worker as unknown.
+              if (snap.manifest && res.taxonomyVersion !== snap.manifest.taxonomyVersion) throw new ApiError(503, "taxonomy version");
+              return res;
+            });
             if (p.taxonomyVersion !== res.taxonomyVersion) {
               const hadAnswers = p.taxonomyVersion !== null;
               p.artists = {};

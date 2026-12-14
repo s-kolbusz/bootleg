@@ -453,6 +453,19 @@ describe("createEnricher: memory snapshot", () => {
     expect(t.states.at(-1)?.phase).toBe("done");
   });
 
+  it("keeps the snapshot's artists when the Worker answers another taxonomy version mid-run: retries the batch, then the error state", async () => {
+    const r = await makeResult();
+    const half = r.enrichQueue.slice(0, 6);
+    const t = setup({ version: () => "v2" }, { snapshot: snap("v1", { artists: Object.fromEntries(half.map((c) => [c.key, snapArtist(c.name)])) }) });
+    const e = await t.enricher.run(r, t.onState);
+    expect(t.slept).toEqual([2000, 4000, 8000]);
+    expect(t.states.at(-1)?.phase).toBe("error");
+    const sent = new Set(sentReal(t.calls, "artists"));
+    for (const c of half) expect(sent.has(c.key), c.key).toBe(false);
+    expect(sent.size).toBeLessThanOrEqual(BATCH.artists);
+    for (const c of half) expect(e.artists[c.key]?.name).toBe(c.name);
+  });
+
   it("takes a recent snapshot not-found as an answer, sends it bare when /known has it, and asks again after 30 days", async () => {
     const r = await makeResult();
     const [fresh, inKnown, old] = r.enrichQueue;
