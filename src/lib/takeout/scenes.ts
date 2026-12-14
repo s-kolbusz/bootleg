@@ -70,10 +70,17 @@ const SCENE_DEFS: { scene: Scene; artists: string[] }[] = [
   {
     scene: { id: "us-trap", city: "atlanta", pl: "Trap i hip-hop z USA", en: "US Trap & Hip-Hop" },
     artists: [
-      "Travis Scott", "Playboi Carti", "Future", "Metro Boomin", "Lil Baby", "Gunna", "Drake", "Kendrick Lamar",
-      "Kanye West", "Ye", "21 Savage", "Don Toliver", "Young Thug", "Lil Uzi Vert", "Yeat", "Ken Carson",
-      "Eminem", "Fort Minor", "J. Cole", "Tyler, The Creator", "A$AP Rocky", "Migos", "Offset", "Quavo",
-      "Gucci Mane", "Lil Wayne", "Nicki Minaj", "Doja Cat", "Megan Thee Stallion", "Post Malone",
+      "Playboi Carti", "Future", "Metro Boomin", "Lil Baby", "Gunna", "21 Savage", "Young Thug", "Ken Carson",
+      "Migos", "Offset", "Quavo", "Gucci Mane",
+    ],
+  },
+  {
+    // US rap from outside Atlanta: the scene, no city (Atlanta is a scene, not a bucket for the whole US).
+    scene: { id: "us-trap", city: "", pl: "Trap i hip-hop z USA", en: "US Trap & Hip-Hop" },
+    artists: [
+      "Travis Scott", "Drake", "Kendrick Lamar", "Kanye West", "Ye", "Don Toliver", "Lil Uzi Vert", "Yeat",
+      "Eminem", "Fort Minor", "J. Cole", "Tyler, The Creator", "A$AP Rocky", "Lil Wayne", "Nicki Minaj",
+      "Doja Cat", "Megan Thee Stallion", "Post Malone",
     ],
   },
   {

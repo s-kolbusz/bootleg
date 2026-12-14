@@ -42,4 +42,12 @@ describe("classifyScene (exact, normalized)", () => {
     expect(LABEL_CHANNEL_RE.test("Musical Cooking Channel")).toBe(false);
     expect(LABEL_CHANNEL_RE.test("Soundgarden Fan Club")).toBe(false);
   });
+
+  it("keeps Atlanta for artists of the Atlanta scene; other US rap has the scene but no city", () => {
+    for (const a of ["Future", "Gunna", "21 Savage", "Young Thug", "Migos"]) expect(classifyScene(a)?.city, a).toBe("atlanta");
+    for (const a of ["Drake", "Eminem", "Kendrick Lamar", "Kanye West", "Post Malone", "Travis Scott"]) {
+      expect(classifyScene(a)?.id, a).toBe("us-trap");
+      expect(classifyScene(a)?.city, a).toBe("");
+    }
+  });
 });
