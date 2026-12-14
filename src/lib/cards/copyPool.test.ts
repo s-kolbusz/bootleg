@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { POOL_EN } from "../../i18n/pool.en";
 import { POOL_PL } from "../../i18n/pool.pl";
@@ -359,5 +360,31 @@ describe("validatePool", () => {
     const got = validatePool([v("fine"), v("{who}", { when: { mood: true } })], "pl");
     expect(got).toHaveLength(2);
     for (const line of got) expect(line.startsWith("#1 (top-guest/headline): ")).toBe(true);
+  });
+});
+
+describe("the slot catalogue (docs/pula-tekstow-sloty.md)", () => {
+  const doc = readFileSync("docs/pula-tekstow-sloty.md", "utf8");
+  const KIND = { number: "liczba", year: "rok", flag: "flaga", word: "słowo", text: "tekst" } as const;
+  /** The fact rows of a part of the document: name → kind. */
+  const factRows = (part: string) => Object.fromEntries([...part.matchAll(/^\| `(\w+)` \| (liczba|rok|flaga|słowo|tekst) \|/gm)].map((m) => [m[1], m[2]]));
+  const declared = (facts: Record<string, keyof typeof KIND>) => Object.fromEntries(Object.entries(facts).map(([name, kind]) => [name, KIND[kind]]));
+
+  it("lists the common facts with their kinds", () => {
+    const part = doc.slice(doc.indexOf("## 2. Fakty wspólne"), doc.indexOf("## 3. "));
+    expect(factRows(part)).toEqual(declared(COMMON_FACTS));
+  });
+
+  it("has a section for every middle card, in story order, with its slots, limits and facts", () => {
+    const sections = doc.slice(doc.indexOf("## 4. Karty")).split(/^### /m).slice(1);
+    expect(sections.map((x) => x.split("\n")[0].trim())).toEqual([...MIDDLE_CARDS]);
+    for (const section of sections) {
+      const card = section.split("\n")[0].trim();
+      const def = CARD_COPY[card];
+      const slotLine = section.split("\n").find((line) => /^Slot(y)?: /.test(line)) ?? "";
+      const slots = Object.fromEntries([...slotLine.matchAll(/`(\w+)` \([^)]*limit (\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
+      expect(slots, card).toEqual(def.slots);
+      expect(factRows(section), card).toEqual(declared(def.facts));
+    }
   });
 });
