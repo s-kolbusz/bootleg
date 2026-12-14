@@ -8,7 +8,8 @@ import { BRAND } from "./config/brand";
 import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
 import { refreshDatasetCopy } from "./lib/takeout/copy";
-import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveResult, saveSettings, type ShellSettings } from "./lib/persist";
+import { NO_OVERRIDES, type CardOverrides } from "./lib/cards/pool";
+import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveCardOverrides, saveRebuild, saveSettings, saveUpload, type ShellSettings } from "./lib/persist";
 import type { Choices, EnrichSession, EnrichState, TakeoutSession } from "./lib/takeoutClient";
 import { withViewTransition } from "./lib/viewTransition";
 import type { WrappedDataset } from "./types/wrapped";
@@ -53,6 +54,9 @@ export function App() {
   const [result, setResult] = useState<Result | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [recomputing, setRecomputing] = useState(false);
+  /** Cards switched on or off by hand: saved with the user's own result; the demo's live only in memory. */
+  const [ownOverrides, setOwnOverrides] = useState<CardOverrides>(NO_OVERRIDES);
+  const [demoOverrides, setDemoOverrides] = useState<CardOverrides>(NO_OVERRIDES);
   const [blendCode] = useState(readBlendCode);
   const [blendPending, setBlendPending] = useState(() => readBlendCode() !== null);
   const [toast, setToast] = useState("");
@@ -130,6 +134,7 @@ export function App() {
         setHasSaved(true);
         setResult({ dataset: refreshDatasetCopy(saved.dataset), isDemo: false, regularYtPlays: saved.regularYtPlays, session: null });
         setSettings((st) => ({ ...st, includeRegularYt: saved.includeRegularYt ?? true }));
+        setOwnOverrides(saved.card_overrides ?? NO_OVERRIDES);
         // an unfinished enrichment (limit, closed tab) or a newer genre table: carry on in the background
         const st = loadSettings();
         if (st.coversEnabled && navigator.onLine) {
@@ -146,7 +151,7 @@ export function App() {
                   replaced = true;
                   return { ...r, dataset };
                 });
-                if (replaced) saveResult({ dataset, regularYtPlays: saved.regularYtPlays, includeRegularYt, savedAt: Date.now() });
+                if (replaced) saveRebuild({ dataset, regularYtPlays: saved.regularYtPlays, includeRegularYt });
               },
               (s) => (resumedRef.current = s)
             ).then((res) => {
@@ -197,6 +202,7 @@ export function App() {
       return;
     }
     resetEdits();
+    setDemoOverrides(NO_OVERRIDES);
     setResult({ dataset: demo, isDemo: true, regularYtPlays: 0, session: null });
     go("player");
   }, [demo, demoError, go, t]);
@@ -213,9 +219,19 @@ export function App() {
     go("setup");
   };
 
+  /** Every rebuild of the cards saves through here; the saved card overrides are kept (persist.ts). */
   const persist = (dataset: WrappedDataset, regularYtPlays: number, includeRegularYt: boolean) => {
-    saveResult({ dataset, regularYtPlays, includeRegularYt, savedAt: Date.now() });
+    saveRebuild({ dataset, regularYtPlays, includeRegularYt });
     setHasSaved(true);
+  };
+
+  const changeCardOverrides = (o: CardOverrides) => {
+    if (result?.isDemo) {
+      setDemoOverrides(o);
+      return;
+    }
+    setOwnOverrides(o);
+    saveCardOverrides(o);
   };
 
   /** The regular-YouTube toggle and the panel's edits both rebuild the cards: one at a time, so the last reply matches the switches. */
@@ -347,6 +363,7 @@ export function App() {
     waiting.clear();
     wizardStep.clear();
     setResult(null);
+    setOwnOverrides(NO_OVERRIDES);
     setHasSaved(false);
     patchSettings({ userName: "" });
     closePrivacy();
@@ -387,7 +404,9 @@ export function App() {
           resumedRef.current = null;
           patchSettings({ includeRegularYt: true });
           setResult({ dataset, isDemo: false, regularYtPlays: session.info.regularYtPlays, session });
-          persist(dataset, session.info.regularYtPlays, true);
+          setOwnOverrides(NO_OVERRIDES); // a new file starts from the automatic choice
+          saveUpload({ dataset, regularYtPlays: session.info.regularYtPlays, includeRegularYt: true });
+          setHasSaved(true);
           go("player");
         }}
         onEnriched={async (session, dataset) => {
@@ -406,6 +425,8 @@ export function App() {
         key={result.isDemo ? "demo" : "own"}
         dataset={result.dataset}
         isDemo={result.isDemo}
+        cardOverrides={result.isDemo ? demoOverrides : ownOverrides}
+        onCardOverrides={changeCardOverrides}
         settings={settings}
         onSettings={patchSettings}
         regularYt={

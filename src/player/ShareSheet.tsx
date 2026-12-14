@@ -18,7 +18,8 @@ interface ShareSheetProps {
   peek: (idx: number, format: ExportFormat) => RenderedCard | null;
   /** bumps whenever the render cache changes */
   version: number;
-  slideIds: string[];
+  /** The cards being shown, in order; indices here are positions in this list. */
+  cards: { id: string; title: string }[];
   filePrefix: string;
   lang: string;
   onToast: (msg: string) => void;
@@ -43,6 +44,8 @@ export function ShareSheet(p: ShareSheetProps) {
   const [failed, setFailed] = useState(false);
   const nativeShare = canShareFiles();
   const n = slideIdx + 1;
+  const total = p.cards.length;
+  const cardKey = p.cards.map((c) => c.id).join(",");
 
   const current = peek(slideIdx, format);
   void version;
@@ -55,7 +58,7 @@ export function ShareSheet(p: ShareSheetProps) {
     setSelected([slideIdx]);
     setFailed(false);
     render(slideIdx, format).catch(() => setFailed(true));
-  }, [open, slideIdx, format, render]);
+  }, [open, slideIdx, format, render, cardKey]);
 
   const share = async () => {
     if (!current) return;
@@ -77,8 +80,9 @@ export function ShareSheet(p: ShareSheetProps) {
 
   const exportMany = async (indices: number[], mode: "share" | "zip") => {
     if (busy || !indices.length) return;
-    const sorted = [...indices].sort((a, b) => a - b);
-    setBusyAll(sorted.length === 12 && mode === "zip");
+    const sorted = [...indices].filter((i) => i < total).sort((a, b) => a - b);
+    if (!sorted.length) return;
+    setBusyAll(sorted.length === total && mode === "zip");
     try {
       const rendered: RenderedCard[] = [];
       for (let i = 0; i < sorted.length; i++) {
@@ -101,7 +105,7 @@ export function ShareSheet(p: ShareSheetProps) {
       const byIdx = new Map(sorted.map((idx, i) => [idx, rendered[i].dataUrl]));
       await exportSelectedSlidesToZip(
         sorted,
-        p.slideIds,
+        p.cards.map((c) => c.id),
         async (idx) => byIdx.get(idx)!,
         p.lang,
         undefined,
@@ -178,11 +182,11 @@ export function ShareSheet(p: ShareSheetProps) {
 
         <Collapse id="share-pick" open={picking} className="pt-2 pb-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5" role="group" aria-label={t.share.pickCards}>
-              {t.slideTitles.map((title, idx) => {
+              {p.cards.map(({ id, title }, idx) => {
                 const on = selected.includes(idx);
                 return (
                   <button
-                    key={idx}
+                    key={id}
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggle(idx)}
@@ -206,7 +210,7 @@ export function ShareSheet(p: ShareSheetProps) {
               })}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mt-3">
-              <span className="text-[14px] text-muted tnum">{t.share.selected(selected.length)}</span>
+              <span className="text-[14px] text-muted tnum">{t.share.selected(selected.length, total)}</span>
               <button
                 type="button"
                 className="btn btn-quiet tnum"
@@ -222,7 +226,7 @@ export function ShareSheet(p: ShareSheetProps) {
           type="button"
           className="btn btn-quiet w-full mt-3"
           disabled={busy !== null}
-          onClick={() => exportMany(t.slideTitles.map((_, i) => i), "zip")}
+          onClick={() => exportMany(p.cards.map((_, i) => i), "zip")}
         >
           <FileZip size={20} aria-hidden="true" />
           <span>{busyAll && busy ? busy : t.share.downloadAll}</span>

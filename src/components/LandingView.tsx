@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CaretDown, Compass, GithubLogo, Globe, InstagramLogo } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { renderSlideContent } from "../cards/slideRegistry";
+import { evaluatePool, selectCards } from "../lib/cards/pool";
 import { dict } from "../i18n";
 import { resolveSlidePalette } from "../theme/colorways";
 import type { Lang, WrappedDataset } from "../types/wrapped";
@@ -19,7 +20,7 @@ export const AUTHOR_LINKS = [
 ] as const;
 
 /** Cards shown in the live demo: minutes, #1 artist (quiz already revealed), summary. */
-const DEMO_SLIDES = [1, 5, 11];
+const DEMO_SLIDES = ["minutes", "top-artist", "summary"];
 const CYCLE_MS = 4200;
 
 interface LandingViewProps {
@@ -30,7 +31,7 @@ interface LandingViewProps {
   hasBlendInvite: boolean;
   onResume: () => void;
   onStartSetup: () => void;
-  onOpenDemo: (slide?: number) => void;
+  onOpenDemo: (cardId?: string) => void;
 }
 
 function useCardScale() {
@@ -44,7 +45,7 @@ function useCardScale() {
   return s;
 }
 
-function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | null; onOpen: (slide: number) => void }) {
+function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | null; onOpen: (cardId: string) => void }) {
   const t = dict(lang);
   const reduced = useReducedMotion();
   const scale = useCardScale();
@@ -62,10 +63,13 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
 
   const cards = useMemo(() => {
     if (!demo) return null;
-    return DEMO_SLIDES.map((idx) => {
+    // positions in the demo's own story, so counter and colours match the player
+    const shown = selectCards(evaluatePool(demo));
+    return DEMO_SLIDES.map((id) => {
+      const idx = Math.max(0, shown.indexOf(id));
       const theme = resolveSlidePalette("wrapped-mix", idx);
-      const s = renderSlideContent(idx, demo, theme, lang, { isExport: true, tone: "roast" });
-      return { idx, theme, s };
+      const s = renderSlideContent(id, idx, demo, theme, lang, { isExport: true, tone: "roast" });
+      return { id, idx, total: shown.length, theme, s };
     });
   }, [demo, lang]);
 
@@ -86,15 +90,15 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
         style={{ width: w, height: 1920 * scale }}
       >
         {cards ? (
-          cards.map(({ idx, theme, s }, i) => (
+          cards.map(({ id, idx, total, theme, s }, i) => (
             <div
-              key={idx}
+              key={id}
               aria-hidden={i !== active}
               className="absolute inset-0 transition-opacity duration-(--dur-ambient) ease-out"
               style={{ opacity: i === active ? 1 : 0 }}
             >
               <CardFrame scale={scale} radius={18} className="shadow-[0_40px_90px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.06)]">
-                <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={12} backdrop={s.backdrop} year={demo?.meta.year}>
+                <StoryCanvas theme={theme} lang={lang} slideIndex={idx} totalSlides={total} backdrop={s.backdrop} year={demo?.meta.year}>
                   {s.content}
                 </StoryCanvas>
               </CardFrame>
@@ -107,11 +111,11 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
       <figcaption className="flex items-center gap-3 text-[13px] text-muted">
         <span>{t.landing.demoCaption}</span>
         <span className="flex items-center" role="group" aria-label={t.player.cards}>
-          {DEMO_SLIDES.map((idx, i) => (
+          {DEMO_SLIDES.map((id, i) => (
             <button
-              key={idx}
+              key={id}
               type="button"
-              aria-label={t.landing.demoPick(idx + 1, t.slideTitles[idx])}
+              aria-label={t.landing.demoPick((cards?.[i].idx ?? 0) + 1, t.slideTitles[id])}
               aria-pressed={i === active}
               onClick={() => {
                 setActive(i);

@@ -16,26 +16,29 @@ interface Opts {
   lang: Lang;
   tone: Tone;
   filePrefix: string;
-  slideIds: string[];
+  /** The cards being shown, in order: a position in this list is what `render` takes. */
+  cardIds: string[];
 }
 
 const MAX_CACHE = 30;
 
 /**
  * Renders cards to PNG off-screen (unscaled StoryCanvas, exactly as before) and
- * caches the result per slide + palette + language + tone + format. Pre-rendering
+ * caches the result per card + position + palette + language + tone + format. Pre-rendering
  * the current card means navigator.share() can run inside the click itself.
  */
-export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, slideIds }: Opts) {
-  const [job, setJob] = useState<{ idx: number; format: ExportFormat } | null>(null);
+export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, cardIds }: Opts) {
+  const [job, setJob] = useState<{ idx: number; cardId: string; total: number; format: ExportFormat } | null>(null);
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const cache = useRef(new Map<string, RenderedCard>());
   const [version, setVersion] = useState(0);
 
+  // The position sets the palette and the "03 / 09" counter, so the key has the card, its position and the total.
   const keyOf = useCallback(
-    (idx: number, format: ExportFormat) => `${data.meta.generated_at}|${idx}|${colorwayId}|${lang}|${tone}|${format}`,
-    [data, colorwayId, lang, tone]
+    (idx: number, format: ExportFormat) =>
+      `${data.meta.generated_at}|${cardIds[idx]}|${idx}/${cardIds.length}|${colorwayId}|${lang}|${tone}|${format}`,
+    [data, cardIds, colorwayId, lang, tone]
   );
 
   const peek = useCallback((idx: number, format: ExportFormat) => cache.current.get(keyOf(idx, format)) ?? null, [keyOf]);
@@ -45,10 +48,12 @@ export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, slid
       const key = keyOf(idx, format);
       const hit = cache.current.get(key);
       if (hit) return Promise.resolve(hit);
+      const cardId = cardIds[idx];
+      const total = cardIds.length;
       const run = async () => {
         const again = cache.current.get(key);
         if (again) return again;
-        flushSync(() => setJob({ idx, format }));
+        flushSync(() => setJob({ idx, cardId, total, format }));
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
         const node = nodeRef.current;
         if (!node) throw new Error("export-stage-missing");
@@ -57,7 +62,7 @@ export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, slid
         const dataUrl = await renderStoryElementToPngDataUrl(node, { width: 1080, height });
         const blob = await dataUrlToBlob(dataUrl);
         const num = String(idx + 1).padStart(2, "0");
-        const file = new File([blob], `${filePrefix}-${num}-${slideIds[idx]}-${lang}-${format === "carousel" ? "4x5" : "9x16"}.png`, {
+        const file = new File([blob], `${filePrefix}-${num}-${cardId}-${lang}-${format === "carousel" ? "4x5" : "9x16"}.png`, {
           type: "image/png",
         });
         const out = { dataUrl, file };
@@ -70,19 +75,19 @@ export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, slid
       queue.current = p.catch(() => undefined);
       return p;
     },
-    [keyOf, filePrefix, slideIds, lang]
+    [keyOf, filePrefix, cardIds, lang]
   );
 
   const content = useMemo(() => {
     if (!job) return null;
     const theme = resolveSlidePalette(colorwayId, job.idx);
-    const slide = renderSlideContent(job.idx, data, theme, lang, { isExport: true, tone });
+    const slide = renderSlideContent(job.cardId, job.idx, data, theme, lang, { isExport: true, tone });
     return (
       <StoryCanvas
         theme={theme}
         lang={lang}
         slideIndex={job.idx}
-        totalSlides={12}
+        totalSlides={job.total}
         backdrop={slide.backdrop}
         format={job.format}
         year={data.meta.year}

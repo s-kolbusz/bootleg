@@ -74,8 +74,20 @@ function SlideBackdrop({ index, theme }: { index: number; theme: PosterPalette }
   }
 }
 
+/** Keys of `slide_audio` per card id (the stored datasets use these, so they stay). */
+const AUDIO_KEYS: Record<string, string> = {
+  "top-artist": "top_artist",
+  "top-artists": "top_artists",
+  "top-tracks": "top_tracks",
+};
+
+/**
+ * One card by id. `position` is its place in the list being shown: palette and
+ * backdrop follow the position (spec etap 3, ch. 4), not the card.
+ */
 export function renderSlideContent(
-  index: number,
+  cardId: string,
+  position: number,
   data: WrappedDataset,
   theme: PosterPalette,
   lang: Lang,
@@ -88,59 +100,50 @@ export function renderSlideContent(
     tone?: Tone;
   }
 ): { backdrop: ReactNode; content: ReactNode; audioKey: string } {
-  const backdrop = <SlideBackdrop index={index} theme={theme} />;
+  const backdrop = <SlideBackdrop index={position} theme={theme} />;
   const tone = options?.tone || "roast";
+  const audioKey = AUDIO_KEYS[cardId] ?? cardId;
+  const props = { data, theme, lang, tone };
 
-  switch (index) {
-    case 0:
-      return { backdrop, content: <Slide01Intro data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "intro" };
-    case 1:
-      return { backdrop, content: <Slide02Minutes data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "minutes" };
-    case 2:
-      return { backdrop, content: <Slide03Microgenres data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "microgenres" };
-    case 3:
-      return { backdrop, content: <Slide04SoundCities data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "cities" };
-    case 4:
-      return {
-        backdrop,
-        content: <Slide05Eras data={data} theme={theme} lang={lang} onSelectTrack={options?.onSelectTrack} tone={tone} />,
-        audioKey: "eras",
-      };
-    case 5:
-      return {
-        backdrop,
-        content: (
-          <Slide06TopArtistHero
-            data={data}
-            theme={theme}
-            lang={lang}
-            isExport={options?.isExport}
-            quizPicked={options?.quizPicked}
-            onPickQuiz={options?.onPickQuiz}
-            tone={tone}
-          />
-        ),
-        audioKey: "top_artist",
-      };
-    case 6:
-      return {
-        backdrop,
-        content: <Slide07TopArtistsList data={data} theme={theme} lang={lang} onSelectArtist={options?.onSelectArtist} tone={tone} />,
-        audioKey: "top_artists",
-      };
-    case 7:
-      return {
-        backdrop,
-        content: <Slide08TopTracks data={data} theme={theme} lang={lang} onSelectTrack={options?.onSelectTrack} tone={tone} />,
-        audioKey: "top_tracks",
-      };
-    case 8:
-      return { backdrop, content: <Slide09Obsessions data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "obsessions" };
-    case 9:
-      return { backdrop, content: <Slide10Personality data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "personality" };
-    case 10:
-      return { backdrop, content: <Slide11Discoveries data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "discoveries" };
+  let content: ReactNode;
+  switch (cardId) {
+    case "intro":
+      content = <Slide01Intro {...props} />;
+      break;
+    case "minutes":
+      content = <Slide02Minutes {...props} />;
+      break;
+    case "microgenres":
+      content = <Slide03Microgenres {...props} />;
+      break;
+    case "cities":
+      content = <Slide04SoundCities {...props} />;
+      break;
+    case "eras":
+      content = <Slide05Eras {...props} onSelectTrack={options?.onSelectTrack} />;
+      break;
+    case "top-artist":
+      content = (
+        <Slide06TopArtistHero {...props} isExport={options?.isExport} quizPicked={options?.quizPicked} onPickQuiz={options?.onPickQuiz} />
+      );
+      break;
+    case "top-artists":
+      content = <Slide07TopArtistsList {...props} onSelectArtist={options?.onSelectArtist} />;
+      break;
+    case "top-tracks":
+      content = <Slide08TopTracks {...props} onSelectTrack={options?.onSelectTrack} />;
+      break;
+    case "obsessions":
+      content = <Slide09Obsessions {...props} />;
+      break;
+    case "personality":
+      content = <Slide10Personality {...props} />;
+      break;
+    case "discoveries":
+      content = <Slide11Discoveries {...props} />;
+      break;
     default:
-      return { backdrop, content: <Slide12MasterSummary data={data} theme={theme} lang={lang} tone={tone} />, audioKey: "summary" };
+      content = <Slide12MasterSummary {...props} />;
   }
+  return { backdrop, content, audioKey };
 }

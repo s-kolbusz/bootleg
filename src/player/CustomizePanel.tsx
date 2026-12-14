@@ -4,6 +4,7 @@ import { PanelHeader } from "../components/shell/PanelHeader";
 import { Segmented } from "../components/shell/Segmented";
 import { SwitchRow } from "../components/shell/Switch";
 import type { Dict } from "../i18n";
+import type { PoolEntry } from "../lib/cards/pool";
 import type { Choices, EnrichState } from "../lib/takeoutClient";
 import { COLORWAY_OPTIONS } from "../theme/colorways";
 import type { ColorwayId, Lang, Tone } from "../types/wrapped";
@@ -45,6 +46,19 @@ interface Props {
   };
   /** null = hide (demo) */
   edits: EditsProp | null;
+  /** Customize → Cards: every middle card in story order. */
+  cards: CardsProp;
+}
+
+export interface CardsProp {
+  pool: PoolEntry[];
+  /** Cards the pool picks on its own (threshold plus top-up to the minimum). */
+  auto: Set<string>;
+  /** The cards being shown now, intro and summary included. */
+  shown: string[];
+  onToggle: (id: string, on: boolean) => void;
+  /** Back to the automatic choice. */
+  onReset: () => void;
 }
 
 function Label({ children, htmlFor }: { children: string; htmlFor?: string }) {
@@ -170,6 +184,8 @@ export function CustomizePanel(p: Props) {
 
         {p.edits && <EditSections t={t} e={p.edits} />}
 
+        <CardsSection t={t} c={p.cards} />
+
         <div>
           <Label>{t.customize.language}</Label>
           <Segmented
@@ -254,5 +270,82 @@ function EditSections({ t, e }: { t: Dict; e: EditsProp }) {
         </div>
       )}
     </>
+  );
+}
+
+function CardsSection({ t, c }: { t: Dict; c: CardsProp }) {
+  const reasonOf = (key: string | null) => (key ? t.customize.cardReasons[key] ?? "" : "");
+  const shownMiddle = c.pool.filter((e) => c.shown.includes(e.id)).length;
+  // switched by hand this year: shown differs from the automatic choice
+  const isManual = (id: string) => c.auto.has(id) !== c.shown.includes(id);
+  const anyManual = c.pool.some((e) => e.hasData && isManual(e.id));
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3 mb-2">
+        <Label>{t.customize.cards}</Label>
+        <span className="text-[13px] text-muted tabular-nums">{t.customize.cardsCount(shownMiddle, c.pool.length)}</span>
+      </div>
+      <p className="text-[13px] leading-snug text-muted mb-3 text-pretty">{t.customize.cardsHelp}</p>
+      <ul className="flex flex-col divide-y divide-white/10 border-y border-white/10" role="group" aria-label={t.customize.cards}>
+        {c.pool.map((e) => {
+          const title = t.slideTitles[e.id] ?? e.id;
+          const at = c.shown.indexOf(e.id);
+          const on = at >= 0;
+          const manual = isManual(e.id);
+          const help = !e.hasData
+            ? reasonOf(e.reason) || t.customize.cardNoData
+            : manual
+              ? on
+                ? t.customize.cardOnByYou
+                : t.customize.cardOffByYou
+              : on
+                ? e.interest < 1
+                  ? t.customize.cardTopUp
+                  : ""
+                : reasonOf(e.reason);
+          const body = (
+            <>
+              <span
+                aria-hidden="true"
+                className={`w-7 shrink-0 text-[13px] font-semibold tabular-nums ${on ? "text-ink" : "text-muted/60"}`}
+              >
+                {on ? String(at + 1).padStart(2, "0") : "–"}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block font-display font-bold text-[15px] ${on ? "text-ink" : "text-muted"}`}>{title}</span>
+                {help && <span className="block text-[13px] leading-snug text-muted mt-0.5">{help}</span>}
+              </span>
+            </>
+          );
+          return (
+            <li key={e.id}>
+              {e.hasData ? (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  onClick={() => c.onToggle(e.id, !on)}
+                  className="w-full min-h-[52px] py-2 flex items-center gap-3 text-left cursor-pointer"
+                >
+                  {body}
+                  <span className="switch-track" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="w-full min-h-[52px] py-2 flex items-center gap-3 opacity-60">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {anyManual && (
+        <button
+          type="button"
+          onClick={c.onReset}
+          className="mt-3 min-h-[44px] text-[14px] font-semibold text-ink underline underline-offset-4 cursor-pointer"
+        >
+          {t.customize.cardsReset}
+        </button>
+      )}
+    </div>
   );
 }

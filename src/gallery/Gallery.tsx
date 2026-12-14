@@ -9,6 +9,7 @@
 import { refreshDatasetCopy } from "../lib/takeout/copy";
 import { useEffect, useMemo, useState } from "react";
 import { renderSlideContent } from "../cards/slideRegistry";
+import { STORY_ORDER } from "../lib/cards/pool";
 import { StoryCanvas } from "../components/StoryCanvas";
 import { COLORWAY_OPTIONS, resolveSlidePalette } from "../theme/colorways";
 import type { ColorwayId, ExportFormat, Lang, Tone, WrappedDataset } from "../types/wrapped";
@@ -85,9 +86,10 @@ export default function Gallery() {
   const height = params.fmt === "carousel" ? 1350 : 1920;
   const cards = useMemo(() => {
     if (!data) return null;
-    return Array.from({ length: 12 }, (_, idx) => {
+    // A dev tool: every card in story order, whether or not the pool would show it.
+    return STORY_ORDER.map((cardId, idx) => {
       const theme = resolveSlidePalette(params.cw, idx);
-      const slide = renderSlideContent(idx, data, theme, params.lang, {
+      const slide = renderSlideContent(cardId, idx, data, theme, params.lang, {
         isExport: !params.quiz,
         tone: params.tone,
         quizPicked: null,
@@ -99,7 +101,7 @@ export default function Gallery() {
           style={{ width: 1080 * SCALE, height: height * SCALE, overflow: "hidden", position: "relative", flex: "none" }}
         >
           <div style={{ width: 1080, height, transform: `scale(${SCALE})`, transformOrigin: "top left" }}>
-            <StoryCanvas theme={theme} lang={params.lang} slideIndex={idx} totalSlides={12} backdrop={slide.backdrop} format={params.fmt} year={data.meta.year}>
+            <StoryCanvas theme={theme} lang={params.lang} slideIndex={idx} totalSlides={STORY_ORDER.length} backdrop={slide.backdrop} format={params.fmt} year={data.meta.year}>
               {slide.content}
             </StoryCanvas>
           </div>
