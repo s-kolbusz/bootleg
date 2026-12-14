@@ -19,14 +19,26 @@ export const LAST_CARD = "summary";
 export const MIDDLE_CARDS: readonly string[] = STORY_ORDER.filter((id) => id !== FIRST_CARD && id !== LAST_CARD);
 /** Spec ch. 3: interest is exactly 1 whenever they have data. */
 export const CORE_CARDS = ["minutes", "top-artist", "top-artists", "top-tracks"] as const;
-/** New cards of batch 1 (spec ch. 11, task 2): their data comes from the whole history, which older datasets lack. */
-export const NEW_CARDS = ["loop-of-year", "comebacks", "rise", "drop", "most-loyal"] as const;
+/** New cards (spec ch. 11, tasks 2 and 3): their data comes from the whole history, which older datasets lack. */
+export const NEW_CARDS = ["first-track", "long-forms", "top-guest", "year-long-track", "searched", "loop-of-year", "comebacks", "rise", "drop", "most-loyal"] as const;
 /** Reason of a new card on a dataset built before it (old saved result, demo, gallery fixture). */
 export const NEEDS_FILE = "new.needsFile";
 
 /** True when the dataset was built before the new cards existed, so they cannot be shown. */
 export function lacksNewCardData(d: WrappedDataset): boolean {
-  return d.most_loyal === undefined || d.loop_of_year === undefined || d.comebacks === undefined || d.rise === undefined || d.drop === undefined;
+  return (
+    d.most_loyal === undefined ||
+    d.loop_of_year === undefined ||
+    d.comebacks === undefined ||
+    d.rise === undefined ||
+    d.drop === undefined ||
+    // batch 2: a result saved between the two batches has the fields above but not these
+    d.first_track === undefined ||
+    d.top_guest === undefined ||
+    d.year_long_track === undefined ||
+    d.long_forms === undefined ||
+    d.searched === undefined
+  );
 }
 
 export interface PoolEntry {
@@ -99,6 +111,34 @@ const RULES: Record<string, (d: WrappedDataset) => Judged> = {
     const hasData = d.breakthrough_artists.length > 0;
     if (historyYears(d).length <= 1) return { hasData, interest: T.discoveries.firstYearInterest, low: "discoveries.firstYear" };
     return { hasData, interest: ratio(d.breakthrough_artists.length, T.discoveries.breakthroughs) };
+  },
+  "first-track": (d) => {
+    if (d.first_track === undefined) return NO_FIELD;
+    const f = d.first_track;
+    if (!f) return { hasData: false, interest: 0 };
+    // spec ch. 5: either is enough. Above the threshold: plays / 5, or 1 + 1/20 for every place above #20.
+    const top = T.firstTrack.artistTopRank;
+    const byRank = f.artist_rank !== null && f.artist_rank >= 1 && f.artist_rank <= top ? 1 + (top - f.artist_rank) / top : 0;
+    return { hasData: true, interest: Math.max(ratio(f.later_plays, T.firstTrack.laterPlays), byRank) };
+  },
+  "long-forms": (d) => {
+    if (d.long_forms === undefined) return NO_FIELD;
+    return { hasData: d.long_forms.count >= T.longForms.minEvents, interest: ratio(d.long_forms.count, T.longForms.events) };
+  },
+  "top-guest": (d) => {
+    if (d.top_guest === undefined) return NO_FIELD;
+    const top = d.top_guest.guests[0];
+    return { hasData: d.top_guest.guest_plays >= T.topGuest.minGuestPlays && Boolean(top), interest: top ? ratio(top.plays, T.topGuest.guestPlays) : 0 };
+  },
+  "year-long-track": (d) => {
+    if (d.year_long_track === undefined) return NO_FIELD;
+    const y = d.year_long_track;
+    if (!y || y.months_in_year < T.yearLongTrack.minMonthsInYear || y.months < T.yearLongTrack.minMonths) return { hasData: false, interest: 0 };
+    return { hasData: true, interest: ratio(y.months, T.yearLongTrack.months) };
+  },
+  searched: (d) => {
+    if (d.searched === undefined) return NO_FIELD;
+    return { hasData: d.searched.count >= T.searched.minSearches, interest: ratio(d.searched.count, T.searched.searches) };
   },
   "loop-of-year": (d) => {
     if (d.loop_of_year === undefined) return NO_FIELD;

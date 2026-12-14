@@ -232,6 +232,142 @@ export interface YearShifts {
   months: { prev: number; now: number };
 }
 
+/** The first play of the year (first 3 local days), spec etap 3 ch. 5. */
+export interface FirstTrack {
+  title: string;
+  artist: string;
+  cover: string | null;
+  /** Local "YYYY-MM-DD" and "HH:MM" of the play. */
+  date: string;
+  time: string;
+  /** Plays of the song (versions summed) in the year after this one. */
+  later_plays: number;
+  /** The last day of the year the song was played. */
+  last_play: string;
+  /** Plays of the song per calendar month of the year (0 = January), the first play included. */
+  by_month: number[];
+  /** The artist's plays in the year and rank among all artists (1 = most played). */
+  artist_plays: number;
+  /** null = the artist is outside the dataset's own ranking (`top_artists`), so no rank is shown. */
+  artist_rank: number | null;
+  /** The artist's plays per calendar month of the year (0 = January). */
+  artist_by_month?: number[];
+  /** The next play of anything after the first one; null = there was none. */
+  next_play?: { title: string; artist: string; date: string; time: string } | null;
+  /** The artist's next play after the first one (any track); null = there was none. */
+  artist_next?: { title: string; date: string; time: string } | null;
+  /** What followed on that first day: the first plays in order, this one first. At most 4. */
+  first_day: { title: string; artist: string; time: string }[];
+  /** Plays on that first day. */
+  first_day_plays: number;
+}
+
+/** A guest on other artists' recordings (`recordings.guests`), plays in the year. */
+export interface GuestArtist {
+  name: string;
+  image: string | null;
+  /** Plays of recordings where they are a guest and not the main artist. */
+  plays: number;
+  /** Different songs they guest on. */
+  tracks: number;
+  /** Main artists they guested with, most played first. At most 3. */
+  hosts: { name: string; image: string | null; plays: number }[];
+  /** All the main artists they guested with. */
+  host_count: number;
+  /** Their most played guest spots. At most 3. */
+  top_tracks: { title: string; artist: string; plays: number; image?: string | null }[];
+  /** Their own plays as the main artist in the year. */
+  own_plays: number;
+}
+
+export interface TopGuests {
+  /** Plays in the year of recordings with at least one guest. */
+  guest_plays: number;
+  /** Share of the year's plays that had a guest, percent. */
+  guest_share_pct: number;
+  /** Most played first. At most 4. */
+  guests: GuestArtist[];
+}
+
+/** A song present in the most months of the year (versions summed). */
+export interface YearLongSong {
+  title: string;
+  artist: string;
+  cover: string | null;
+  /** Calendar months of the year with at least one play. */
+  months: number;
+  plays: number;
+  /** Plays per calendar month (0 = January). */
+  by_month: number[];
+}
+
+export interface YearLongTrack extends YearLongSong {
+  /** Months of the year with any play at all (the denominator). */
+  months_in_year: number;
+  first_play: string;
+  last_play: string;
+  /** The most months in a row with a play. */
+  longest_streak: number;
+  /** The next songs by months, then plays. At most 2. */
+  runners: YearLongSong[];
+}
+
+/** One set or concert (a `long` recording) played in the year. */
+export interface LongFormItem {
+  title: string;
+  artist: string;
+  channel: string;
+  /** Length of the video in minutes. */
+  length_min: number;
+  /** Times it was started in the year, and the minutes listened. */
+  plays: number;
+  listened_min: number;
+  /** The last day it was played. */
+  last_day: string;
+}
+
+export interface LongForms {
+  /** `long` entries in the year. */
+  count: number;
+  /** Different sets and concerts. */
+  distinct: number;
+  /** Minutes listened to long forms in the year. */
+  minutes: number;
+  /** Most listened first. At most 4. */
+  items: LongFormItem[];
+  /** The channel with the most long-form plays. */
+  top_channel: { name: string; plays: number } | null;
+  /** Long-form plays per calendar month (0 = January). */
+  by_month: number[];
+}
+
+/** An artist the listener searched for and then played. */
+export interface SearchedArtist {
+  name: string;
+  image: string | null;
+  /** Confirmed searches in the year. */
+  searches: number;
+  /** The track most often played right after searching. */
+  track: string;
+  /** The artist's plays in the year. */
+  plays: number;
+  /** The day of the last search. */
+  last_search: string;
+}
+
+export interface Searched {
+  /** Searches in the year that ended in a play within 10 minutes. */
+  count: number;
+  /** Different artists searched for. */
+  distinct_artists: number;
+  /** Most searched first. At most 4. */
+  artists: SearchedArtist[];
+  /** Searches per calendar month (0 = January). */
+  by_month: number[];
+  /** The day with the most searches. */
+  busiest_day: { date: string; count: number } | null;
+}
+
 export interface WrappedDataset {
   meta: {
     source: string;
@@ -435,4 +571,14 @@ export interface WrappedDataset {
   comebacks?: ComebackArtist[];
   rise?: YearShifts;
   drop?: YearShifts;
+  /*
+   * New cards, batch 2. Optional for the same reason.
+   */
+  /** null = no play in the first 3 days of the year. */
+  first_track?: FirstTrack | null;
+  top_guest?: TopGuests;
+  /** null = no play in the year. */
+  year_long_track?: YearLongTrack | null;
+  long_forms?: LongForms;
+  searched?: Searched;
 }

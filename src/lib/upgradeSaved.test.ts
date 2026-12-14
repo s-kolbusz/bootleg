@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { asFile, makeHtml, makeZip, multiYearHistory } from "./__fixtures__/synthetic";
 import { createExtractStore, createMemoryStore } from "./extract/store";
 import { TakeoutEngine } from "./takeout/engine";
-import { evaluatePool, NEW_CARDS } from "./cards/pool";
+import { evaluatePool, lacksNewCardData, NEW_CARDS } from "./cards/pool";
 import type { SavedResult } from "./persist";
 import type { WrappedDataset } from "../types/wrapped";
 import { upgradeSavedResult } from "./upgradeSaved";
@@ -17,6 +17,21 @@ function oldDataset(d: WrappedDataset): WrappedDataset {
   delete out.comebacks;
   delete out.rise;
   delete out.drop;
+  delete out.first_track;
+  delete out.top_guest;
+  delete out.year_long_track;
+  delete out.long_forms;
+  delete out.searched;
+  return out;
+}
+/** The dataset as saved after batch 1 and before batch 2: only the batch 2 fields are missing. */
+function batch1Dataset(d: WrappedDataset): WrappedDataset {
+  const out = { ...d };
+  delete out.first_track;
+  delete out.top_guest;
+  delete out.year_long_track;
+  delete out.long_forms;
+  delete out.searched;
   return out;
 }
 const saved = (dataset: WrappedDataset, includeRegularYt = true): SavedResult => ({ dataset, regularYtPlays: 0, includeRegularYt, savedAt: 1 });
@@ -41,6 +56,24 @@ describe("old saved results (spec etap 3, ch. 8, U13)", () => {
     expect(fresh.every((e) => e.reason !== "new.needsFile")).toBe(true);
     expect(fresh.find((e) => e.id === "drop")?.reason).toBe("drop.partial");
     expect(dispose).toHaveBeenCalled();
+  });
+
+  it("a result saved between the two batches (batch 2 fields missing) is rebuilt too", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const { dataset } = await new TakeoutEngine(store).parse([multiZip()]);
+    for (const field of ["first_track", "top_guest", "year_long_track", "long_forms", "searched"] as const) {
+      const one = { ...dataset };
+      delete one[field];
+      expect(lacksNewCardData(one), field).toBe(true);
+    }
+    expect(lacksNewCardData(dataset)).toBe(false);
+    const up = await upgradeSavedResult(saved(batch1Dataset(dataset)), () => new TakeoutEngine(store));
+    expect(up?.dataset.year_long_track).toBeTruthy();
+    expect(up?.dataset.long_forms).toBeDefined();
+    expect(up?.dataset.searched).toBeDefined();
+    expect(up?.dataset.top_guest).toBeDefined();
+    expect(up?.dataset.first_track).toBeDefined();
+    expect(evaluatePool(up!.dataset).every((e) => e.reason !== "new.needsFile")).toBe(true);
   });
 
   it("keeps the saved year, not the stored summary year", async () => {

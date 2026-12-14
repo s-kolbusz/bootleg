@@ -16,7 +16,7 @@ import type { OEmbedFetch } from "../extract/saved";
 import { loadExtract, saveExtract } from "../extract/store";
 import type { ExtractResult } from "../extract/types";
 import { buildDataset } from "./build";
-import { historyEventsOf } from "../cards/history";
+import { historyEventsOf, historySearchesOf } from "../cards/history";
 import { TakeoutError } from "./errors";
 import { ingestTakeout } from "./ingest";
 import type { NamedBlob } from "./zip";
@@ -89,8 +89,12 @@ interface ExtractStoreLike {
   loadExtract: () => Promise<ExtractResult | null>;
 }
 
-/** The whole history with kinds, loops and intent, for the new cards (spec etap 3, batch 1). */
-const historyOf = (r: ExtractResult, includeRegularYt: boolean) => ({ events: historyEventsOf(r, { includeRegularYt }), monthsWithData: r.monthsWithData });
+/** The whole history with kinds, loops and intent, for the new cards (spec etap 3, batches 1 and 2). */
+const historyOf = (r: ExtractResult, includeRegularYt: boolean) => ({
+  events: historyEventsOf(r, { includeRegularYt }),
+  monthsWithData: r.monthsWithData,
+  searches: historySearchesOf(r),
+});
 
 function infoOf(result: ExtractResult, built: ReturnType<typeof buildDataset>, historyEntriesFound: number): SessionInfo {
   return {

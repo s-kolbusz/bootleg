@@ -127,7 +127,7 @@ export function KickerRow({
           {badge && (
             <span
               style={{ backgroundColor: theme.accent, color: theme.accentText }}
-              className="inline-block mt-1 px-3 py-0.5 rounded-full font-display text-[18px] font-black tabular-nums whitespace-nowrap"
+              className="inline-block max-w-full truncate align-top mt-1 px-3 py-0.5 rounded-full font-display text-[18px] font-black tabular-nums whitespace-nowrap"
             >
               {badge}
             </span>
@@ -163,3 +163,21 @@ const luminance = (hex: string) => {
 /** The gradient of the one highlighted bar on a dark inset panel (cards 01, 02); a dark accent would vanish there, so it is left out. */
 export const highlightBar = (theme: PosterPalette) =>
   luminance(theme.accent) < 0.25 ? `linear-gradient(180deg, ${theme.secondary}, ${theme.secondary}B3)` : `linear-gradient(180deg, ${theme.accent}, ${theme.secondary})`;
+
+/** The twelve months as single letters ("J", "F", …) in the card's language. */
+export function monthInitials(lang: Lang): string[] {
+  return Array.from({ length: 12 }, (_, m) =>
+    new Intl.DateTimeFormat(lang === "pl" ? "pl-PL" : "en-US", { month: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2001, m, 15)))
+  );
+}
+
+/** Index of the largest value (the first one on a tie). */
+export const peakIndex = (values: number[]) => values.reduce((b, n, i) => (n > values[b] ? i : b), 0);
+
+/**
+ * A dark panel that sits on the accent colour. In a palette whose accent is
+ * itself dark, the strong surface would vanish there, so the panel turns into
+ * a light veil and keeps the accent's own text colour.
+ */
+export const insetOnAccent = (theme: PosterPalette): { backgroundColor: string; color: string } =>
+  luminance(theme.accent) < 0.25 ? { backgroundColor: "rgba(255,255,255,0.12)", color: theme.accentText } : { backgroundColor: theme.surfaceStrong, color: "#FFFFFF" };

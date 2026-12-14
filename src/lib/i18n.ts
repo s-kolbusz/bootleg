@@ -81,13 +81,18 @@ export const formatMicrogenreLabel = (raw: string) => {
 
 export const SLIDE_TITLES: { id: string; pl: string; en: string }[] = [
   { id: "intro", pl: "Rok, który grał", en: "2026 Unfiltered" },
+  { id: "first-track", pl: "Pierwszy utwór roku", en: "First Track of the Year" },
   { id: "minutes", pl: "Czas na liczniku", en: "48k Min & Time Trade" },
   { id: "microgenres", pl: "Mikrogatunki i randki", en: "Microgenres & Whiplash" },
   { id: "cities", pl: "Mapa brzmień", en: "Sound Cities & 3 AM" },
   { id: "eras", pl: "Sezony jednej fazy", en: "New Music & Eras" },
+  { id: "long-forms", pl: "Sety i koncerty", en: "Sets & Concerts" },
   { id: "top-artist", pl: "Kto zajął kolejkę", en: "Quiz & #1 Artist" },
   { id: "top-artists", pl: "Ekipa od nadgodzin", en: "The Inner Circle" },
+  { id: "top-guest", pl: "Gość roku", en: "Top Guest" },
   { id: "top-tracks", pl: "Głośnik po przejściach", en: "Top 5 Anthems" },
+  { id: "year-long-track", pl: "Utwór na cały rok", en: "The Track That Lasted All Year" },
+  { id: "searched", pl: "Szukane ręcznie", en: "Searched by Hand" },
   { id: "obsessions", pl: "Diagnoza: brak pauzy", en: "Marathons & Peak Day" },
   { id: "loop-of-year", pl: "Pętla roku", en: "Loop of the Year" },
   { id: "comebacks", pl: "Powroty", en: "Comebacks" },

@@ -119,4 +119,49 @@ export const T = {
     /** …and of at least this many plays. Interest is the smaller of the two ratios. */
     minFall: 40,
   },
+
+  /*
+   * New cards, batch 2 (spec etap 3, ch. 5). Same plays as batch 1, in the year.
+   */
+
+  firstTrack: {
+    /** Spec ch. 5: the first play must fall in the first this many days of the year (local time). */
+    days: 3,
+    /** Spec ch. 5: interest 1 when the track was played this many more times in the year… */
+    laterPlays: 5,
+    /** …or when its artist is in the year's top this many. Interest is the larger of the two. */
+    artistTopRank: 20,
+  },
+
+  topGuest: {
+    /** Spec ch. 5: plays in the year of recordings with a guest, or there is nothing to rank. */
+    minGuestPlays: 10,
+    /** Spec ch. 5: interest 1 when the #1 guest has this many plays as a guest (never as the main artist). */
+    guestPlays: 20,
+  },
+
+  yearLongTrack: {
+    /** Spec ch. 5: months of the year with any play; a shorter year cannot show a track that lasted. */
+    minMonthsInYear: 6,
+    /** Review, SEB-524: the song itself needs a play in this many months, or the top-up rule could show "stayed all year" for a song heard in two. */
+    minMonths: 6,
+    /** Spec ch. 5: interest 1 when one song (versions summed) has a play in this many months of the year. */
+    months: 8,
+  },
+
+  longForms: {
+    /** Spec ch. 5: `long` entries in the year (sets and concerts over 20 minutes with a known length). */
+    minEvents: 3,
+    /** Spec ch. 5: interest 1 at this many. */
+    events: 10,
+  },
+
+  searched: {
+    /** Spec ch. 5: confirmed searches in the year. */
+    minSearches: 5,
+    /** Spec ch. 5: interest 1 at this many searches that ended in a play. */
+    searches: 20,
+    /** The extraction confirms a search by a play of the artist within 10 minutes (searches.ts); the card finds that play in the same window. */
+    confirmMs: 10 * 60_000,
+  },
 } as const;

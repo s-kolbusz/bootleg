@@ -20,6 +20,11 @@ function ev(day: string, artist: string, o: Partial<HistoryEvent> = {}): History
     title: "Song",
     kind: "play",
     loopCount: 0,
+    time: "12:00",
+    guests: [],
+    channel: `${artist} - Topic`,
+    listenedSec: 200,
+    durationSec: null,
     ...o,
   };
 }
@@ -252,6 +257,37 @@ describe("historyEventsOf / historyCardsFromExtract", () => {
   });
 });
 
+describe("batch 2 from the extraction", () => {
+  it("guests, the channel, the local time and the length reach the history events; searches come with the artist's name", async () => {
+    const blocks: RawBlock[] = [];
+    const base = Date.UTC(2026, 0, 1, 2, 7); // 03:07 local on 1 Jan
+    blocks.push(block(base, "zaliaaaaaa0", "Noc (feat. Gibbs)", "Zalia - Topic"));
+    blocks.push(block(base + 4 * 60000, "zaliaaaaaa1", "Dzien", "Zalia - Topic"));
+    // a set with a known length; the last entry of its session, so the listened time is capped at an hour (timing.ts)
+    blocks.push(block(base + 8 * 60000, "kizoset0001", "Kizo | Boiler Room Berlin DJ Set", "Boiler Room"));
+    blocks.push(block(base + 98 * 60000, "zaliaaaaaa1", "Dzien", "Zalia - Topic"));
+    for (let d = 1; d < 20; d++) for (let i = 0; i < 3; i++) blocks.push(block(base + d * 86400000 + i * 4 * 60000, "zaliaaaaaa" + i, i ? `Dzien ${i}` : "Noc (feat. Gibbs)", "Zalia - Topic"));
+    const searchAt = base + 30 * 86400000;
+    blocks.push(block(searchAt + 60000, "zaliaaaaaa1", "Dzien", "Zalia - Topic"));
+    blocks.push(block(searchAt + 5 * 60000, "zaliaaaaaa2", "Dzien 2", "Zalia - Topic"));
+    const r = await extract(
+      { watch: [{ label: "h", kind: "html", blocks }], searches: [{ query: "zalia", timeRaw: cet(searchAt), tzLabel: "CET", timeIsUtc: false }], library: null, playlists: [], playlistIndex: null },
+      { deviceZone: "Europe/Warsaw", summaryYear: 2026, knownDurations: new Map([["kizoset0001", { sec: 5400, source: "youtube" }]]) }
+    );
+    const all = historyEventsOf(r, { includeRegularYt: true });
+    expect(all[0]).toMatchObject({ artist: "Zalia", title: "Noc", time: "03:07", guests: ["Gibbs"], channel: "Zalia - Topic" });
+    const set = all.find((e) => e.kind === "long")!;
+    expect(set).toMatchObject({ artist: "Kizo", channel: "Boiler Room", durationSec: 5400, listenedSec: 3600 });
+
+    const cards = historyCardsFromExtract(r, { year: 2026 });
+    expect(cards.first_track).toMatchObject({ title: "Noc", artist: "Zalia", date: "2026-01-01", time: "03:07", later_plays: 19 });
+    expect(cards.top_guest.guests[0]).toMatchObject({ name: "Gibbs", plays: 20, tracks: 1, own_plays: 0 });
+    expect(cards.long_forms).toMatchObject({ count: 1, minutes: 60, items: [{ artist: "Kizo", channel: "Boiler Room", length_min: 90 }] });
+    expect(cards.searched).toMatchObject({ count: 1, artists: [{ name: "Zalia", searches: 1, track: "Dzien" }] });
+    expect(cards.year_long_track).toMatchObject({ artist: "Zalia", months: 1 });
+  });
+});
+
 describe("card detail fields (design rework)", () => {
   it("most-loyal: the longest run of qualifying months in a row and the first month heard", () => {
     // Jan..Apr qualify (3 plays), May has 2, Jun..Aug qualify: longest run 4; first heard Dec 2024 (1 play)
@@ -304,5 +340,187 @@ describe("card detail fields (design rework)", () => {
     expect([riser.prev_rank, riser.rank]).toEqual([3, 1]);
     const gone = r.drop.artists.find((a) => a.name === "Gone")!;
     expect([gone.prev_rank, gone.rank]).toEqual([2, null]);
+  });
+});
+
+/** A play at an exact local minute; tsMs follows the clock so order and the 10-minute search window work. */
+const at = (day: string, time: string, artist: string, o: Partial<HistoryEvent> = {}) => ev(day, artist, { tsMs: Date.parse(`${day}T${time}:00Z`), time, ...o });
+
+describe("first-track (batch 2)", () => {
+  it("the first play (not a skip) in the first 3 days, with its date, time and what the year did with it", () => {
+    const s = { song: "uzi|what", title: "What You Saying" };
+    const events = [
+      at("2025-12-31", "23:50", "Old Year"),
+      at("2026-01-02", "03:01", "Skipped", { kind: "skip" }),
+      at("2026-01-02", "03:07", "Uzi", s),
+      at("2026-01-02", "03:11", "Kizo", { song: "kizo|a", title: "Anthem" }),
+      at("2026-01-02", "03:15", "Kizo", { song: "kizo|b", title: "Fog" }),
+      at("2026-01-02", "03:19", "Uzi", { ...s, title: "What You Saying (Live)" }),
+      at("2026-01-02", "03:23", "Kizo", { song: "kizo|a", title: "Anthem" }),
+      at("2026-03-05", "10:00", "Uzi", s),
+      at("2026-09-09", "10:00", "Uzi", s),
+      at("2026-09-10", "10:00", "Uzi", { ...s, kind: "skip" }),
+      ...times(5, (i) => at(`2026-02-${p2(i + 1)}`, "10:00", "Kizo", { song: "kizo|c", title: "C" })),
+    ];
+    const f = computeHistoryCards(events, 2026, { 2026: 12 }).first_track!;
+    expect(f).toMatchObject({ title: "What You Saying", artist: "Uzi", date: "2026-01-02", time: "03:07", later_plays: 3, last_play: "2026-09-09", artist_plays: 4, artist_rank: 2, first_day_plays: 5 });
+    expect(f.by_month).toEqual([2, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
+    expect(f.first_day.map((x) => [x.title, x.artist, x.time])).toEqual([
+      ["What You Saying", "Uzi", "03:07"],
+      ["Anthem", "Kizo", "03:11"],
+      ["Fog", "Kizo", "03:15"],
+      ["What You Saying (Live)", "Uzi", "03:19"],
+    ]);
+  });
+
+  it("what came after it: the next play of anything, the artist's next play and the artist's months", () => {
+    const events = [
+      at("2026-01-01", "00:10", "Solo", { song: "solo|a", title: "Opener" }),
+      at("2026-01-01", "00:11", "Skip", { kind: "skip" }),
+      at("2026-01-04", "10:00", "Other", { song: "other|x", title: "X" }),
+      at("2026-02-10", "21:30", "Solo", { song: "solo|b", title: "Second" }),
+      at("2026-02-11", "21:30", "Solo", { song: "solo|b", title: "Second" }),
+    ];
+    const f = computeHistoryCards(events, 2026, { 2026: 12 }).first_track!;
+    expect(f).toMatchObject({ later_plays: 0, first_day_plays: 1 });
+    expect(f.next_play).toEqual({ title: "X", artist: "Other", date: "2026-01-04", time: "10:00" });
+    expect(f.artist_next).toEqual({ title: "Second", date: "2026-02-10", time: "21:30" });
+    expect(f.artist_by_month).toEqual([1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const alone = computeHistoryCards(events.slice(0, 2), 2026, { 2026: 12 }).first_track!;
+    expect(alone.next_play).toBeNull();
+    expect(alone.artist_next).toBeNull();
+  });
+
+  it("is null when the year's first play comes after 3 January", () => {
+    expect(computeHistoryCards([at("2026-01-04", "00:10", "A")], 2026, { 2026: 12 }).first_track).toBeNull();
+    expect(computeHistoryCards([at("2026-01-03", "23:50", "A")], 2026, { 2026: 12 }).first_track).not.toBeNull();
+  });
+});
+
+describe("top-guest (batch 2)", () => {
+  it("counts plays of recordings where the guest is not the main artist, in the year", () => {
+    const events = [
+      ...times(6, (i) => ev(`2026-02-${p2(i + 1)}`, "Host A", { song: "a|one", title: "One", guests: ["Gibbs"] })),
+      ...times(4, (i) => ev(`2026-03-${p2(i + 1)}`, "Host B", { song: "b|two", title: "Two", guests: ["gibbs", "Other"] })),
+      // the guest's own recording that lists them: not a guest spot
+      ...times(9, (i) => ev(`2026-04-${p2(i + 1)}`, "Gibbs", { song: "g|own", title: "Own", guests: ["Gibbs"] })),
+      ev("2026-05-01", "Host A", { song: "a|one", title: "One", guests: ["Gibbs"], kind: "skip" }),
+      ev("2025-05-01", "Host A", { song: "a|one", title: "One", guests: ["Gibbs"] }),
+      ...times(10, (i) => ev(`2026-06-${p2(i + 1)}`, "Solo")),
+    ];
+    const g = computeHistoryCards(events, 2026, { 2026: 12 }).top_guest;
+    expect(g.guest_plays).toBe(10);
+    expect(g.guest_share_pct).toBe(Math.round((100 * 10) / 29));
+    expect(g.guests.map((x) => [x.name, x.plays, x.tracks])).toEqual([
+      ["Gibbs", 10, 2],
+      ["Other", 4, 1],
+    ]);
+    expect(g.guests[0]).toMatchObject({ own_plays: 9, host_count: 2, hosts: [{ name: "Host A", image: null, plays: 6 }, { name: "Host B", image: null, plays: 4 }], top_tracks: [{ title: "One", artist: "Host A", plays: 6 }, { title: "Two", artist: "Host B", plays: 4 }] });
+  });
+
+  it("has no guests without guest recordings", () => {
+    expect(computeHistoryCards([ev("2026-01-01", "A")], 2026, { 2026: 1 }).top_guest).toEqual({ guest_plays: 0, guest_share_pct: 0, guests: [] });
+  });
+});
+
+describe("year-long-track (batch 2)", () => {
+  it("the song with plays in the most months; versions summed; ties by plays", () => {
+    const months = (n: number) => Array.from({ length: n }, (_, i) => `2026-${p2(i + 1)}`);
+    const events = [
+      // 8 months, 8 plays, two versions of one song
+      ...months(8).map((m, i) => ev(`${m}-05`, "Pezet", { song: "pezet|wendy", title: i % 4 === 0 ? "Wendy Darling (Live)" : "Wendy Darling" })),
+      // 8 months too, but 9 plays: wins the tie
+      ...months(8).map((m) => ev(`${m}-06`, "Kizo", { song: "kizo|a", title: "Anthem" })),
+      ev("2026-01-07", "Kizo", { song: "kizo|a", title: "Anthem" }),
+      // far more plays, in 2 months only
+      ...times(40, (i) => ev(`2026-0${1 + (i % 2)}-10`, "Binge", { song: "binge|x", title: "X" })),
+      ev("2026-11-01", "Late", { kind: "skip" }),
+      ev("2025-12-01", "Kizo", { song: "kizo|a", title: "Anthem" }),
+    ];
+    const y = computeHistoryCards(events, 2026, { 2026: 12 }).year_long_track!;
+    expect(y).toMatchObject({ title: "Anthem", artist: "Kizo", months: 8, plays: 9, months_in_year: 8, first_play: "2026-01-06", last_play: "2026-08-06", longest_streak: 8 });
+    expect(y.by_month).toEqual([2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]);
+    expect(y.runners.map((r) => [r.title, r.months, r.plays])).toEqual([
+      ["Wendy Darling", 8, 8],
+      ["X", 2, 40],
+    ]);
+  });
+
+  it("the longest run of months in a row; null without plays in the year", () => {
+    const events = ["01", "02", "04", "05", "06", "09"].map((m) => ev(`2026-${m}-03`, "A"));
+    expect(computeHistoryCards(events, 2026, { 2026: 12 }).year_long_track).toMatchObject({ months: 6, longest_streak: 3, months_in_year: 6 });
+    expect(computeHistoryCards([ev("2025-01-01", "A")], 2026, { 2025: 1 }).year_long_track).toBeNull();
+  });
+});
+
+describe("long-forms (batch 2)", () => {
+  it("long entries of the year by set: title, channel, length, times played, minutes", () => {
+    const set = (day: string, artist: string, title: string, channel: string, durationSec: number, listenedSec: number) =>
+      ev(day, artist, { kind: "long", song: `${artist}|${title}`, title, channel, durationSec, listenedSec });
+    const events = [
+      set("2026-02-01", "Kobosil", "Boiler Room Berlin", "Boiler Room", 3720, 3600),
+      set("2026-03-01", "Kobosil", "Boiler Room Berlin", "Boiler Room", 3720, 1800),
+      set("2026-03-02", "Overmono", "Boiler Room London", "Boiler Room", 3480, 3000),
+      set("2026-04-01", "Amelie Lens", "Cercle Live Set", "Cercle", 5400, 5400),
+      set("2025-04-01", "Amelie Lens", "Cercle Live Set", "Cercle", 5400, 5400),
+      ev("2026-04-02", "Amelie Lens"),
+    ];
+    const l = computeHistoryCards(events, 2026, { 2026: 12 }).long_forms;
+    expect(l).toMatchObject({ count: 4, distinct: 3, minutes: 230, top_channel: { name: "Boiler Room", plays: 3 } });
+    expect(l.by_month).toEqual([0, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(l.items).toEqual([
+      { title: "Boiler Room Berlin", artist: "Kobosil", channel: "Boiler Room", length_min: 62, plays: 2, listened_min: 90, last_day: "2026-03-01" },
+      { title: "Cercle Live Set", artist: "Amelie Lens", channel: "Cercle", length_min: 90, plays: 1, listened_min: 90, last_day: "2026-04-01" },
+      { title: "Boiler Room London", artist: "Overmono", channel: "Boiler Room", length_min: 58, plays: 1, listened_min: 50, last_day: "2026-03-02" },
+    ]);
+  });
+
+  it("is empty without long entries", () => {
+    expect(computeHistoryCards([ev("2026-01-01", "A")], 2026, { 2026: 1 }).long_forms).toMatchObject({ count: 0, distinct: 0, minutes: 0, items: [], top_channel: null });
+  });
+});
+
+describe("searched (batch 2)", () => {
+  const ms = (day: string, time: string) => Date.parse(`${day}T${time}:00Z`);
+  it("a search counts when the artist is played (not skipped) within 10 minutes, in the year", () => {
+    const events = [
+      at("2026-02-01", "10:05", "Zalia", { song: "z|noc", title: "Noc" }),
+      at("2026-02-03", "10:02", "Zalia", { song: "z|noc", title: "Noc" }),
+      at("2026-02-05", "10:03", "Zalia", { song: "z|dzien", title: "Dzien" }),
+      at("2026-02-05", "20:11", "Zalia", { song: "z|dzien", title: "Dzien" }), // 11 minutes after the search
+      at("2026-03-01", "09:01", "Kizo", { kind: "skip" }),
+      at("2026-03-01", "09:04", "Kizo", { song: "k|a", title: "Anthem" }),
+      at("2025-03-01", "09:04", "Kizo", { song: "k|a", title: "Anthem" }),
+      ...times(4, (i) => at(`2026-05-${p2(i + 1)}`, "10:00", "Kizo")),
+    ];
+    const searches = [
+      { artist: "Zalia", tsMs: ms("2026-02-01", "10:00") },
+      { artist: "Zalia", tsMs: ms("2026-02-03", "10:00") },
+      { artist: "Zalia", tsMs: ms("2026-02-05", "10:00") },
+      { artist: "Zalia", tsMs: ms("2026-02-05", "20:00") }, // no play in time
+      { artist: "Kizo", tsMs: ms("2026-03-01", "09:00") },
+      { artist: "Kizo", tsMs: ms("2025-03-01", "09:00") }, // last year
+      { artist: "Nobody", tsMs: ms("2026-03-01", "09:00") },
+    ];
+    const s = computeHistoryCards(events, 2026, { 2026: 12 }, searches).searched;
+    expect(s).toMatchObject({ count: 4, distinct_artists: 2 });
+    expect(s.by_month).toEqual([0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(s.artists).toEqual([
+      { name: "Zalia", image: null, searches: 3, track: "Noc", plays: 4, last_search: "2026-02-05" },
+      { name: "Kizo", image: null, searches: 1, track: "Anthem", plays: 5, last_search: "2026-03-01" },
+    ]);
+    expect(s.busiest_day).toEqual({ date: "2026-02-01", count: 1 });
+  });
+
+  it("one search that matched two artists counts once in the total", () => {
+    const t = ms("2026-02-01", "10:00");
+    const events = [at("2026-02-01", "10:02", "A"), at("2026-02-01", "10:04", "B")];
+    const s = computeHistoryCards(events, 2026, { 2026: 1 }, [{ artist: "A", tsMs: t }, { artist: "B", tsMs: t }]).searched;
+    expect(s.count).toBe(1);
+    expect(s.distinct_artists).toBe(2);
+  });
+
+  it("is empty without searches", () => {
+    expect(computeHistoryCards([ev("2026-01-01", "A")], 2026, { 2026: 1 }).searched).toMatchObject({ count: 0, artists: [], busiest_day: null });
   });
 });
