@@ -23,6 +23,8 @@ export interface EditsProp {
   onYear: (year: number) => void;
   onChannel: (id: string, counted: boolean) => void;
   onNewFile: () => void;
+  /** The saved cards predate the new card types and no file is stored to rebuild them (spec etap 3, ch. 8). */
+  newCardsNeedFile?: boolean;
 }
 
 interface Props {
@@ -209,7 +211,10 @@ function EditSections({ t, e }: { t: Dict; e: EditsProp }) {
   if (e.status === "missing") {
     return (
       <div>
-        <p className="text-[13px] leading-snug text-muted text-pretty mb-2">{t.customize.reupload}</p>
+        <p className="text-[13px] leading-snug text-muted text-pretty mb-2">
+          {t.customize.reupload}
+          {e.newCardsNeedFile && <span className="block mt-1">{t.customize.reuploadNewCards}</span>}
+        </p>
         <button type="button" className="btn btn-quiet" onClick={e.onNewFile}>
           {t.customize.reuploadButton}
         </button>

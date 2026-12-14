@@ -273,3 +273,75 @@ export function getDiscoveriesRoast(lang: Lang, year?: number, hasVeterans = tru
     veteransKicker: "VETERANS · 3+ YEARS, ZERO BREAKUPS",
   };
 }
+
+/*
+ * New cards, batch 1 (spec etap 3, ch. 10 step 5): the fallback "roast" lines,
+ * used until the text pool replaces them. Polish lines by ChatGPT, rated by agy.
+ */
+
+/** `sameAsCard11`: the #1 is also the first veteran on card 11 (spec U5), so the line can nod to it. */
+/** `kickers`: one per runner-up row (#2..#4). */
+export function getMostLoyalRoast(lang: Lang, name: string, sameAsCard11: boolean): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "STAŁY ZWIĄZEK",
+      headline: sameAsCard11 ? `${name}: znowu tutaj? Widzimy to.` : `${name} ma już klucze do Twojego mieszkania`,
+      kickers: ["Meldunek w kolejce", "Stały element wystroju", "Wciąż tu jest"],
+    };
+  }
+  return {
+    eyebrow: "LONG-TERM RELATIONSHIP",
+    headline: sameAsCard11 ? `${name} again. Yes, we noticed.` : `${name} has a key to your place`,
+    kickers: ["Pays rent in your queue", "Part of the furniture", "Still here, somehow"],
+  };
+}
+
+/** `daysMode`: the track is card 09's one-day loop too, so the line is about the days, not the record. */
+export function getLoopOfYearRoast(lang: Lang, daysMode: boolean): { eyebrow: string; headline: string } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "PRZYCISK POWTÓRKI ZŁOŻYŁ SKARGĘ",
+      headline: daysMode ? "To nie był wybryk. To styl życia." : "Jeden utwór, zero hamulców",
+    };
+  }
+  return {
+    eyebrow: "THE REPEAT BUTTON FILED A COMPLAINT",
+    headline: daysMode ? "Not a one-off. A lifestyle." : "One song, zero self-control",
+  };
+}
+
+/** `kickers`: one per "also came back" row. */
+export function getComebacksRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "MÓWISZ, ŻE TO KONIEC",
+      headline: `${name}: niby koniec, a wciąż wraca na playlistę`,
+      kickers: ["Miała być przerwa", "Jeszcze jeden raz"],
+    };
+  }
+  return { eyebrow: "SAID IT WAS OVER", headline: `${name}: the ex you keep texting`, kickers: ["You said never again", "One more time, apparently"] };
+}
+
+/** `kickers`: one per "also on the way up" row. */
+export function getRiseRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "OD GOŚCIA DO WSPÓŁLOKATORA",
+      headline: `${name}: miało być na chwilę, a zostaje na dobre`,
+      kickers: ["Nagle wszędzie", "Nikt nie zapraszał"],
+    };
+  }
+  return { eyebrow: "FROM GUEST TO ROOMMATE", headline: `${name} moved in and never left`, kickers: ["Suddenly everywhere", "Who let them in?"] };
+}
+
+/** `kickers`: one per "also fading out" row. */
+export function getDropRoast(lang: Lang, name: string): { eyebrow: string; headline: string; kickers: string[] } {
+  if (lang === "pl") {
+    return {
+      eyebrow: "TO NIE ONI, TO TY",
+      headline: `${name}: cisza po Twojej stronie`,
+      kickers: ["Bez pożegnania", "Nawet nie odpisuje"],
+    };
+  }
+  return { eyebrow: "IT'S NOT THEM, IT'S YOU", headline: `${name} got left on read`, kickers: ["Ghosted", "Left on read, too"] };
+}

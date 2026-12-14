@@ -12,6 +12,10 @@ import { Slide09Obsessions } from "./Slide09Obsessions";
 import { Slide10Personality } from "./Slide10Personality";
 import { Slide11Discoveries } from "./Slide11Discoveries";
 import { Slide12MasterSummary } from "./Slide12MasterSummary";
+import { SlideComebacks } from "./SlideComebacks";
+import { SlideLoopOfYear } from "./SlideLoopOfYear";
+import { SlideMostLoyal } from "./SlideMostLoyal";
+import { SlideDrop, SlideRise } from "./SlideYearShift";
 
 function SlideBackdrop({ index, theme }: { index: number; theme: PosterPalette }) {
   const stroke1 = theme.isLight ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.05)";
@@ -141,6 +145,21 @@ export function renderSlideContent(
       break;
     case "discoveries":
       content = <Slide11Discoveries {...props} />;
+      break;
+    case "loop-of-year":
+      content = <SlideLoopOfYear {...props} />;
+      break;
+    case "comebacks":
+      content = <SlideComebacks {...props} />;
+      break;
+    case "rise":
+      content = <SlideRise {...props} />;
+      break;
+    case "drop":
+      content = <SlideDrop {...props} />;
+      break;
+    case "most-loyal":
+      content = <SlideMostLoyal {...props} />;
       break;
     default:
       content = <Slide12MasterSummary {...props} />;

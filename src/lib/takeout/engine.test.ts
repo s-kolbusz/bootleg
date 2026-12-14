@@ -291,6 +291,27 @@ describe("TakeoutEngine year switch and channel exclusions", () => {
   });
 });
 
+describe("TakeoutEngine new cards (spec etap 3, batch 1)", () => {
+  const multiZip = () => asFile(makeZip({ "Takeout/YouTube/history/watch-history.html": makeHtml(multiYearHistory()) }), "t.zip");
+
+  it("every rebuild carries the new cards' data, for the year shown", async () => {
+    const store = createExtractStore(createMemoryStore());
+    const engine = new TakeoutEngine(store);
+    const { dataset } = await engine.parse([multiZip()]);
+    expect(dataset.drop?.previous_year).toBe(true);
+    expect(dataset.drop?.artists.map((a) => a.name).sort()).toEqual([...MULTI_YEAR.older].sort());
+    expect(dataset.most_loyal?.artists.length).toBeGreaterThan(0);
+    expect(dataset.comebacks).toBeDefined();
+    expect(dataset.loop_of_year).toBeDefined();
+    expect((await engine.recompute({ includeRegularYt: false })).drop?.artists.length).toBe(2);
+    const y2025 = await new TakeoutEngine(store).setYear(2025, { includeRegularYt: true });
+    // 2024 has 6 plays: a previous year, but nobody with enough plays to drop
+    expect(y2025.dataset.drop).toMatchObject({ previous_year: true, artists: [] });
+    const loaded = await new TakeoutEngine(store).load();
+    expect(loaded?.dataset.most_loyal).toBeDefined();
+  });
+});
+
 describe("TakeoutEngine enrichment after a year switch", () => {
   const multiZip = () => asFile(makeZip({ "Takeout/YouTube/history/watch-history.html": makeHtml(multiYearHistory()) }), "t.zip");
   function api(o: { gate?: Promise<void> } = {}) {

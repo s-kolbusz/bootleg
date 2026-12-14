@@ -91,3 +91,24 @@ export function hasQuietNights(data: WrappedDataset): boolean {
 export function isReturningArtist(artist: { plays: number; alltime_plays: number; years_active: number[]; prior_plays?: number }, year: number): boolean {
   return (artist.prior_plays ?? 0) > 0 || artist.alltime_plays > artist.plays || (artist.years_active || []).some((y) => y < year);
 }
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The loop of the year is the track card 09 already shows as its one-day loop
+ * (spec etap 3, ch. 9): then the new card talks about the days with a loop.
+ */
+export function loopMatchesCard09(data: WrappedDataset): boolean {
+  const l = data.loop_of_year;
+  if (!l) return false;
+  const o = data.obsessions;
+  const shown = [o.detected_loops?.[0], o.longest_loop].filter(Boolean) as { artist: string; title: string }[];
+  return shown.some((x) => sameName(x.artist, l.artist) && sameName(x.title, l.title));
+}
+
+/** The most loyal artist is also card 11's first veteran (spec U5). */
+export function loyalMatchesCard11(data: WrappedDataset): boolean {
+  const top = data.most_loyal?.artists[0];
+  const vet = data.veteran_artists[0];
+  return Boolean(top && vet && sameName(top.name, vet.name));
+}

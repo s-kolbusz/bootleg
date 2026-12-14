@@ -8,7 +8,7 @@ import { BRAND } from "./config/brand";
 import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
 import { refreshDatasetCopy } from "./lib/takeout/copy";
-import { NO_OVERRIDES, type CardOverrides } from "./lib/cards/pool";
+import { lacksNewCardData, NO_OVERRIDES, type CardOverrides } from "./lib/cards/pool";
 import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveCardOverrides, saveRebuild, saveSettings, saveUpload, type ShellSettings } from "./lib/persist";
 import type { Choices, EnrichSession, EnrichState, TakeoutSession } from "./lib/takeoutClient";
 import { withViewTransition } from "./lib/viewTransition";
@@ -135,6 +135,25 @@ export function App() {
         setResult({ dataset: refreshDatasetCopy(saved.dataset), isDemo: false, regularYtPlays: saved.regularYtPlays, session: null });
         setSettings((st) => ({ ...st, includeRegularYt: saved.includeRegularYt ?? true }));
         setOwnOverrides(saved.card_overrides ?? NO_OVERRIDES);
+        // saved before the new cards: rebuild from the stored extraction, as a year change does (spec etap 3, U13)
+        if (lacksNewCardData(saved.dataset)) {
+          Promise.all([import("./lib/takeoutClient"), import("./lib/upgradeSaved")])
+            .then(([{ openKeptSession }, { upgradeSavedResult }]) => upgradeSavedResult(saved, openKeptSession))
+            .then((up) => {
+              if (!alive || !up) return;
+              let replaced = false;
+              setResult((r) => {
+                // a new upload, the demo, or a rebuild that already has the new cards took over
+                if (!r || r.isDemo || r.session || !lacksNewCardData(r.dataset)) return r;
+                replaced = true;
+                return { ...r, dataset: up.dataset, regularYtPlays: up.regularYtPlays };
+              });
+              if (replaced) saveRebuild(up);
+            })
+            .catch(() => {
+              /* no worker or no stored extraction: the saved cards stay, the new ones have no data */
+            });
+        }
         // an unfinished enrichment (limit, closed tab) or a newer genre table: carry on in the background
         const st = loadSettings();
         if (st.coversEnabled && navigator.onLine) {
@@ -456,6 +475,7 @@ export function App() {
                 onYear: changeYear,
                 onChannel: toggleChannel,
                 onNewFile: () => startSetup("upload"),
+                newCardsNeedFile: lacksNewCardData(result.dataset),
               }
         }
         onNewFile={() => startSetup("upload")}

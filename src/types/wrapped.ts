@@ -150,6 +150,88 @@ export interface WhiplashReceipt {
   to_title: string;
 }
 
+/** An artist on the most-loyal card: whole history, months with at least 3 plays. */
+export interface LoyalArtist {
+  name: string;
+  image: string | null;
+  /** Calendar months (local time) with at least 3 plays. */
+  months: number;
+  /** Plays (play, loop, long) over the whole history. */
+  plays: number;
+  /** Plays per year, first to last year of the history. */
+  by_year: { year: number; plays: number }[];
+  /** The most qualifying months in a row (optional: saved before the design rework). */
+  longest_streak?: number;
+  /** "YYYY-MM" of the first play in the history. */
+  first_month?: string;
+}
+
+export interface MostLoyal {
+  /** Months with any data in the export (the denominator). */
+  months_with_data: number;
+  /** Best first: months, then plays. At most 4. */
+  artists: LoyalArtist[];
+}
+
+/** The track with the most loop repeats over the whole year (not card 09's one-day record). */
+export interface LoopOfYear {
+  title: string;
+  artist: string;
+  cover: string | null;
+  /** Extra repeats summed over the year (sum of loopCount - 1). */
+  extra_plays: number;
+  /** Days with a loop of this track. */
+  loop_days: number;
+  /** The day with the most extra repeats, and how many. */
+  best_day: string;
+  best_day_extra: number;
+  /** Every day with a loop of this track, oldest first. */
+  loop_dates: string[];
+  /** The longest single run (plays in a row, loopCount) and its day. Optional: saved before the design rework. */
+  longest_run?: number;
+  longest_run_day?: string;
+}
+
+/** An artist the listener returned to after a break (intent > 0). */
+export interface ComebackArtist {
+  name: string;
+  image: string | null;
+  /** Returns in the year after at least 7 days without a play (play days 8+ apart). */
+  returns: number;
+  /** The longest break that ended in the year, in days without a play, and the day it ended. */
+  longest_gap_days: number;
+  longest_gap_return: string;
+  /** Plays in the year. */
+  plays: number;
+  /** Every return in the year, oldest first. */
+  return_dates: string[];
+  /** Plays on the day of the longest return, and the track played most that day. Optional: saved before the design rework. */
+  return_day_plays?: number;
+  return_track?: string;
+}
+
+/** One artist's plays this year and the year before. */
+export interface YearShift {
+  name: string;
+  image: string | null;
+  prev_plays: number;
+  plays: number;
+  /** Plays per calendar month (0 = January), the year before and this year. */
+  by_month: { prev: number[]; now: number[] };
+  /** Rank among all artists by plays, the year before and this year (1 = most played; null = no plays). Optional: saved before the design rework. */
+  prev_rank?: number | null;
+  rank?: number | null;
+}
+
+export interface YearShifts {
+  /** The history has plays in the year before. */
+  previous_year: boolean;
+  /** Candidates, most interesting first. At most 3. */
+  artists: YearShift[];
+  /** Months with any data in the year before and in this year (rise and drop need both nearly full). */
+  months: { prev: number; now: number };
+}
+
 export interface WrappedDataset {
   meta: {
     source: string;
@@ -341,4 +423,16 @@ export interface WrappedDataset {
     top_genre_en: string;
   }[];
   slide_audio: Record<string, SlideAudio | null>;
+  /*
+   * New cards (spec etap 3, batch 1), from the whole history. Optional: a
+   * dataset saved before them (or the demo, or a gallery fixture) has none, and
+   * the cards then have no data.
+   */
+  most_loyal?: MostLoyal;
+  /** null = no loop in the year. */
+  loop_of_year?: LoopOfYear | null;
+  /** Best first: returns, then the longest break. At most 3. */
+  comebacks?: ComebackArtist[];
+  rise?: YearShifts;
+  drop?: YearShifts;
 }

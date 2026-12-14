@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { syntheticDataset } from "../__fixtures__/dataset";
 import { SLIDE_TITLES } from "../i18n";
 import type { WrappedDataset } from "../../types/wrapped";
-import { CORE_CARDS, evaluatePool, MIDDLE_CARDS, NO_OVERRIDES, selectCards, setCardOn, STORY_ORDER, type PoolEntry } from "./pool";
+import { CORE_CARDS, evaluatePool, MIDDLE_CARDS, NEW_CARDS, NO_OVERRIDES, selectCards, setCardOn, STORY_ORDER, type PoolEntry } from "./pool";
 import { T } from "./thresholds";
 
 let data: WrappedDataset;
@@ -20,10 +20,30 @@ describe("story order", () => {
     expect(STORY_ORDER).toEqual(SLIDE_TITLES.map((s) => s.id));
     expect(STORY_ORDER[0]).toBe("intro");
     expect(STORY_ORDER[STORY_ORDER.length - 1]).toBe("summary");
-    expect(MIDDLE_CARDS).toHaveLength(10);
+    expect(MIDDLE_CARDS).toHaveLength(15);
   });
 
-  it("evaluates the 10 middle cards in story order", () => {
+  it("puts the new cards of batch 1 where spec ch. 3 has them", () => {
+    expect(MIDDLE_CARDS).toEqual([
+      "minutes",
+      "microgenres",
+      "cities",
+      "eras",
+      "top-artist",
+      "top-artists",
+      "top-tracks",
+      "obsessions",
+      "loop-of-year",
+      "comebacks",
+      "personality",
+      "rise",
+      "drop",
+      "discoveries",
+      "most-loyal",
+    ]);
+  });
+
+  it("evaluates the middle cards in story order", () => {
     expect(evaluatePool(data).map((e) => e.id)).toEqual(MIDDLE_CARDS);
   });
 });
@@ -88,6 +108,106 @@ describe("thresholds", () => {
     expect(entry(evaluatePool(data), "discoveries").interest).toBeLessThan(1);
     data.breakthrough_artists = [];
     expect(entry(evaluatePool(data), "discoveries")).toMatchObject({ hasData: false, reason: "discoveries.none" });
+  });
+});
+
+describe("new cards, batch 1", () => {
+  const FULL = { prev: 12, now: 12 };
+  const loyal = (months: number, monthsWithData = 62) => ({
+    months_with_data: monthsWithData,
+    artists: [{ name: "A", image: null, months, plays: 500, by_year: [] }],
+  });
+  const shift = (prev_plays: number, plays: number) => ({
+    previous_year: true,
+    months: FULL,
+    artists: [{ name: "A", image: null, prev_plays, plays, by_month: { prev: Array(12).fill(0), now: Array(12).fill(0) } }],
+  });
+
+  it("a dataset saved before them (no fields) has no data and asks for the file again", () => {
+    const pool = evaluatePool(data);
+    for (const id of NEW_CARDS) expect(entry(pool, id)).toMatchObject({ hasData: false, interest: 0, reason: "new.needsFile" });
+  });
+
+  it("most-loyal: 24 months of data needed; interest = months of the #1 / 24", () => {
+    data.most_loyal = loyal(T.mostLoyal.topMonths);
+    expect(entry(evaluatePool(data), "most-loyal")).toMatchObject({ hasData: true, interest: 1, reason: null });
+    data.most_loyal = loyal(T.mostLoyal.topMonths - 1);
+    expect(entry(evaluatePool(data), "most-loyal")).toMatchObject({ hasData: true, reason: "most-loyal.low" });
+    expect(entry(evaluatePool(data), "most-loyal").interest).toBeLessThan(1);
+    data.most_loyal = loyal(48);
+    expect(entry(evaluatePool(data), "most-loyal").interest).toBe(2);
+    data.most_loyal = loyal(20, T.mostLoyal.minMonthsWithData - 1);
+    expect(entry(evaluatePool(data), "most-loyal")).toMatchObject({ hasData: false, reason: "most-loyal.none" });
+    data.most_loyal = { months_with_data: 62, artists: [] };
+    expect(entry(evaluatePool(data), "most-loyal").hasData).toBe(false);
+  });
+
+  it("loop-of-year: any run of 3; interest = extra repeats / 5", () => {
+    const loop = (extra_plays: number) => ({ title: "S", artist: "A", cover: null, extra_plays, loop_days: 2, best_day: "2026-02-01", best_day_extra: 2, loop_dates: ["2026-02-01", "2026-03-14"] });
+    data.loop_of_year = loop(T.loopOfYear.extraRepeats);
+    expect(entry(evaluatePool(data), "loop-of-year")).toMatchObject({ hasData: true, interest: 1, reason: null });
+    data.loop_of_year = loop(T.loopOfYear.extraRepeats - 1);
+    expect(entry(evaluatePool(data), "loop-of-year")).toMatchObject({ hasData: true, interest: 0.8, reason: "loop-of-year.low" });
+    data.loop_of_year = loop(10);
+    expect(entry(evaluatePool(data), "loop-of-year").interest).toBe(2);
+    data.loop_of_year = null;
+    expect(entry(evaluatePool(data), "loop-of-year")).toMatchObject({ hasData: false, reason: "loop-of-year.none" });
+  });
+
+  it("comebacks: one return is data; interest = returns of the top artist / 3", () => {
+    const cb = (returns: number) => [{ name: "A", image: null, returns, longest_gap_days: 30, longest_gap_return: "2026-04-01", plays: 40, return_dates: ["2026-02-01", "2026-05-03"] }];
+    data.comebacks = cb(T.comebacks.returns);
+    expect(entry(evaluatePool(data), "comebacks")).toMatchObject({ hasData: true, interest: 1, reason: null });
+    data.comebacks = cb(T.comebacks.returns - 1);
+    expect(entry(evaluatePool(data), "comebacks")).toMatchObject({ hasData: true, reason: "comebacks.low" });
+    data.comebacks = cb(6);
+    expect(entry(evaluatePool(data), "comebacks").interest).toBe(2);
+    // the card leads with the longest break; interest counts the artist with the most returns among those shown
+    data.comebacks = [...cb(1), ...cb(6)];
+    expect(entry(evaluatePool(data), "comebacks").interest).toBe(2);
+    data.comebacks = [];
+    expect(entry(evaluatePool(data), "comebacks")).toMatchObject({ hasData: false, reason: "comebacks.none" });
+  });
+
+  it("rise and drop: no data unless both years have data in 10+ months", () => {
+    for (const id of ["rise", "drop"] as const) {
+      const ok = shift(100, 30);
+      if (id === "rise") Object.assign(ok.artists[0], { prev_plays: 100, plays: 400 });
+      data[id] = { ...ok, months: { prev: T.yearShift.minMonths, now: T.yearShift.minMonths } };
+      expect(entry(evaluatePool(data), id)).toMatchObject({ hasData: true, reason: null });
+      data[id] = { ...ok, months: { prev: T.yearShift.minMonths - 1, now: 12 } };
+      expect(entry(evaluatePool(data), id)).toMatchObject({ hasData: false, reason: `${id}.partial` });
+      data[id] = { ...ok, months: { prev: 12, now: T.yearShift.minMonths - 1 } };
+      expect(entry(evaluatePool(data), id)).toMatchObject({ hasData: false, reason: `${id}.partial` });
+    }
+  });
+
+  it("rise: interest 1 at +200 plays and 2x; the smaller ratio decides", () => {
+    data.rise = shift(200, 400);
+    expect(entry(evaluatePool(data), "rise")).toMatchObject({ hasData: true, interest: 1, reason: null });
+    data.rise = shift(100, 300); // +200 but 3x: gain decides
+    expect(entry(evaluatePool(data), "rise").interest).toBe(1);
+    data.rise = shift(300, 499); // +199
+    expect(entry(evaluatePool(data), "rise")).toMatchObject({ hasData: true, reason: "rise.low" });
+    data.rise = shift(130, 772); // spec control: 5.9x, +642
+    expect(entry(evaluatePool(data), "rise").interest).toBeCloseTo(772 / 130 / 2, 2);
+    data.rise = { previous_year: true, artists: [], months: FULL };
+    expect(entry(evaluatePool(data), "rise")).toMatchObject({ hasData: false, reason: "rise.none" });
+    data.rise = { previous_year: false, artists: [], months: { prev: 0, now: 12 } };
+    expect(entry(evaluatePool(data), "rise")).toMatchObject({ hasData: false, reason: "rise.noPrevYear" });
+  });
+
+  it("drop: interest 1 at -70% and -40 plays; the smaller ratio decides", () => {
+    data.drop = shift(100, 30);
+    expect(entry(evaluatePool(data), "drop")).toMatchObject({ hasData: true, interest: 1, reason: null });
+    data.drop = shift(50, 16); // -68%
+    expect(entry(evaluatePool(data), "drop")).toMatchObject({ hasData: true, reason: "drop.low" });
+    data.drop = shift(80, 10); // spec control: D.REAL
+    expect(entry(evaluatePool(data), "drop").interest).toBeGreaterThanOrEqual(1);
+    data.drop = shift(254, 176); // spec control: PRO8L3M does not pass
+    expect(entry(evaluatePool(data), "drop").interest).toBeLessThan(1);
+    data.drop = { previous_year: false, artists: [], months: { prev: 0, now: 12 } };
+    expect(entry(evaluatePool(data), "drop")).toMatchObject({ hasData: false, reason: "drop.noPrevYear" });
   });
 });
 
