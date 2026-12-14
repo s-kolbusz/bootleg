@@ -3,23 +3,18 @@
  * both tones. The snapshot was taken before the text pool existed (SEB-525), so
  * with an empty pool every card must still say exactly what it said then.
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { galleryDataset } from "../lib/__fixtures__/gallery";
 import { STORY_ORDER } from "../lib/cards/pool";
-import { refreshDatasetCopy } from "../lib/takeout/copy";
 import { resolveSlidePalette } from "../theme/colorways";
 import type { Lang, Tone, WrappedDataset } from "../types/wrapped";
 import { renderSlideContent } from "./slideRegistry";
 
 type Options = Parameters<typeof renderSlideContent>[5];
 
-export function galleryDataset(id: string): WrappedDataset {
-  return refreshDatasetCopy(JSON.parse(readFileSync(`public/gallery/${id}.json`, "utf8")) as WrappedDataset);
-}
-
 /** The card's text nodes, one per line (markup, classes and styles left out). */
-export function cardText(cardId: string, data: WrappedDataset, lang: Lang, options: Options): string {
+function cardText(cardId: string, data: WrappedDataset, lang: Lang, options: Options): string {
   const position = STORY_ORDER.indexOf(cardId);
   const { content } = renderSlideContent(cardId, position, data, resolveSlidePalette("wrapped-mix", position), lang, options);
   return renderToStaticMarkup(<>{content}</>)
