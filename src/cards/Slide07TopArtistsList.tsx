@@ -1,4 +1,5 @@
 import type { ArtistRecord, Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDec, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 import { getTopArtistsRoast } from "../lib/roastCopy";
@@ -26,12 +27,14 @@ export function Slide07TopArtistsList({
   lang,
   onSelectArtist,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   onSelectArtist?: (artist: ArtistRecord) => void;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const top5 = data.top_artists.slice(0, 5);
   const year = data.meta.year;
@@ -58,7 +61,7 @@ export function Slide07TopArtistsList({
             : "THE FIVE RUNNING YOUR QUEUE"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastCopy ? roastCopy.headline : lang === "pl" ? `Oni rządzili w ${year}` : `Your ${year} Heavyweights`}
+          {copy?.headline ?? (roastCopy ? roastCopy.headline : lang === "pl" ? `Oni rządzili w ${year}` : `Your ${year} Heavyweights`)}
         </h2>
       </div>
 

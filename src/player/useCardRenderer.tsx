@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { renderSlideContent } from "../cards/slideRegistry";
+import type { CopyChoice } from "../lib/cards/copyPool";
 import { StoryCanvas } from "../components/StoryCanvas";
 import { resolveSlidePalette } from "../theme/colorways";
 import type { ColorwayId, ExportFormat, Lang, Tone, WrappedDataset } from "../types/wrapped";
@@ -18,6 +19,8 @@ interface Opts {
   filePrefix: string;
   /** The cards being shown, in order: a position in this list is what `render` takes. */
   cardIds: string[];
+  /** The pool texts of this result (`chooseCopy` over `cardIds`). */
+  copy?: CopyChoice;
 }
 
 const MAX_CACHE = 30;
@@ -27,7 +30,7 @@ const MAX_CACHE = 30;
  * caches the result per card + position + palette + language + tone + format. Pre-rendering
  * the current card means navigator.share() can run inside the click itself.
  */
-export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, cardIds }: Opts) {
+export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, cardIds, copy }: Opts) {
   const [job, setJob] = useState<{ idx: number; cardId: string; total: number; format: ExportFormat } | null>(null);
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -35,10 +38,11 @@ export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, card
   const [version, setVersion] = useState(0);
 
   // The position sets the palette and the "03 / 09" counter, so the key has the card, its position and the total.
+  // A pool text depends on the other cards of the result, so the key has the card's pool texts too.
   const keyOf = useCallback(
     (idx: number, format: ExportFormat) =>
-      `${data.meta.generated_at}|${cardIds[idx]}|${idx}/${cardIds.length}|${colorwayId}|${lang}|${tone}|${format}`,
-    [data, cardIds, colorwayId, lang, tone]
+      `${data.meta.generated_at}|${cardIds[idx]}|${idx}/${cardIds.length}|${colorwayId}|${lang}|${tone}|${format}|${JSON.stringify(copy?.[cardIds[idx]] ?? {})}`,
+    [data, cardIds, colorwayId, lang, tone, copy]
   );
 
   const peek = useCallback((idx: number, format: ExportFormat) => cache.current.get(keyOf(idx, format)) ?? null, [keyOf]);
@@ -81,7 +85,7 @@ export function useCardRenderer({ data, colorwayId, lang, tone, filePrefix, card
   const content = useMemo(() => {
     if (!job) return null;
     const theme = resolveSlidePalette(colorwayId, job.idx);
-    const slide = renderSlideContent(job.cardId, job.idx, data, theme, lang, { isExport: true, tone });
+    const slide = renderSlideContent(job.cardId, job.idx, data, theme, lang, { isExport: true, tone, copy });
     return (
       <StoryCanvas
         theme={theme}

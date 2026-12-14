@@ -1,5 +1,5 @@
 /**
- * Dev-only card gallery (`/#gallery`): all 12 cards for one synthetic dataset
+ * Dev-only card gallery (`/#gallery`): every card for one synthetic dataset
  * (public/gallery, built by scripts/gallery/build-datasets.ts) × language ×
  * tone × colorway × format. Not part of the normal flow; main.tsx only loads
  * it in dev or in a build made with VITE_GALLERY=1.
@@ -9,6 +9,7 @@
 import { refreshDatasetCopy } from "../lib/takeout/copy";
 import { useEffect, useMemo, useState } from "react";
 import { renderSlideContent } from "../cards/slideRegistry";
+import { chooseCopy } from "../lib/cards/copyPool";
 import { STORY_ORDER } from "../lib/cards/pool";
 import { StoryCanvas } from "../components/StoryCanvas";
 import { COLORWAY_OPTIONS, resolveSlidePalette } from "../theme/colorways";
@@ -87,12 +88,14 @@ export default function Gallery() {
   const cards = useMemo(() => {
     if (!data) return null;
     // A dev tool: every card in story order, whether or not the pool would show it.
+    const copy = chooseCopy(data, params.lang, params.tone, STORY_ORDER);
     return STORY_ORDER.map((cardId, idx) => {
       const theme = resolveSlidePalette(params.cw, idx);
       const slide = renderSlideContent(cardId, idx, data, theme, params.lang, {
         isExport: !params.quiz,
         tone: params.tone,
         quizPicked: null,
+        copy,
       });
       return (
         <div

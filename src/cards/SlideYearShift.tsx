@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset, YearShift } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getDropRoast, getRiseRoast } from "../lib/roastCopy";
@@ -26,12 +27,14 @@ function SlideYearShift({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   mode: Mode;
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const list = (mode === "rise" ? data.rise : data.drop)?.artists ?? [];
   const top = list[0];
@@ -98,7 +101,7 @@ function SlideYearShift({
   return (
     // a size container: in 4:5 (laid out 1,318 px tall here, 9:16 is 1,410) the second other artist gives way
     <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
-      <CardHeader theme={theme} pill={pill} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+      <CardHeader theme={theme} pill={pill} headline={copy?.headline ?? (roast ? roast.headline : c.headline)} sub={copy?.sub ?? c.sub} />
 
       <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="shrink-0 rounded-[32px] px-8 py-6 flex flex-col gap-4 min-w-0">
         <div className="flex items-center gap-5 min-w-0">
@@ -165,7 +168,7 @@ function SlideYearShift({
   );
 }
 
-type Props = { data: WrappedDataset; theme: PosterPalette; lang: Lang; tone?: Tone };
+type Props = { data: WrappedDataset; theme: PosterPalette; lang: Lang; tone?: Tone; copy?: SlotCopy };
 
 export function SlideRise(p: Props) {
   return <SlideYearShift mode="rise" {...p} />;

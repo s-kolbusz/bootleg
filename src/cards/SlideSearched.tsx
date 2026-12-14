@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDateCompact, fmtNum, plPlural } from "../lib/i18n";
 import { getSearchedRoast } from "../lib/roastCopy";
@@ -17,11 +18,13 @@ export function SlideSearched({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const s = data.searched;
   const top = s?.artists[0];
@@ -80,7 +83,7 @@ export function SlideSearched({
   return (
     // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the third other artist gives way
     <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
-      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.pill}`} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.pill}`} headline={copy?.headline ?? (roast ? roast.headline : c.headline)} sub={copy?.sub ?? c.sub} />
 
       {/* the search box with the name typed in, then what was played */}
       <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-1 min-h-0 rounded-[32px] p-7 flex flex-col justify-between gap-5 min-w-0 overflow-hidden">

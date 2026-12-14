@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { fmtDec, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 import { getMinutesRoastBadge } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
@@ -38,11 +39,13 @@ export function Slide02Minutes({
   theme,
   lang,
   tone = "classic",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const { overview, monthly, time_equivalents } = data;
   const maxMonthPlays = Math.max(...monthly.map((m) => m.plays), 1);
@@ -93,7 +96,7 @@ export function Slide02Minutes({
 
         <p className="font-sans text-[25px] leading-[1.34] font-semibold opacity-85 mt-3">
           {/* Regular-YouTube minutes only when there are any; under one day, say hours. */}
-          {lang === "pl"
+          {copy?.sub ?? (lang === "pl"
             ? `${fmtNum(ytmMin, lang)} min w YouTube Music` +
               (ytMin > 0 ? ` + ${fmtNum(ytMin, lang)} min setów i klipów na YouTube.` : ".") +
               (overview.nonstop_days >= 1
@@ -103,7 +106,7 @@ export function Slide02Minutes({
               (ytMin > 0 ? ` + ${fmtNum(ytMin, lang)} min of YouTube sets & clips.` : ".") +
               (overview.nonstop_days >= 1
                 ? ` That is ${fmtDec(overview.nonstop_days, lang)} nonstop ${enPlural(overview.nonstop_days, "day", "days")}.`
-                : ` That is ${hoursTotal} ${enPlural(hoursTotal, "hour", "hours")} of sound in total.`)}
+                : ` That is ${hoursTotal} ${enPlural(hoursTotal, "hour", "hours")} of sound in total.`))}
         </p>
       </div>
 

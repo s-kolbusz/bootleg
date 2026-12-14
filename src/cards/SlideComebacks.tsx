@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDateShort, fmtNum, plPlural } from "../lib/i18n";
 import { getComebacksRoast } from "../lib/roastCopy";
@@ -18,11 +19,13 @@ export function SlideComebacks({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const list = data.comebacks ?? [];
   const top = list[0];
@@ -75,7 +78,7 @@ export function SlideComebacks({
   return (
     // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the second other artist gives way
     <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
-      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${top.returns} ${c.returns}`} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${top.returns} ${c.returns}`} headline={copy?.headline ?? (roast ? roast.headline : c.headline)} sub={copy?.sub ?? c.sub} />
 
       {/* the longest break leads (spec ch. 9: breaks, not regularity) */}
       <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="flex-1 min-h-0 justify-between rounded-[32px] px-8 py-7 flex flex-col gap-5 min-w-0">

@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, TrackRecord, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtNum, formatMicrogenreLabel, plPlural } from "../lib/i18n";
 import { getErasRoastHeadline } from "../lib/roastCopy";
@@ -9,12 +10,14 @@ export function Slide05Eras({
   lang,
   onSelectTrack,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   onSelectTrack?: (track: TrackRecord) => void;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const { competitive, overview } = data;
   const tb = competitive.oldest_throwback;
@@ -56,7 +59,7 @@ export function Slide05Eras({
         )}
 
         <h2 className={`font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] ${hasAge || tb ? "mt-3" : ""}`}>
-          {tone === "roast"
+          {copy?.headline ?? (tone === "roast"
             ? getErasRoastHeadline(lang, eras.length)
             : eras.length >= 3
             ? lang === "pl"
@@ -68,7 +71,7 @@ export function Slide05Eras({
               : "Two eras, zero chill"
             : lang === "pl"
               ? "Jedna faza, zero negocjacji"
-            : "One era, zero chill"}
+            : "One era, zero chill")}
         </h2>
         {basis && <p className="font-sans text-[23px] font-semibold opacity-80 mt-2 truncate">{basis}</p>}
       </div>

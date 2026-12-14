@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtNum, plPlural } from "../lib/i18n";
 import { getTopGuestRoast } from "../lib/roastCopy";
@@ -17,11 +18,13 @@ export function SlideTopGuest({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const g = data.top_guest;
   const top = g?.guests[0];
@@ -80,7 +83,7 @@ export function SlideTopGuest({
   return (
     // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the second other guest gives way
     <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
-      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.pill}`} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.pill}`} headline={copy?.headline ?? (roast ? roast.headline : c.headline)} sub={copy?.sub ?? c.sub} />
 
       {/* the guest: a dark stage, "feat." in the highlight colour */}
       <div style={{ backgroundColor: theme.surfaceStrong, color: "#FFFFFF" }} className="flex-1 min-h-0 rounded-[32px] px-8 py-6 flex items-center gap-7 min-w-0 overflow-hidden">

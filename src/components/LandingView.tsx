@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CaretDown, Compass, GithubLogo, Globe, InstagramLogo } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { renderSlideContent } from "../cards/slideRegistry";
+import { chooseCopy } from "../lib/cards/copyPool";
 import { evaluatePool, selectCards } from "../lib/cards/pool";
 import { dict } from "../i18n";
 import { resolveSlidePalette } from "../theme/colorways";
@@ -65,10 +66,12 @@ function LiveDemo({ lang, demo, onOpen }: { lang: Lang; demo: WrappedDataset | n
     if (!demo) return null;
     // positions in the demo's own story, so counter and colours match the player
     const shown = selectCards(evaluatePool(demo));
+    // the texts the player would show for the demo: picked over its whole story, not only the cards shown here
+    const copy = chooseCopy(demo, lang, "roast", shown);
     return DEMO_SLIDES.map((id) => {
       const idx = Math.max(0, shown.indexOf(id));
       const theme = resolveSlidePalette("wrapped-mix", idx);
-      const s = renderSlideContent(id, idx, demo, theme, lang, { isExport: true, tone: "roast" });
+      const s = renderSlideContent(id, idx, demo, theme, lang, { isExport: true, tone: "roast", copy });
       return { id, idx, total: shown.length, theme, s };
     });
   }, [demo, lang]);

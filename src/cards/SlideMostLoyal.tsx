@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtNum, plPlural } from "../lib/i18n";
 import { getMostLoyalRoast } from "../lib/roastCopy";
@@ -17,11 +18,13 @@ export function SlideMostLoyal({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const loyal = data.most_loyal;
   const top = loyal?.artists[0];
@@ -78,7 +81,7 @@ export function SlideMostLoyal({
   return (
     // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the third runner-up gives way
     <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
-      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.allTime}`} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.allTime}`} headline={copy?.headline ?? (roast ? roast.headline : c.headline)} sub={copy?.sub ?? c.sub} />
 
       {/* The #1: months with 3+ plays */}
       <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="shrink-0 rounded-[32px] px-8 py-6 flex items-center gap-6 min-w-0">

@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDateCompact, fmtDateShort, fmtNum, plPlural } from "../lib/i18n";
 import { getFirstTrackRoast } from "../lib/roastCopy";
@@ -15,11 +16,13 @@ export function SlideFirstTrack({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const f = data.first_track;
   if (!f) return null;
@@ -99,7 +102,7 @@ export function SlideFirstTrack({
   return (
     // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the clock shrinks and the fourth play of the day gives way
     <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
-      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${day} · ${f.time}`} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${day} · ${f.time}`} headline={copy?.headline ?? (roast ? roast.headline : c.headline)} sub={copy?.sub ?? c.sub} />
 
       {/* the minute the year started, the track, and the months it came back in */}
       <div style={{ backgroundColor: theme.accent, color: theme.accentText }} className="shrink-0 rounded-[32px] px-8 py-7 flex flex-col gap-5 min-w-0 overflow-hidden">

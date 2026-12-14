@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDateCompact, fmtDateShort, fmtHours, fmtNum, plPlural } from "../lib/i18n";
 import { getObsessionsRoast } from "../lib/roastCopy";
@@ -9,11 +10,13 @@ export function Slide09Obsessions({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const { obsessions, overview } = data;
   const { peak_day, artist_marathons, longest_sessions } = obsessions;
@@ -39,7 +42,7 @@ export function Slide09Obsessions({
           {roastObs ? roastObs.eyebrow : lang === "pl" ? "PAUZA WYSZŁA Z GRY" : "WHEN PAUSE STOPS EXISTING"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastObs
+          {copy?.headline ?? (roastObs
             ? roastObs.headline
             : topSession && shortSession
             ? lang === "pl"
@@ -51,7 +54,7 @@ export function Slide09Obsessions({
               : `${fmtDateShort(topSession.date, lang)}: zero silence`
             : lang === "pl"
             ? `${fmtDateShort(peak_day.date, lang)}: rekordowy dzień`
-            : `${fmtDateShort(peak_day.date, lang)}: peak 24 hours`}
+            : `${fmtDateShort(peak_day.date, lang)}: peak 24 hours`)}
         </h2>
       </div>
 
@@ -78,7 +81,7 @@ export function Slide09Obsessions({
                 {fmtHours(sessionHours, lang, " h")}
               </div>
               <div className="font-display font-black text-[38px] leading-[1.1] mt-5">
-                {roastObs
+                {copy?.marathonSub ?? (roastObs
                   ? roastObs.marathonSub
                   : shortSession
                   ? lang === "pl"
@@ -86,7 +89,7 @@ export function Slide09Obsessions({
                     : "without a single break"
                   : lang === "pl"
                   ? "Słuchawki właśnie składają wniosek o urlop."
-                  : "nonstop until the battery begged"}
+                  : "nonstop until the battery begged")}
               </div>
             </div>
 

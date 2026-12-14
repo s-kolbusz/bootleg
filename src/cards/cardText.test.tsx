@@ -6,7 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { galleryDataset } from "../lib/__fixtures__/gallery";
-import { STORY_ORDER } from "../lib/cards/pool";
+import { CARD_COPY, chooseCopy, type CopyVariant } from "../lib/cards/copyPool";
+import { MIDDLE_CARDS, STORY_ORDER } from "../lib/cards/pool";
 import { resolveSlidePalette } from "../theme/colorways";
 import type { Lang, Tone, WrappedDataset } from "../types/wrapped";
 import { renderSlideContent } from "./slideRegistry";
@@ -42,4 +43,36 @@ describe("card text of the gallery profile j-history", () => {
       });
     }
   }
+});
+
+describe("pool texts on the cards", () => {
+  const data = galleryDataset("j-history");
+  const cases = LANGS.flatMap((lang) => TONES.map((tone) => ({ lang, tone })));
+
+  it("the shipped (empty) pool changes no card", () => {
+    for (const { lang, tone } of cases) {
+      const copy = chooseCopy(data, lang, tone, STORY_ORDER);
+      for (const id of STORY_ORDER) {
+        expect(cardText(id, data, lang, { isExport: true, tone, copy }), id).toBe(cardText(id, data, lang, { isExport: true, tone }));
+      }
+    }
+  });
+
+  it("every slot of every middle card shows its pool text, and nothing else on the card changes", () => {
+    const pool: CopyVariant[] = MIDDLE_CARDS.flatMap((card) =>
+      Object.keys(CARD_COPY[card].slots).map((slot) => ({ card, slot, tone: "both" as const, when: {}, weight: 1, text: `Pool text of ${card}, ${slot}` }))
+    );
+    for (const { lang, tone } of cases) {
+      const copy = chooseCopy(data, lang, tone, STORY_ORDER, pool);
+      for (const id of STORY_ORDER) {
+        const own = cardText(id, data, lang, { isExport: true, tone }).split("\n");
+        const lines = cardText(id, data, lang, { isExport: true, tone, copy }).split("\n");
+        const slots = Object.keys(CARD_COPY[id]?.slots ?? {});
+        for (const slot of slots) expect(lines, `${id} ${lang} ${tone}`).toContain(`Pool text of ${id}, ${slot}`);
+        // the same number of lines, and exactly one differs per slot
+        expect(lines).toHaveLength(own.length);
+        expect(lines.filter((line, i) => line !== own[i])).toHaveLength(slots.length);
+      }
+    }
+  });
 });

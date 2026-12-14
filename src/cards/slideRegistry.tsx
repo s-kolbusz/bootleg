@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { CopyChoice } from "../lib/cards/copyPool";
 import type { ArtistRecord, Lang, PosterPalette, Tone, TrackRecord, WrappedDataset } from "../types/wrapped";
 import { Slide01Intro } from "./Slide01Intro";
 import { Slide02Minutes } from "./Slide02Minutes";
@@ -107,12 +108,15 @@ export function renderSlideContent(
     quizPicked?: string | null;
     onPickQuiz?: (name: string) => void;
     tone?: Tone;
+    /** The pool texts of this result (`chooseCopy`); without it every card shows its own text. */
+    copy?: CopyChoice;
   }
 ): { backdrop: ReactNode; content: ReactNode; audioKey: string } {
   const backdrop = <SlideBackdrop index={position} theme={theme} />;
   const tone = options?.tone || "roast";
   const audioKey = AUDIO_KEYS[cardId] ?? cardId;
   const props = { data, theme, lang, tone };
+  const copy = options?.copy?.[cardId];
 
   let content: ReactNode;
   switch (cardId) {
@@ -120,66 +124,66 @@ export function renderSlideContent(
       content = <Slide01Intro {...props} />;
       break;
     case "minutes":
-      content = <Slide02Minutes {...props} />;
+      content = <Slide02Minutes {...props} copy={copy} />;
       break;
     case "microgenres":
-      content = <Slide03Microgenres {...props} />;
+      content = <Slide03Microgenres {...props} copy={copy} />;
       break;
     case "cities":
-      content = <Slide04SoundCities {...props} />;
+      content = <Slide04SoundCities {...props} copy={copy} />;
       break;
     case "eras":
-      content = <Slide05Eras {...props} onSelectTrack={options?.onSelectTrack} />;
+      content = <Slide05Eras {...props} copy={copy} onSelectTrack={options?.onSelectTrack} />;
       break;
     case "top-artist":
       content = (
-        <Slide06TopArtistHero {...props} isExport={options?.isExport} quizPicked={options?.quizPicked} onPickQuiz={options?.onPickQuiz} />
+        <Slide06TopArtistHero {...props} copy={copy} isExport={options?.isExport} quizPicked={options?.quizPicked} onPickQuiz={options?.onPickQuiz} />
       );
       break;
     case "top-artists":
-      content = <Slide07TopArtistsList {...props} onSelectArtist={options?.onSelectArtist} />;
+      content = <Slide07TopArtistsList {...props} copy={copy} onSelectArtist={options?.onSelectArtist} />;
       break;
     case "top-tracks":
-      content = <Slide08TopTracks {...props} onSelectTrack={options?.onSelectTrack} />;
+      content = <Slide08TopTracks {...props} copy={copy} onSelectTrack={options?.onSelectTrack} />;
       break;
     case "obsessions":
-      content = <Slide09Obsessions {...props} />;
+      content = <Slide09Obsessions {...props} copy={copy} />;
       break;
     case "personality":
-      content = <Slide10Personality {...props} />;
+      content = <Slide10Personality {...props} copy={copy} />;
       break;
     case "discoveries":
-      content = <Slide11Discoveries {...props} />;
+      content = <Slide11Discoveries {...props} copy={copy} />;
       break;
     case "first-track":
-      content = <SlideFirstTrack {...props} />;
+      content = <SlideFirstTrack {...props} copy={copy} />;
       break;
     case "long-forms":
-      content = <SlideLongForms {...props} />;
+      content = <SlideLongForms {...props} copy={copy} />;
       break;
     case "top-guest":
-      content = <SlideTopGuest {...props} />;
+      content = <SlideTopGuest {...props} copy={copy} />;
       break;
     case "year-long-track":
-      content = <SlideYearLongTrack {...props} />;
+      content = <SlideYearLongTrack {...props} copy={copy} />;
       break;
     case "searched":
-      content = <SlideSearched {...props} />;
+      content = <SlideSearched {...props} copy={copy} />;
       break;
     case "loop-of-year":
-      content = <SlideLoopOfYear {...props} />;
+      content = <SlideLoopOfYear {...props} copy={copy} />;
       break;
     case "comebacks":
-      content = <SlideComebacks {...props} />;
+      content = <SlideComebacks {...props} copy={copy} />;
       break;
     case "rise":
-      content = <SlideRise {...props} />;
+      content = <SlideRise {...props} copy={copy} />;
       break;
     case "drop":
-      content = <SlideDrop {...props} />;
+      content = <SlideDrop {...props} copy={copy} />;
       break;
     case "most-loyal":
-      content = <SlideMostLoyal {...props} />;
+      content = <SlideMostLoyal {...props} copy={copy} />;
       break;
     default:
       content = <Slide12MasterSummary {...props} />;
