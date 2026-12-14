@@ -76,10 +76,10 @@ export function createEnricher(deps: EnricherDeps) {
   const locks = deps.locks === undefined ? defaultLocks() : deps.locks;
   const snapshot = deps.snapshot ?? (() => loadSnapshot((...a) => fetch(...a)));
 
-  async function call<T>(fn: () => Promise<T>): Promise<T> {
+  async function call<T>(fn: (attempt: number) => Promise<T>): Promise<T> {
     for (let i = 0; ; i++) {
       try {
-        return await fn();
+        return await fn(i);
       } catch (e) {
         if (e instanceof ApiError && e.retryable && i < RETRY_MS.length) {
           await sleep(RETRY_MS[i]);
@@ -122,8 +122,15 @@ export function createEnricher(deps: EnricherDeps) {
 
     try {
       // the snapshot first: a broken part stops the run before anything is sent (plan 2026-12-07)
-      const snap = await call(() => snapshot());
-      const known: KnownResponse = await call(() => deps.api.known());
+      // The snapshot and /known must be of one taxonomy version. They differ while a deploy spreads or when
+      // the browser holds an hour-old /known: both are read again (/known past the HTTP cache), and a lasting
+      // difference ends in the error state. Going on would send the whole history to the Worker as unknown.
+      const [snap, known] = await call(async (attempt): Promise<[Snapshot, KnownResponse]> => {
+        const s = await snapshot();
+        const k = await deps.api.known(attempt > 0 ? { fresh: true } : undefined);
+        if (s.manifest && s.manifest.taxonomyVersion !== k.taxonomyVersion) throw new ApiError(503, "snapshot version");
+        return [s, k];
+      });
       if (p.taxonomyVersion !== null && known.taxonomyVersion !== p.taxonomyVersion) {
         p.artists = {};
         p.taxonomyVersion = null;
@@ -151,18 +158,16 @@ export function createEnricher(deps: EnricherDeps) {
       const knownArtistKeys = new Set(known.artists);
       const knownTrackKeys = new Set(known.tracks);
       if (snap.manifest) {
-        if (snap.manifest.taxonomyVersion === known.taxonomyVersion) {
-          let filled = 0;
-          for (const c of candidates) {
-            const a = p.artists[c.key] ? undefined : snap.artist(c.key);
-            if (!a || !settles(a.status, a.checkedAt, knownArtistKeys.has(c.key))) continue;
-            p.artists[c.key] = { key: c.key, name: a.name, image: a.image, fans: a.fans, microgenres: a.microgenres, scene: a.scene, city: a.city, approximate: a.approximate, status: a.status };
-            filled++;
-          }
-          // the version the views belong to: without it the first Worker answer would drop them
-          if (filled > 0) p.taxonomyVersion = snap.manifest.taxonomyVersion;
-          await save();
+        let filled = 0;
+        for (const c of candidates) {
+          const a = p.artists[c.key] ? undefined : snap.artist(c.key);
+          if (!a || !settles(a.status, a.checkedAt, knownArtistKeys.has(c.key))) continue;
+          p.artists[c.key] = { key: c.key, name: a.name, image: a.image, fans: a.fans, microgenres: a.microgenres, scene: a.scene, city: a.city, approximate: a.approximate, status: a.status };
+          filled++;
         }
+        // the version the views belong to: without it the first Worker answer would drop them
+        if (filled > 0) p.taxonomyVersion = snap.manifest.taxonomyVersion;
+        await save();
         for (const t of tracks) {
           const k = trackKey(t);
           const hit = p.tracks[k] ? undefined : snap.track(memoryKey(t));
