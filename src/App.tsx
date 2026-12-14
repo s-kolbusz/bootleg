@@ -54,6 +54,8 @@ export function App() {
   const [result, setResult] = useState<Result | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [recomputing, setRecomputing] = useState(false);
+  /** A saved result being rebuilt for the new cards on boot: the "upload again" note waits for it. */
+  const [upgrading, setUpgrading] = useState(false);
   /** Cards switched on or off by hand: saved with the user's own result; the demo's live only in memory. */
   const [ownOverrides, setOwnOverrides] = useState<CardOverrides>(NO_OVERRIDES);
   const [demoOverrides, setDemoOverrides] = useState<CardOverrides>(NO_OVERRIDES);
@@ -137,8 +139,20 @@ export function App() {
         setOwnOverrides(saved.card_overrides ?? NO_OVERRIDES);
         // saved before the new cards: rebuild from the stored extraction, as a year change does (spec etap 3, U13)
         if (lacksNewCardData(saved.dataset)) {
-          Promise.all([import("./lib/takeoutClient"), import("./lib/upgradeSaved")])
-            .then(([{ openKeptSession }, { upgradeSavedResult }]) => upgradeSavedResult(saved, openKeptSession))
+          setUpgrading(true);
+          import("./lib/upgradeSaved")
+            .then(async ({ createUpgradeMarks, upgradeSavedResult }) => {
+              const marks = createUpgradeMarks(typeof localStorage === "undefined" ? null : localStorage);
+              // tried before and it can never work for this result: no second worker reading the whole extraction
+              if (marks.skip(saved.dataset)) return null;
+              const { openKeptSession } = await import("./lib/takeoutClient");
+              const up = await upgradeSavedResult(saved, openKeptSession);
+              if (up === "unavailable") {
+                marks.markUnavailable(saved.dataset);
+                return null;
+              }
+              return up;
+            })
             .then((up) => {
               if (!alive || !up) return;
               let replaced = false;
@@ -152,6 +166,9 @@ export function App() {
             })
             .catch(() => {
               /* no worker or no stored extraction: the saved cards stay, the new ones have no data */
+            })
+            .finally(() => {
+              if (alive) setUpgrading(false);
             });
         }
         // an unfinished enrichment (limit, closed tab) or a newer genre table: carry on in the background
@@ -475,7 +492,7 @@ export function App() {
                 onYear: changeYear,
                 onChannel: toggleChannel,
                 onNewFile: () => startSetup("upload"),
-                newCardsNeedFile: lacksNewCardData(result.dataset),
+                newCardsNeedFile: !upgrading && lacksNewCardData(result.dataset),
               }
         }
         onNewFile={() => startSetup("upload")}

@@ -137,6 +137,8 @@ export function buildDataset(
      * those fields stay absent, as in a dataset saved before them.
      */
     history?: { events: HistoryEvent[]; monthsWithData: Record<number, number>; searches?: HistorySearch[] };
+    /** createdAt of the extraction, so a saved dataset can be matched with the stored extraction. */
+    extractId?: string;
   }
 ): BuildResult {
   const targetYear = opts.year ?? detectYear(events);
@@ -755,6 +757,7 @@ export function buildDataset(
       source: opts.includeRegularYt ? "YouTube + YouTube Music (Takeout)" : "YouTube Music (Takeout)",
       year: targetYear,
       generated_at: new Date().toISOString().slice(0, 19),
+      ...(opts.extractId ? { extract_id: opts.extractId } : {}),
       date_range: [validEvents[0].timestamp, validEvents[validEvents.length - 1].timestamp],
     },
     overview: {
