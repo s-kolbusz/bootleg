@@ -50,7 +50,7 @@ export const en: Dict = {
   landing: {
     titleA: "Spotify has Wrapped.",
     titleB: "YouTube Music has… well.",
-    sub: "Drop in your Google Takeout file and get 12 cards about your year: minutes, obsessions, songs on repeat, your listener archetype. It all runs in your browser.",
+    sub: "Drop in your Google Takeout file and get your year in cards: minutes, obsessions, songs on repeat, your listener archetype. It all runs in your browser.",
     cta: "Make yours",
     example: "See an example",
     privacy: "Your history file never leaves your browser.",
@@ -163,7 +163,7 @@ export const en: Dict = {
       action: "Show the guide",
     },
     "too-few-plays": {
-      t: "Not enough music for 12 cards",
+      t: "Not enough music to build your cards",
       d: "Your history has too few music plays from this year. If that's a surprise, check that you uploaded the whole export (every ZIP part).",
       action: "Show the guide",
     },

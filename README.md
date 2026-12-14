@@ -6,7 +6,7 @@
 
 ### The YouTube Music Wrapped that YouTube forgot to make
 
-Turn your YouTube Music history into 12 shareable, Spotify Wrapped–style story cards: top artists, minutes, obsessions, your listening archetype and more. Free, no sign-up, and your data never leaves your browser.
+Turn your YouTube Music history into shareable, Spotify Wrapped–style story cards: top artists, minutes, obsessions, your listening archetype and more. Free, no sign-up, and your data never leaves your browser.
 
 [**Try it → bootleg.kolbusz.xyz**](https://bootleg.kolbusz.xyz)
 
@@ -31,7 +31,7 @@ It reads the listening history you can export from Google Takeout and builds the
 
 | | |
 |---|---|
-| **12 story cards** (1080×1920, ready for Instagram) | Your year, minutes listened, microgenres, sound map, eras, top artist with a quiz, top 5 artists, top 5 tracks, obsessions, listening archetype with red and green flags, discoveries vs. old favourites, and a summary card |
+| **Story cards** (1080×1920, ready for Instagram) | Your year, minutes listened, microgenres, sound map, eras, top artist with a quiz, top 5 artists, top 5 tracks, obsessions, listening archetype with red and green flags, discoveries vs. old favourites, and a summary card |
 | **Two tones** | *Roast* teases your habits; *Classic* celebrates them |
 | **Full stats** | Plays by month, hour and weekday, searchable rankings of artists, tracks and genres |
 | **Compare with a friend** | Send a link, your friend adds their history, you both get a taste-match card |
@@ -68,7 +68,7 @@ Uploading an export of your Google account to a random website *should* feel sus
 ## Under the hood
 
 - **Parser** (`src/lib/takeout/`): a streaming ZIP reader (fflate, central directory + `File.slice`), detection of the history file by its content rather than its name (so localized exports work), HTML and JSON history formats, Polish and English date formats, music vs. regular-YouTube classification, sessions, loops, skips and streaks.
-- **Cards** (`src/cards/`): 12 React components rendered at 1080×1920 and exported as images. Copy adapts to the data: light and heavy listeners, a first year of history, a handful of artists or thousands.
+- **Cards** (`src/cards/`): React components rendered at 1080×1920 and exported as images. Copy adapts to the data: light and heavy listeners, a first year of history, a handful of artists or thousands.
 - **App** (`src/setup/`, `src/player/`): a guided setup wizard, the card player, full-screen stats, the compare flow and a privacy page. One motion system, with reduced-motion support.
 - **Stack:** Vite, React 19, TypeScript (strict), Tailwind CSS 4, Motion, Phosphor icons, Vitest. Deployed as static assets on Cloudflare Workers.
 
@@ -81,7 +81,7 @@ pnpm test         # parser, copy and card logic tests
 pnpm build        # production build in dist/
 ```
 
-- **Card gallery:** `/#gallery` (dev only) shows all 12 cards for synthetic listener profiles, so copy and layout can be checked against data that isn't the author's. Profiles live in `src/lib/__fixtures__/galleryProfiles.ts`; rebuild them with `pnpm exec tsx scripts/gallery/build-datasets.ts`.
+- **Card gallery:** `/#gallery` (dev only) shows every card for synthetic listener profiles, so copy and layout can be checked against data that isn't the author's. Profiles live in `src/lib/__fixtures__/galleryProfiles.ts`; rebuild them with `pnpm exec tsx scripts/gallery/build-datasets.ts`.
 - **Real export check:** `pnpm check:real <takeout.zip>` runs the parser on a real export and prints a summary.
 - **Deploy:** `pnpm run deploy` builds with the production URL and deploys to Cloudflare.
 
