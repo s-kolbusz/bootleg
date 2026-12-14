@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { TAXONOMY_VERSION } from "./data";
+import { CITY_DEFS, TAXONOMY_VERSION } from "./data";
 import { resolveArtist, type ArtistFacts } from "./resolve";
 
 const facts = (p: Partial<ArtistFacts> & { name: string }): ArtistFacts => ({ key: p.name.toLowerCase(), tags: [], similar: [], ...p });
@@ -51,6 +51,42 @@ describe("resolveArtist", () => {
     expect(v.approximate).toBe(true);
     expect(v.city).toBe("warsaw");
     expect(ens(v)).toContain("polish hip hop");
+  });
+
+  it("gives no city for genre tags that name no place", () => {
+    for (const tag of ["hip hop", "trap", "rap/hip hop", "cloud rap", "southern hip hop", "techno", "hard techno", "drill", "garage", "alternative", "indie pop"]) {
+      const v = resolveArtist(facts({ name: "Skądkolwiek", tags: [{ source: "lastfm", tag, count: 100 }] }));
+      expect(v.city, tag).toBeNull();
+      expect(v.scene, tag).not.toBeNull();
+    }
+  });
+
+  it("takes the city from a tag that names the place, even next to a heavier generic tag", () => {
+    const v = resolveArtist(facts({
+      name: "Raper Z Polski",
+      tags: [{ source: "lastfm", tag: "hip hop", count: 100 }, { source: "lastfm", tag: "polish hip hop", count: 40 }],
+    }));
+    expect(v.city).toBe("warsaw");
+  });
+
+  it("gives no city to similar artists who only share generic tags", () => {
+    const sim = { tags: [{ tag: "hip hop", count: 1 }] };
+    const v = resolveArtist(facts({ name: "Cichy Raper", similar: [sim, sim] }));
+    expect(v.approximate).toBe(true);
+    expect(v.city).toBeNull();
+  });
+
+  it("keeps Atlanta for the Atlanta scene only", () => {
+    for (const name of ["Future", "Gunna", "Offset", "6LACK"]) expect(resolveArtist(facts({ name })).city, name).toBe("atlanta");
+    for (const name of ["Eminem", "The Weeknd", "Billie Eilish", "Linkin Park", "Justin Bieber", "Wiz Khalifa", "Macklemore", "Snoop Dogg"]) {
+      expect(resolveArtist(facts({ name })).city, name).toBeNull();
+    }
+    expect(CITY_DEFS.atlanta).toEqual({ pl: "Atlanta", en: "Atlanta" });
+  });
+
+  it("gives no city to a hand-listed techno artist without a hand-listed city", () => {
+    expect(resolveArtist(facts({ name: "Moby" })).city).toBeNull();
+    expect(resolveArtist(facts({ name: "Charlotte de Witte" })).city).toBe("berlin");
   });
 
   it("returns nothing when nothing is known", () => {

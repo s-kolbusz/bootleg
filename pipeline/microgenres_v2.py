@@ -58,12 +58,8 @@ ARTIST_CITY = {
     "NTO": "berlin", "Benetti House Bar": "berlin", "Bassline Club Vibes": "berlin",
     "Club Winners": "berlin", "Ely Oaks": "berlin", "Joost": "berlin",
 
-    "Wiz Khalifa": "atlanta", "Lil Uzi Vert": "atlanta", "Eminem": "atlanta",
-    "A$AP Rocky": "atlanta", "Future": "atlanta", "Curren$y": "atlanta",
-    "The Game": "atlanta", "6LACK": "atlanta", "Offset": "atlanta",
-    "Gunna": "atlanta", "Don Toliver": "atlanta", "Travis Scott": "atlanta",
-    "Justin Bieber": "atlanta", "Billie Eilish": "atlanta", "Ariana Grande": "atlanta",
-    "Linkin Park": "atlanta", "Fort Minor": "atlanta", "The Weeknd": "atlanta",
+    # Atlanta means the Atlanta scene, not the whole US (owner's call, 14.12.2026).
+    "Future": "atlanta", "6LACK": "atlanta", "Offset": "atlanta", "Gunna": "atlanta",
 }
 ARTIST_CITY["Zartmann"] = "berlin"
 
@@ -71,7 +67,7 @@ CITY_DEFS = {
     "warsaw": {"pl": "Warszawa", "en": "Warsaw", "sub_pl": "Rap, Trap & Alt-Pop", "sub_en": "Polish Rap, Trap & Alt"},
     "london": {"pl": "Londyn", "en": "London", "sub_pl": "UK Garage, Grime & House", "sub_en": "UK Garage, Grime & House"},
     "berlin": {"pl": "Berlin", "en": "Berlin", "sub_pl": "Techno, NDW & Speed House", "sub_en": "Techno, NDW & Speed House"},
-    "atlanta": {"pl": "Atlanta & US", "en": "Atlanta & US", "sub_pl": "US Trap, Cloud & R&B", "sub_en": "US Trap, Cloud & R&B"},
+    "atlanta": {"pl": "Atlanta", "en": "Atlanta", "sub_pl": "US Trap, Cloud & R&B", "sub_en": "US Trap, Cloud & R&B"},
 }
 
 # Granular Spotify-style microgenres & moods (3-5 distinct microgenres per artist!)
