@@ -46,6 +46,8 @@ export interface Choices {
   year: number;
   years: YearChoice[];
   channels: SuspectChannel[];
+  /** createdAt of the kept extraction (the meta.extract_id of datasets built from it). */
+  extractId?: string;
 }
 
 /** Cards after a year switch or an exclusion change. */
@@ -352,7 +354,7 @@ export class TakeoutEngine {
 
   private choicesOf(r: ExtractResult): Choices {
     const year = this.year ?? r.summaryYear;
-    return { year, years: yearChoices(r), channels: suspectChannels(r, year) };
+    return { year, years: yearChoices(r), channels: suspectChannels(r, year), extractId: r.createdAt };
   }
 
   /** Years and suspect channels of the kept result; null = nothing that can be loaded (a new upload is needed). */

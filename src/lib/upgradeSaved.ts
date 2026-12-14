@@ -24,11 +24,12 @@ export async function upgradeSavedResult(saved: SavedResult, open: () => Upgrade
     const choices = await session.choices();
     const year = saved.dataset.meta.year;
     if (!choices || !choices.years.some((y) => y.year === year)) return "unavailable";
+    // saved with a link to its extraction: rebuild only from that one (a failed saveExtract leaves the previous
+    // upload's). Checked before setYear, which would store the other upload's extraction with this year.
+    const linked = saved.dataset.meta.extract_id;
+    if (linked && choices.extractId !== linked) return "unavailable";
     const includeRegularYt = saved.includeRegularYt ?? true;
     const ch = await session.setYear(year, { includeRegularYt });
-    // saved with a link to its extraction: rebuild only from that one (a failed saveExtract leaves the previous upload's)
-    const linked = saved.dataset.meta.extract_id;
-    if (linked && ch.dataset.meta.extract_id !== linked) return "unavailable";
     return { dataset: ch.dataset, regularYtPlays: ch.regularYtPlays, includeRegularYt };
   } catch {
     return null;

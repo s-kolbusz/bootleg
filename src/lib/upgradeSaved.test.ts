@@ -108,7 +108,12 @@ describe("old saved results (spec etap 3, ch. 8, U13)", () => {
     const stored = await store.loadExtract();
     expect(dataset.meta.extract_id).toBe(stored!.createdAt);
     const old = oldDataset(dataset);
-    expect(await upgradeSavedResult(saved({ ...old, meta: { ...old.meta, extract_id: "another upload" } }), () => new TakeoutEngine(store))).toBe("unavailable");
+    const other = new TakeoutEngine(store);
+    const setYear = vi.spyOn(other, "setYear");
+    expect(await upgradeSavedResult(saved({ ...old, meta: { ...old.meta, year: 2025, extract_id: "another upload" } }), () => other)).toBe("unavailable");
+    // rejected before anything is rebuilt: the other upload's stored extraction keeps its year
+    expect(setYear).not.toHaveBeenCalled();
+    expect((await store.loadExtract())!.summaryYear).toBe(stored!.summaryYear);
     // saved before the link existed: rebuilt as before
     const { extract_id: _drop, ...unlinked } = old.meta;
     const up = await upgradeSavedResult(saved({ ...old, meta: unlinked }), () => new TakeoutEngine(store));
@@ -131,7 +136,7 @@ describe("old saved results (spec etap 3, ch. 8, U13)", () => {
     const { dataset } = await new TakeoutEngine(createExtractStore(createMemoryStore())).parse([multiZip()]);
     const dispose = vi.fn();
     const session = {
-      choices: async () => ({ year: 2026, years: [{ year: 2026, plays: 200 }], channels: [] }),
+      choices: async () => ({ year: 2026, years: [{ year: 2026, plays: 200 }], channels: [], extractId: dataset.meta.extract_id }),
       setYear: async () => {
         throw new Error("worker gone");
       },
