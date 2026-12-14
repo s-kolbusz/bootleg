@@ -16,3 +16,6 @@ tsconfig.tsbuildinfo
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 .wrangler/
+
+# vitest reports written by the local test wrapper
+.vitest/
