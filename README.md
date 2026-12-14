@@ -31,7 +31,7 @@ It reads the listening history you can export from Google Takeout and builds the
 
 | | |
 |---|---|
-| **Story cards** (1080×1920, ready for Instagram) | Your year, minutes listened, microgenres, sound map, eras, top artist with a quiz, top 5 artists, top 5 tracks, obsessions, listening archetype with red and green flags, discoveries vs. old favourites, and a summary card |
+| **Story cards** (1080×1920, ready for Instagram) | Your year, minutes listened, microgenres, sound map, eras, top artist with a quiz, top 5 artists, top 5 tracks, obsessions, listening archetype with red and green flags, discoveries vs. old favourites, and a summary card. More cards appear when your history has enough to show: the artist you have stayed loyal to the longest, the loop of the year, comebacks, a rising and a fading artist, your first track of the year, your most frequent featured guest, the song that lasted all year, long DJ sets and mixes, and what you searched for before pressing play |
 | **Two tones** | *Roast* teases your habits; *Classic* celebrates them |
 | **Full stats** | Plays by month, hour and weekday, searchable rankings of artists, tracks and genres |
 | **Compare with a friend** | Send a link, your friend adds their history, you both get a taste-match card |
