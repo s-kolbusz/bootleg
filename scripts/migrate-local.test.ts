@@ -13,8 +13,11 @@ import { buildSnapshot } from "./memory-build";
 import { migrateLocal } from "./migrate-local";
 
 const ANSWERS = JSON.parse(readFileSync(new URL("../worker/db/__fixtures__/pre0002.answers.json", import.meta.url), "utf8"));
-/** The snapshot id memory:build gave for PRE_0002_SQL before schema 0002 (recorded with that code). */
-const PRE_0002_SNAPSHOT_ID = "b1e0962be0f2";
+/**
+ * The snapshot id memory:build gives for PRE_0002_SQL. Recorded as "b1e0962be0f2" with the code before
+ * schema 0002; the id hashes TAXONOMY_VERSION, so it was re-recorded when the taxonomy changed (cities narrowed, 14.12.2026).
+ */
+const PRE_0002_SNAPSHOT_ID = "4994ab06e948";
 
 /** A memory.sqlite in the 0001 schema, as local-queue left it before 0002. */
 function oldMemory(): string {

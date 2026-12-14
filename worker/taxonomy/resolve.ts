@@ -2,7 +2,9 @@
  * Turns raw artist facts (tags from the sources, similar artists' tags) into
  * the genre view the browser shows (spec W8). Order: hand-written tables win
  * whole, then the artist's own tags, then similar artists (approximate), else
- * nothing. The city follows the scene, never the country of birth.
+ * nothing. The city follows the scene, never the country of birth: a
+ * hand-listed city, else the scene of a hand-listed artist, else a tag that
+ * names the place. A generic tag ("hip hop", "techno") gives no city.
  */
 import { normKey } from "../enrich/match";
 import {
@@ -14,6 +16,7 @@ import {
   JUNK_EXTRA,
   MACRO_CITY,
   MICROGENRE_DEFS,
+  TAG_CITY,
   TAG_TRANSLATE_PL,
 } from "./data";
 
@@ -61,18 +64,21 @@ function heaviest(w: Map<string, number>): string | null {
   return best;
 }
 
-/** Weighted tags → granular microgenres and the scene (heaviest macro microgenre). */
+/** Weighted tags → granular microgenres, the scene (heaviest macro microgenre) and the city (heaviest place tag). */
 function fromTags(weighted: [string, number][]) {
   const tagW = new Map<string, number>();
   const macroW = new Map<string, number>();
+  const cityW = new Map<string, number>();
   for (const [raw, w] of weighted) {
     const t = clean(raw);
     const macro = API_TAG_TO_MICROGENRE[t];
     if (macro) macroW.set(macro, (macroW.get(macro) ?? 0) + w);
+    const place = TAG_CITY[t];
+    if (place) cityW.set(place, (cityW.get(place) ?? 0) + w);
     if (t.length < 2 || t.length > 36 || t.startsWith("#") || SKIP.has(t)) continue;
     tagW.set(t, (tagW.get(t) ?? 0) + w);
   }
-  return { microgenres: top([...tagW].map(([t, w]) => granular(t, w))), scene: heaviest(macroW) };
+  return { microgenres: top([...tagW].map(([t, w]) => granular(t, w))), scene: heaviest(macroW), city: heaviest(cityW) };
 }
 
 const sourceWeight = (source: string, count: number) => (source === "lastfm" ? count / 100 : 1);
@@ -100,6 +106,6 @@ export function resolveArtist(facts: ArtistFacts): ArtistView {
     view = fromTags(votes);
     approximate = view.microgenres.length > 0 || view.scene !== null;
   }
-  const city = manualCity ?? (view.scene ? MACRO_CITY[view.scene] ?? null : null);
+  const city = manualCity ?? view.city;
   return { microgenres: view.microgenres, scene: view.scene, city, approximate };
 }

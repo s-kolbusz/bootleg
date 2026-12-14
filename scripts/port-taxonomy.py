@@ -27,8 +27,10 @@ WANTED = {
 }
 
 # Ruling (task 5): the pipeline only knows cities for hand-listed artists. The
-# spec wants the city from the microgenre/scene, so each macro microgenre maps
-# to the city whose CITY_DEFS subtitle names it; the rest have no city.
+# spec wants the city from the microgenre/scene, so a hand-listed artist's
+# scene maps to a city when the scene itself names a place.
+# Narrowed 14.12.2026 (owner's call): US trap and techno are genres, not
+# places, so they map to no city; "Atlanta" had become a bucket for every rapper.
 MACRO_CITY = {
     "polish_street_trap": "warsaw",
     "polish_narrative_rap": "warsaw",
@@ -37,10 +39,20 @@ MACRO_CITY = {
     "polish_indie_alt": "warsaw",
     "uk_garage_stutter": "london",
     "uk_grime_drill": "london",
-    "hard_peak_techno": "berlin",
-    "melodic_dark_techno": "berlin",
     "german_ndw_rap": "berlin",
-    "us_trap_cloud": "atlanta",
+}
+
+# For artists known only from source tags, the city comes from tags that name
+# the place. Generic tags ("hip hop", "trap", "techno", "drill", "indie pop")
+# still give the scene, never a city.
+TAG_CITY = {
+    "polish hip hop": "warsaw",
+    "polish trap": "warsaw",
+    "deutschrap": "berlin",
+    "british hip hop": "london",
+    "uk drill": "london",
+    "uk garage": "london",
+    "grime": "london",
 }
 
 
@@ -56,6 +68,7 @@ TYPES = {
     "JUNK_EXTRA": "string[]",
     "GENERIC_MACRO_TAGS": "string[]",
     "MACRO_CITY": "Record<string, string>",
+    "TAG_CITY": "Record<string, string>",
 }
 
 
@@ -96,9 +109,15 @@ def load():
     }
     data["CITY_DEFS"] = {k: {"pl": v["pl"], "en": v["en"]} for k, v in data["CITY_DEFS"].items()}
     data["MACRO_CITY"] = MACRO_CITY
-    unknown = set(MACRO_CITY) - set(data["MICROGENRE_DEFS"]) or set(MACRO_CITY.values()) - set(data["CITY_DEFS"])
+    data["TAG_CITY"] = TAG_CITY
+    unknown = (
+        set(MACRO_CITY) - set(data["MICROGENRE_DEFS"])
+        or set(MACRO_CITY.values()) - set(data["CITY_DEFS"])
+        or set(TAG_CITY) - set(data["API_TAG_TO_MICROGENRE"])
+        or set(TAG_CITY.values()) - set(data["CITY_DEFS"])
+    )
     if unknown:
-        sys.exit(f"MACRO_CITY names unknown ids: {unknown}")
+        sys.exit(f"MACRO_CITY or TAG_CITY names unknown ids: {unknown}")
     return data
 
 
