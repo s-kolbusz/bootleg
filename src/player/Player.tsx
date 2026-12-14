@@ -7,6 +7,7 @@ import { CardFrame } from "../components/shell/CardFrame";
 import { Wordmark } from "../components/shell/Wordmark";
 import { BRAND } from "../config/brand";
 import { dict } from "../i18n";
+import { chooseCopy } from "../lib/cards/copyPool";
 import { NO_OVERRIDES, autoChosen, evaluatePool, selectCards, setCardOn, type CardOverrides } from "../lib/cards/pool";
 import type { ShellSettings } from "../lib/persist";
 import { fadeUp, slideIn } from "../lib/motion";
@@ -74,6 +75,8 @@ export default function Player(props: PlayerProps) {
   const pool = useMemo(() => evaluatePool(data), [data]);
   const cardKey = selectCards(pool, props.cardOverrides).join(",");
   const cards = useMemo(() => cardKey.split(","), [cardKey]);
+  // The pool texts of this result, picked once for all its cards (the player and the exported images).
+  const copy = useMemo(() => chooseCopy(data, lang, tone, cards), [data, lang, tone, cards]);
   const TOTAL = cards.length;
   const totalRef = useRef(TOTAL);
   totalRef.current = TOTAL;
@@ -121,7 +124,7 @@ export default function Player(props: PlayerProps) {
 
   const theme = resolveSlidePalette(colorwayId, idx);
   const filePrefix = `${BRAND.name.toLowerCase()}-${data.meta.year}`;
-  const renderer = useCardRenderer({ data, colorwayId, lang, tone, filePrefix, cardIds: cards });
+  const renderer = useCardRenderer({ data, colorwayId, lang, tone, filePrefix, cardIds: cards, copy });
 
   // Fit the 1080×1920 card into the stage box.
   useEffect(() => {
@@ -219,8 +222,8 @@ export default function Player(props: PlayerProps) {
   }, [next, prev, customizeOpen]);
 
   const slide = useMemo(
-    () => renderSlideContent(cardId, idx, data, theme, lang, { isExport: false, quizPicked, onPickQuiz: setQuizPicked, tone }),
-    [cardId, idx, data, theme, lang, quizPicked, tone]
+    () => renderSlideContent(cardId, idx, data, theme, lang, { isExport: false, quizPicked, onPickQuiz: setQuizPicked, tone, copy }),
+    [cardId, idx, data, theme, lang, quizPicked, tone, copy]
   );
 
   // Tap zones (30/70), hold to pause, swipe.

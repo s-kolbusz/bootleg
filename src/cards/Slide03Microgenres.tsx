@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { fmtDateShort, fmtNum, formatMicrogenreLabel, plPlural } from "../lib/i18n";
 import { getMicrogenresRoastSub } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
@@ -18,11 +19,13 @@ export function Slide03Microgenres({
   theme,
   lang,
   tone = "classic",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const { overview, microgenres, competitive, whiplash_receipts } = data;
   const whiplash = whiplash_receipts[0];
@@ -98,11 +101,11 @@ export function Slide03Microgenres({
           style={{ color: theme.textMuted }}
           className="font-sans text-[25px] leading-[1.34] font-semibold mt-2"
         >
-          {tone === "roast"
+          {copy?.sub ?? (tone === "roast"
             ? getMicrogenresRoastSub(data, lang)
             : lang === "pl"
             ? "Mikrogatunki rozpoznane. Algorytm wciąż składa Twoje brzmienia w całość."
-            : "The algorithm still has no clue what your actual genre is."}
+            : "The algorithm still has no clue what your actual genre is.")}
         </p>
       </div>
 

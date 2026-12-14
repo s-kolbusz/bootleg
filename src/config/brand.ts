@@ -5,12 +5,12 @@
  */
 export const BRAND = {
   name: "Bootleg",
-  taglinePl: "Nieoficjalny rok w muzyce. 12 kart.",
-  taglineEn: "Your year on YouTube Music in 12 cards",
+  taglinePl: "Nieoficjalny zapis Twojego roku w muzyce",
+  taglineEn: "Your year on YouTube Music, card by card",
   descriptionPl:
-    "Wybierz historię z Google Takeout i zobacz 12 kart o swoim roku w muzyce. Plik jest odczytywany w przeglądarce.",
+    "Zobacz nieoficjalne podsumowanie roku w YouTube Music. Wczytaj historię z Google Takeout — plik jest odczytywany w przeglądarce.",
   descriptionEn:
-    "Drop in your Google Takeout file and get 12 cards about your year on YouTube Music. Everything is computed in your browser.",
+    "Drop in your Google Takeout file and get your year on YouTube Music, card by card. Everything is computed in your browser.",
   disclaimerPl: "Niezależny projekt. Nie jest powiązany z Google, YouTube ani Spotify.",
   disclaimerEn: "Independent project. Not affiliated with Google, YouTube or Spotify.",
   author: "Sebastian Kolbusz",

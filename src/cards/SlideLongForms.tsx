@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getLongFormsRoast } from "../lib/roastCopy";
 import { enPlural } from "./cardData";
@@ -19,11 +20,13 @@ export function SlideLongForms({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const l = data.long_forms;
   if (!l || l.count === 0 || l.items.length === 0) return null;
@@ -76,7 +79,7 @@ export function SlideLongForms({
   return (
     // a size container: in 4:5 (1,318 px tall here; 9:16 is 1,410) the fourth set gives way
     <div className="flex flex-col h-full gap-4" style={{ containerType: "size" }}>
-      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.pill}`} headline={roast ? roast.headline : c.headline} sub={c.sub} />
+      <CardHeader theme={theme} pill={`${roast ? roast.eyebrow : c.eyebrow} · ${c.pill}`} headline={copy?.headline ?? (roast ? roast.headline : c.headline)} sub={copy?.sub ?? c.sub} />
 
       {/* the time, then how many and how long */}
       <div className="shrink-0 grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4">

@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtDec, fmtNum, plPlural, weekdayPhrase } from "../lib/i18n";
 import { getCitiesRoast } from "../lib/roastCopy";
@@ -12,11 +13,13 @@ export function Slide04SoundCities({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const { sound_cities, chronobiology } = data;
   const topCities = sound_cities.slice(0, 3);
@@ -66,7 +69,7 @@ export function Slide04SoundCities({
           {showMappedPct && (lang === "pl" ? ` · ${fmtDec(mappedPct, lang)}% ROZPOZNANYCH SCEN` : ` · ${mappedPct}% MAPPED PLAYS`)}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastCities ? roastCities.headline : lang === "pl" ? headlinePl : headlineEn}
+          {copy?.headline ?? (roastCities ? roastCities.headline : lang === "pl" ? headlinePl : headlineEn)}
         </h2>
       </div>
 

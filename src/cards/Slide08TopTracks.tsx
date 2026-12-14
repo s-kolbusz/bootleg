@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, TrackRecord, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtNum, plPlural } from "../lib/i18n";
 import { getTopTracksRoastHeadline } from "../lib/roastCopy";
@@ -10,12 +11,14 @@ export function Slide08TopTracks({
   lang,
   onSelectTrack,
   tone = "classic",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   onSelectTrack?: (track: TrackRecord) => void;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const top5 = data.top_tracks.slice(0, 5);
   const top1 = top5[0];
@@ -34,7 +37,7 @@ export function Slide08TopTracks({
           {lang === "pl" ? "TWOJE HITY NA LICZNIKU" : "IF TRACKS HAD AN ODOMETER"}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {tone === "roast"
+          {copy?.headline ?? (tone === "roast"
             ? getTopTracksRoastHeadline(lang, top5.length)
             : top5.length < 5
             ? lang === "pl"
@@ -42,7 +45,7 @@ export function Slide08TopTracks({
               : `${top5.length} ${enPlural(top5.length, "track", "tracks")} that showed zero mercy`
             : lang === "pl"
             ? "Piątka numerów, które robiły cały rok"
-            : "Five tracks that showed zero mercy"}
+            : "Five tracks that showed zero mercy")}
         </h2>
       </div>
 

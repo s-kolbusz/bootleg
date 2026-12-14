@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { fmtDec, fmtNum, plPlural } from "../lib/i18n";
 import { getPersonalityRoast } from "../lib/roastCopy";
 
@@ -7,11 +8,13 @@ export function Slide10Personality({
   theme,
   lang,
   tone = "classic",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const { competitive, flags, overview, skip_insights, listening_personality } = data;
   const victims = (skip_insights.brutal_victims || []).slice(0, 2);
@@ -43,7 +46,7 @@ export function Slide10Personality({
           {lang === "pl" ? listening_personality.pl.title : listening_personality.en.title}
         </h2>
         <p style={{ color: theme.textMuted }} className="font-sans text-[24px] font-semibold leading-snug mt-2">
-          {roast ? roast.tagline : lang === "pl" ? listening_personality.pl.tagline : listening_personality.en.tagline}
+          {copy?.sub ?? (roast ? roast.tagline : lang === "pl" ? listening_personality.pl.tagline : listening_personality.en.tagline)}
         </p>
       </div>
 
@@ -102,7 +105,7 @@ export function Slide10Personality({
             {lang === "pl" ? "CZERWONA FLAGA" : "RED FLAG"}
           </span>
           <p className="font-display font-extrabold text-[36px] leading-[1.2] tracking-[-0.02em]">
-            {roast ? roast.redFlag : lang === "pl" ? flags.red_flag_pl : flags.red_flag_en}
+            {copy?.redFlag ?? (roast ? roast.redFlag : lang === "pl" ? flags.red_flag_pl : flags.red_flag_en)}
           </p>
         </div>
 
@@ -111,7 +114,7 @@ export function Slide10Personality({
             {lang === "pl" ? "ZIELONA FLAGA" : "GREEN FLAG"}
           </span>
           <p className="font-display font-extrabold text-[36px] leading-[1.2] tracking-[-0.02em]">
-            {roast ? roast.greenFlag : lang === "pl" ? flags.green_flag_pl : flags.green_flag_en}
+            {copy?.greenFlag ?? (roast ? roast.greenFlag : lang === "pl" ? flags.green_flag_pl : flags.green_flag_en)}
           </p>
         </div>
       </div>

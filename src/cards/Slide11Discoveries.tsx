@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { fmtNum, plPlural } from "../lib/i18n";
 import { getDiscoveriesRoast } from "../lib/roastCopy";
@@ -9,11 +10,13 @@ export function Slide11Discoveries({
   theme,
   lang,
   tone = "roast",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
   lang: Lang;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const breakthroughs = data.breakthrough_artists.slice(0, 3);
   const veterans = data.veteran_artists.slice(0, 3);
@@ -51,13 +54,13 @@ export function Slide11Discoveries({
             : `ARCHIVE ${range}`}
         </div>
         <h2 className="font-display font-black text-[68px] leading-[0.95] tracking-[-0.03em] mt-3">
-          {roastDisc
+          {copy?.headline ?? (roastDisc
             ? roastDisc.headline
             : lang === "pl"
             ? "Nowe odkrycia, stali ulubieńcy"
             : veterans.length
             ? `New flames vs ${vetYears}-year OGs`
-            : "New flames vs the regulars"}
+            : "New flames vs the regulars")}
         </h2>
       </div>
 

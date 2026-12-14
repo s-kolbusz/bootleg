@@ -1,4 +1,5 @@
 import type { Lang, PosterPalette, Tone, WrappedDataset } from "../types/wrapped";
+import type { SlotCopy } from "../lib/cards/copyPool";
 import { MediaAvatar } from "../components/MediaAvatar";
 import { MonogramPortrait } from "../components/MonogramPortrait";
 import { enPlural, isReturningArtist } from "./cardData";
@@ -13,6 +14,7 @@ export function Slide06TopArtistHero({
   quizPicked,
   onPickQuiz,
   tone = "classic",
+  copy,
 }: {
   data: WrappedDataset;
   theme: PosterPalette;
@@ -21,6 +23,7 @@ export function Slide06TopArtistHero({
   quizPicked?: string | null;
   onPickQuiz?: (name: string) => void;
   tone?: Tone;
+  copy?: SlotCopy;
 }) {
   const artist = data.top_artists[0];
   const year = data.meta.year;
@@ -171,11 +174,11 @@ export function Slide06TopArtistHero({
             {artist.name}
           </h2>
           <p className="font-sans text-[23px] font-semibold leading-snug text-white/85 mt-3 max-w-[820px] text-pretty">
-            {tone === "roast"
+            {copy?.sub ?? (tone === "roast"
               ? getTopArtistRoastCaption(artist, lang, data.overview.valid_plays)
               : lang === "pl"
               ? `${fmtNum(artist.plays, lang)} ${plPlural(artist.plays, "odsłuch", "odsłuchy", "odsłuchów")} w ${artist.active_days} ${plPlural(artist.active_days, "dzień", "dni", "dni")} roku (${fmtHours(artist.hours, lang)}). Abonament bez okresu próbnego.`
-              : `${fmtNum(artist.plays, lang)} ${enPlural(artist.plays, "play", "plays")} across ${artist.active_days} active ${enPlural(artist.active_days, "day", "days")} (${fmtHours(artist.hours, lang, " hours")} logged - basically a committed relationship).`}
+              : `${fmtNum(artist.plays, lang)} ${enPlural(artist.plays, "play", "plays")} across ${artist.active_days} active ${enPlural(artist.active_days, "day", "days")} (${fmtHours(artist.hours, lang, " hours")} logged - basically a committed relationship).`)}
           </p>
         </div>
       </div>
