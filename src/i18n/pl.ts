@@ -57,7 +57,7 @@ export const pl = {
   landing: {
     titleA: "Spotify ma Wrapped.",
     titleB: "YouTube Music ma… no właśnie.",
-    sub: "Choose your Google Takeout history and see your year in cards: minutes, music obsessions, songs on repeat and your archetype. Everything is computed in your browser.", // PL-TODO
+    sub: "Wybierz historię z Google Takeout i zobacz swój rok: muzyczne obsesje, powroty, odkrycia i utwory, które grały najczęściej. Wszystko liczy się w przeglądarce.",
     cta: "Zobacz swój rok",
     example: "Zobacz przykład",
     privacy: "Plik z historią nie opuszcza Twojej przeglądarki.",
@@ -169,7 +169,7 @@ export const pl = {
       action: "Pokaż instrukcję",
     },
     "too-few-plays": {
-      t: "Not enough music to build your cards", // PL-TODO
+      t: "Za mało muzyki na podsumowanie roku",
       d: "W historii jest za mało odtworzeń muzyki z tego roku. Jeśli to się nie zgadza, sprawdź, czy wgrano wszystkie części ZIP-a.",
       action: "Pokaż instrukcję",
     },
