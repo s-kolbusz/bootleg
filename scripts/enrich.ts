@@ -157,6 +157,7 @@ export function measures(e: Enrichment, g: Golden): { rows: Row[]; topArtists: s
   const gm = g.microgenres;
   const gross = (a: number, b: number) => (b && Math.abs((a - b) / b) > 0.05 ? "różnica > 5%: wymaga uzasadnienia" : undefined);
   const minutes = r.report.minutes.main;
+  const withLong = minutes + r.report.minutes.longForm;
   const rows: Row[] = [
     { name: "Odsłuchy roku", value: plays.length, golden: g.overview?.valid_plays },
     { name: "Odsłuchy z gatunkiem (%)", value: pctOf(withGenre, plays.length), golden: "cel ≥ 50" },
@@ -173,7 +174,9 @@ export function measures(e: Enrichment, g: Golden): { rows: Row[]; topArtists: s
   }));
   rows.push(...cityRows.sort((a, b) => b.value - a.value));
   rows.push(
-    { name: "Minuty", value: Math.round(minutes), golden: g.overview?.listened_minutes, note: g.overview?.listened_minutes ? gross(minutes, g.overview.listened_minutes) : undefined },
+    { name: "Minuty", value: Math.round(minutes) },
+    // the golden's listened_minutes has no separate long forms: it is compared with regular plays plus long forms
+    { name: "Minuty z długimi formami", value: Math.round(withLong), golden: g.overview?.listened_minutes, note: g.overview?.listened_minutes ? gross(withLong, g.overview.listened_minutes) : undefined },
     { name: "Minuty długich form", value: Math.round(r.report.minutes.longForm) },
     { name: "Długie formy", value: r.report.counts.longForms },
     { name: "Pętle", value: r.report.counts.loops },

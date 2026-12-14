@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { ArtistInfo, ArtistItem, EnrichApi, TrackItem } from "../src/lib/enrich/api";
 import { makeResult } from "../src/lib/enrich/__fixtures__/result";
 import { emptySnapshot } from "../src/lib/enrich/snapshot";
-import { longformsLoops, runCli, seedItems } from "./enrich";
+import { longformsLoops, measures, runCli, seedItems } from "./enrich";
 
 const dir = mkdtempSync(join(tmpdir(), "bootleg-enrich-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -41,6 +41,18 @@ function fakeApi(log: { artists: number[]; videos: number[]; tracks: number[] } 
 const golden = { overview: { listened_minutes: 1000 }, microgenres: [{ id: "a", plays: 12 }, { id: "b", plays: 3 }], sound_cities: [{ id: "warsaw", name_pl: "Warszawa", share_pct: 76.7 }], top_artists: [{ name: "X" }], top_tracks: [{ title: "Y", artist: "X" }] };
 
 describe("pnpm enrich report", () => {
+  it("compares the golden minutes with regular plays plus long forms, which the golden counted together", async () => {
+    const result = await makeResult(20);
+    result.report.minutes = { ...result.report.minutes, main: 900, longForm: 80 };
+    const { rows } = measures({ taxonomyVersion: "v1", artists: {}, tracks: {}, result }, golden);
+    const row = (n: string) => rows.find((r) => r.name === n)!;
+    expect(row("Minuty z długimi formami")).toMatchObject({ value: 980, golden: 1000 });
+    expect(row("Minuty z długimi formami").note).toBeUndefined();
+    expect(row("Minuty").value).toBe(900);
+    expect(row("Minuty").golden).toBeUndefined();
+    expect(row("Minuty").note).toBeUndefined();
+  });
+
   it("writes the measures next to the golden values, top50-media.csv and longforms-loops.csv", async () => {
     const result = await makeResult(60);
     const res = join(dir, "wynik.json");
