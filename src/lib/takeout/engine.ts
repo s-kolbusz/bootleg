@@ -46,6 +46,8 @@ export interface Choices {
   year: number;
   years: YearChoice[];
   channels: SuspectChannel[];
+  /** createdAt of the kept extraction (the meta.extract_id of datasets built from it). */
+  extractId?: string;
 }
 
 /** Cards after a year switch or an exclusion change. */
@@ -169,7 +171,7 @@ export class TakeoutEngine {
       throw new TakeoutError("too-few-plays", `Only a few plays in ${result.summaryYear}`);
     }
     const events = toPlayEvents(result, null, { includeRegularYt: true });
-    const built = buildDataset(events, { includeRegularYt: true, year: result.summaryYear, history: historyOf(result, true) });
+    const built = buildDataset(events, { includeRegularYt: true, year: result.summaryYear, history: historyOf(result, true), extractId: result.createdAt });
     if (signal?.aborted) throw new TakeoutError("aborted", "Aborted");
     // stored only once the cards exist, so a failed or cancelled upload never replaces the kept result
     report("save", 0);
@@ -195,6 +197,7 @@ export class TakeoutEngine {
       includeRegularYt: true,
       year: result.summaryYear,
       history: historyOf(result, true),
+      extractId: result.createdAt,
     });
     this.result = result;
     this.year = built.dataset.meta.year;
@@ -242,6 +245,7 @@ export class TakeoutEngine {
       artistInfo,
       tracks,
       history: historyOf(result, includeRegularYt),
+      extractId: result.createdAt,
     }).dataset;
     return this.enrichEnv && e ? inlineImages(ds, this.enrichEnv.fetchImage) : ds;
   }
@@ -350,7 +354,7 @@ export class TakeoutEngine {
 
   private choicesOf(r: ExtractResult): Choices {
     const year = this.year ?? r.summaryYear;
-    return { year, years: yearChoices(r), channels: suspectChannels(r, year) };
+    return { year, years: yearChoices(r), channels: suspectChannels(r, year), extractId: r.createdAt };
   }
 
   /** Years and suspect channels of the kept result; null = nothing that can be loaded (a new upload is needed). */

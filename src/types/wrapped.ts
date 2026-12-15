@@ -373,6 +373,8 @@ export interface WrappedDataset {
     source: string;
     year: number;
     generated_at: string;
+    /** createdAt of the extraction the dataset was built from; absent in datasets saved before 14.12.2026. */
+    extract_id?: string;
     date_range: string[];
   };
   overview: {
