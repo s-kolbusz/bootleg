@@ -8,6 +8,7 @@ import { BRAND } from "./config/brand";
 import { useOnline } from "./hooks/useOnline";
 import { dict } from "./i18n";
 import { refreshDatasetCopy } from "./lib/takeout/copy";
+import { fromOtherUpload } from "./lib/extractLink";
 import { lacksNewCardData, NO_OVERRIDES, type CardOverrides } from "./lib/cards/pool";
 import { clearResult, loadResult, waiting, wizardStep, loadSettings, saveCardOverrides, saveRebuild, saveSettings, saveUpload, type ShellSettings } from "./lib/persist";
 import type { Choices, EnrichSession, EnrichState, TakeoutSession } from "./lib/takeoutClient";
@@ -177,7 +178,8 @@ export function App() {
           const includeRegularYt = saved.includeRegularYt ?? true;
           import("./lib/takeoutClient").then(({ resumeEnrichment }) =>
             resumeEnrichment(
-              { includeRegularYt, enabled: true },
+              // only over a result from the kept upload: another upload's cards must not replace it
+              { includeRegularYt, enabled: true, extractId: saved.dataset.meta.extract_id },
               () => {},
               (dataset) => {
                 if (!alive) return;
@@ -317,8 +319,11 @@ export function App() {
         keptRef.current ??= openKeptSession();
         session = keptRef.current;
       }
-      const choices = session ? await session.choices().catch(() => null) : null;
+      let choices = session ? await session.choices().catch(() => null) : null;
       if (editEpoch.current !== epoch) return;
+      // the kept extraction is another upload's: editing would replace these cards with that upload's
+      const shown = resultRef.current?.dataset;
+      if (choices && shown && fromOtherUpload(shown, choices)) choices = null;
       editRef.current = choices ? session : null;
       setEdits(choices ? { status: "ready", choices } : { status: "missing", choices: null });
     })();

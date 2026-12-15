@@ -145,6 +145,26 @@ describe("TakeoutEngine enrichment", () => {
     expect(third.calls).toEqual(["known"]);
   });
 
+  it("does not resume over a saved result from another upload", async () => {
+    const kv = createMemoryStore();
+    const store = createExtractStore(createMemoryStore());
+    const a = setup(fakeApi({ limit: true }).api, kv, store);
+    const extractId = (await a.parse([zipOf(40, 5)])).dataset.meta.extract_id;
+    await a.enrich(() => {}, () => {}, { includeRegularYt: true }); // stops at the limit: unfinished
+
+    const other = fakeApi();
+    const b = setup(other.api, kv, store);
+    const datasets: unknown[] = [];
+    expect(await b.resume(() => {}, (d) => datasets.push(d), { includeRegularYt: true, extractId: "another-upload" })).toBe(false);
+    expect(datasets).toEqual([]);
+    expect(other.calls).toEqual([]);
+
+    const same = fakeApi();
+    const c = setup(same.api, kv, store);
+    expect(await c.resume(() => {}, (d) => datasets.push(d), { includeRegularYt: true, extractId })).toBe(true);
+    expect(datasets.length).toBe(1);
+  });
+
   it("loads the stored extract after a tab closed before any cards, and carries on enriching", async () => {
     const kv = createMemoryStore();
     const store = createExtractStore(createMemoryStore());
