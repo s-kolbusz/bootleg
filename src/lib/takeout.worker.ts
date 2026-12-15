@@ -41,7 +41,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
       const opts = { includeRegularYt: msg.includeRegularYt, enabled: msg.enabled };
       let ran = true;
       if (msg.type === "enrich") await engine.enrich(onState, onDataset, opts);
-      else ran = await engine.resume(onState, onDataset, opts);
+      else ran = await engine.resume(onState, onDataset, { ...opts, extractId: msg.extractId });
       post({ type: "enrich-end", id: msg.id, ran });
     } else if (msg.type === "choices") {
       post({ type: "choices", id: msg.id, choices: await engine.choices() });

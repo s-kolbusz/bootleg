@@ -291,7 +291,7 @@ export async function loadKeptSession(): Promise<TakeoutSession | null> {
  * to do (the worker is then closed). The returned session stays usable.
  */
 export async function resumeEnrichment(
-  opts: EnrichOptions,
+  opts: EnrichOptions & { extractId?: string },
   onState: (s: EnrichState) => void,
   onDataset: (d: WrappedDataset) => void,
   started?: (session: EnrichSession) => void

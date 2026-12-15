@@ -86,6 +86,11 @@ export interface EnrichRunOptions {
   signal?: AbortSignal;
 }
 
+/** resume() only: the upload the saved result came from (meta.extract_id). */
+export interface ResumeOptions extends EnrichRunOptions {
+  extractId?: string;
+}
+
 interface ExtractStoreLike {
   saveExtract: (r: ExtractResult) => Promise<void>;
   loadExtract: () => Promise<ExtractResult | null>;
@@ -301,7 +306,7 @@ export class TakeoutEngine {
    * App opened with a kept result: continue an unfinished enrichment, or
    * re-fetch genres when the taxonomy changed. Returns whether it ran.
    */
-  async resume(onState: (s: EnrichState) => void, onDataset: (d: WrappedDataset) => void, opts: EnrichRunOptions): Promise<boolean> {
+  async resume(onState: (s: EnrichState) => void, onDataset: (d: WrappedDataset) => void, opts: ResumeOptions): Promise<boolean> {
     const env = this.enrichEnv;
     if (!env || opts.enabled === false) return false;
     if (!this.result) {
@@ -309,6 +314,9 @@ export class TakeoutEngine {
       if (!this.result) return false;
       this.year = this.result.summaryYear;
     }
+    // the saved result came from another upload (a failed saveExtract leaves the previous one's):
+    // its cards must not be replaced by that upload's
+    if (opts.extractId && opts.extractId !== this.result.createdAt) return false;
     const saved = await loadEnrichment(env.kv, this.result.createdAt);
     if (saved) this.enrichment = saved;
     if (saved?.complete) {

@@ -10,7 +10,7 @@ export type WorkerCall =
   | { type: "recompute"; includeRegularYt: boolean }
   /** Enrichment (spec W10): states and datasets stream back with the same id until "enrich-end". */
   | { type: "enrich"; includeRegularYt: boolean; enabled: boolean }
-  | { type: "resume"; includeRegularYt: boolean; enabled: boolean }
+  | { type: "resume"; includeRegularYt: boolean; enabled: boolean; extractId?: string }
   | { type: "show-now"; includeRegularYt: boolean }
   /** Years and suspect channels of the kept result (loaded from the store when needed). */
   | { type: "choices" }

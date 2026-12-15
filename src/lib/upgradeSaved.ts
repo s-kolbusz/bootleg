@@ -5,6 +5,7 @@
  * extraction the saved result stays as it is and the new cards have no data.
  */
 import { lacksNewCardData } from "./cards/pool";
+import { fromOtherUpload } from "./extractLink";
 import type { Rebuilt, SavedResult } from "./persist";
 import type { WrappedDataset } from "../types/wrapped";
 import type { EnrichSession } from "./takeoutClient";
@@ -26,8 +27,7 @@ export async function upgradeSavedResult(saved: SavedResult, open: () => Upgrade
     if (!choices || !choices.years.some((y) => y.year === year)) return "unavailable";
     // saved with a link to its extraction: rebuild only from that one (a failed saveExtract leaves the previous
     // upload's). Checked before setYear, which would store the other upload's extraction with this year.
-    const linked = saved.dataset.meta.extract_id;
-    if (linked && choices.extractId !== linked) return "unavailable";
+    if (fromOtherUpload(saved.dataset, choices)) return "unavailable";
     const includeRegularYt = saved.includeRegularYt ?? true;
     const ch = await session.setYear(year, { includeRegularYt });
     return { dataset: ch.dataset, regularYtPlays: ch.regularYtPlays, includeRegularYt };
